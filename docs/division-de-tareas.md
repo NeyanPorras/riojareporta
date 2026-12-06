@@ -31,7 +31,7 @@ T1 Proyecto base ─┬─ T2 Base de datos ─┬─ módulos (reclamos, mapa, 
 | T1 | Crear el proyecto Next.js con TypeScript, Tailwind CSS y shadcn/ui, con la estructura de carpetas de la arquitectura | 1 | — | `npm run dev` levanta la app y las carpetas `modules/` y `shared/` existen |
 | T2 | Configurar PostgreSQL con PostGIS en Docker, conectar Drizzle y crear el esquema completo del DER con su primera migración | 2 | T1 | `docker compose up` y la migración crean todas las tablas; hay datos iniciales de áreas y categorías |
 | T3 | Configurar Vitest y el comando `npm test` | 0,5 | T1 | `npm test` corre un test de ejemplo |
-| T4 | Almacenamiento de imágenes: función que entrega la URL temporal de subida (`shared/storage`) | 1,5 | T1 | Una foto de prueba se sube y queda accesible por su enlace |
+| T4 | Almacenamiento de imágenes en Supabase Storage: función que entrega la URL temporal de subida (`shared/storage`) | 1,5 | T1 | Una foto de prueba se sube y queda accesible por su enlace |
 | T5 | Configurar la aplicación web progresiva: manifiesto y service worker | 1 | T1 | La app se puede instalar en un celular |
 | T6 | Configurar Better Auth con Google y correo electrónico, y armar la pantalla 1, Ingreso | 2 | T2 | Se puede ingresar con Google y con correo |
 | T7 | Roles: `requerirSesion`, `requerirRol` y redirección según el rol al ingresar | 1 | T6 | Un vecino va al mapa; un operador, a la bandeja; un vecino no puede ejecutar acciones de operador |
@@ -53,10 +53,10 @@ T1 Proyecto base ─┬─ T2 Base de datos ─┬─ módulos (reclamos, mapa, 
 
 | # | Tarea | Días | Depende de | Terminado cuando |
 |---|---|---|---|---|
-| T14 | Componente base de mapa con MapLibre, en `shared/ui`. Lo usan las pantallas 2, 4 y 9 | 1,5 | T1 | El mapa se muestra centrado en la ciudad de La Rioja y permite marcar puntos |
+| T14 | Componente base de mapa con MapLibre y los mapas de OpenFreeMap, en `shared/ui`. Lo usan las pantallas 2, 4 y 9 | 1,5 | T1 | El mapa se muestra centrado en la ciudad de La Rioja, permite marcar puntos y la URL del estilo está definida en un solo lugar |
 | T15 | Pantalla 2, Mapa, con los reclamos y el filtro por categoría | 2 | T2, T14 | Se ven los reclamos de todos los vecinos y el filtro funciona |
 | T16 | Pantalla 3, Detalle de reclamo, con el botón "Yo también" y la regla "un vecino adhiere una sola vez", con sus tests | 2 | T15 | La adhesión se guarda una vez por vecino y el contador se actualiza |
-| T17 | Consulta de reclamos cercanos con PostGIS y aviso en el paso 3 del nuevo reclamo, expuesto a Kevin por `mapa/index.ts` | 2 | T2, T16 | Al marcar un punto a menos de la distancia definida de un reclamo de la misma categoría, aparece el aviso |
+| T17 | Consulta de reclamos cercanos con PostGIS y aviso en el paso 3 del nuevo reclamo, expuesto a Kevin por `mapa/index.ts` | 2 | T2, T16 | Al marcar un punto a 30 m o menos de un reclamo de la misma categoría, aparece el aviso |
 | | **Total** | **7,5** | | |
 
 ## Victor — Gestión municipal
@@ -76,10 +76,10 @@ T1 Proyecto base ─┬─ T2 Base de datos ─┬─ módulos (reclamos, mapa, 
 | T22 | Integración y prueba completa del recorrido: un vecino crea un reclamo, otro adhiere y un operador lo resuelve | 2 | Todas las anteriores | El recorrido completo funciona sin errores |
 | T23 | Manual de usuario: cada integrante redacta la sección de sus pantallas | 1 | T22 | El manual cubre las 10 pantallas |
 
-## Decisiones pendientes antes de empezar
+## Decisiones técnicas tomadas
 
-| Decisión | La necesita | Por qué |
+| Decisión | La usa | Detalle |
 |---|---|---|
-| Servicio de almacenamiento de imágenes | T4 | Hay que elegir dónde se guardan las fotos |
-| Proveedor de mapas vectoriales | T14 | MapLibre necesita una fuente de mapas |
-| Distancia para considerar un reclamo "cercano" | T17 | Por ejemplo, 30 metros |
+| Almacenamiento de imágenes: **Supabase Storage** (plan gratuito) | T4 | Ver [arquitectura.md](arquitectura.md#fotos) |
+| Mapas: **OpenFreeMap** | T14 | Ver [arquitectura.md](arquitectura.md#mapas) |
+| Reclamo "cercano": **30 metros**, misma categoría | T17 | Ver [arquitectura.md](arquitectura.md#reclamos-cercanos) |

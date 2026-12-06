@@ -26,7 +26,7 @@ Trabajo Final Integrador — Grupo 11 — Tecnicatura Universitaria en Programac
 
 ## Tecnologías
 
-TypeScript, Next.js, React, Tailwind CSS, shadcn/ui, PostgreSQL con PostGIS, Drizzle ORM, Better Auth, MapLibre GL JS, Zod, Vitest y Docker.
+TypeScript, Next.js, React, Tailwind CSS, shadcn/ui, PostgreSQL con PostGIS, Drizzle ORM, Better Auth, MapLibre GL JS con OpenFreeMap, Supabase Storage, Zod, Vitest y Docker.
 
 ## Cómo trabajamos
 

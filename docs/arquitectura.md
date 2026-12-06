@@ -20,7 +20,7 @@ src/
   shared/
     db/                     Conexión y esquema de la base de datos
     auth/                   Configuración de Better Auth y control de roles
-    storage/                Subida de fotos al almacenamiento
+    storage/                Subida de fotos a Supabase Storage
     ui/                     Componentes visuales comunes (shadcn/ui)
 ```
 
@@ -69,6 +69,26 @@ Next.js limita a 1 MB por defecto lo que recibe una Server Action, y una foto de
 4. La Server Action que crea el reclamo recibe solo los enlaces de las fotos.
 
 Todas las comprobaciones de fotos pasan por una única función, `validarFotos`, del módulo `reclamos`. Hoy verifica cantidad (1 a 3), tipo y tamaño. **Mejora futura:** analizar el contenido de las imágenes con un modelo de moderación, modificando solo esa función.
+
+**Servicio:** Supabase Storage, plan gratuito (1 GB de almacenamiento, 50 MB por archivo). De Supabase se usa **solo el almacenamiento**: la base de datos sigue en PostgreSQL con Docker y el ingreso en Better Auth. Como es compatible con S3, cambiar de servicio más adelante es cambiar la configuración, no el código.
+
+- Se descartó Cloudflare R2: exige un medio de pago aunque no se supere el plan gratuito, y el excedente se cobra sin tope.
+- Se descartó un servidor S3 local en Docker: MinIO dejó de mantenerse y, además, no resolvería la versión publicada.
+
+### Mapas
+
+MapLibre GL JS dibuja el mapa con los mapas vectoriales de **OpenFreeMap**: no requiere registro, clave ni tarjeta, y no tiene límite de visualizaciones. Hay que mostrar el crédito de OpenStreetMap, cosa que MapLibre hace por defecto.
+
+OpenFreeMap no garantiza el servicio. Por eso **la URL del estilo del mapa se define en un solo lugar**, el componente base de mapa en `shared/ui`: cambiar de proveedor es modificar esa línea.
+
+- Se descartó MapTiler: requiere clave, permite 5.000 sesiones de mapa por mes en el plan gratuito y solo admite uso no comercial.
+
+### Reclamos cercanos
+
+Un reclamo se considera cercano a otro si es de **la misma categoría** y está a **30 metros o menos**. La distancia es una constante en `modules/mapa/rules.ts`.
+
+- El GPS de un celular tiene un error de unos 5 metros a cielo abierto, que crece entre edificios y árboles. 30 metros absorbe el error de dos celulares que reportan el mismo problema.
+- El aviso no bloquea: si es otro problema, el vecino continúa. Por eso conviene una distancia más bien amplia.
 
 ## 4. Base de datos
 
