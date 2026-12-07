@@ -1,6 +1,7 @@
 # RiojaReporta — División de tareas
 
 > Estado: **aprobado por el grupo** (07/12/2026). Reemplaza la división anterior de 23 tareas.
+> Actualizado el 07/12/2026: las tareas ya no tienen responsable fijo; ver [Cómo se reparten las tareas](#cómo-se-reparten-las-tareas).
 > Los tiempos son **estimativos**: indican cuántos días de trabajo debería llevar cada tarea, no una fecha de entrega. Sirven para que cada uno sepa si va bien o si se trabó y conviene pedir ayuda.
 
 ## Qué es una tarea atómica
@@ -12,6 +13,18 @@
 - Incluye sus tests, cuando corresponde.
 
 Cada tarea es un issue del repositorio y una tarjeta del tablero del proyecto. La forma de trabajar (ramas, commits, pull requests y revisión) está en [CONTRIBUTING.md](../CONTRIBUTING.md).
+
+## Cómo se reparten las tareas
+
+Las tareas **no tienen responsable fijo**: todos trabajan en todos los módulos. Así nadie concentra la base técnica ni queda como único conocedor de una parte del código, y si alguien se demora, otro puede continuar.
+
+1. **Se toma la próxima tarea disponible:** una cuyas dependencias estén terminadas, empezando por las de prioridad alta.
+2. **Al empezarla, cada uno se asigna el issue** y lo mueve a *En curso*. La asignación indica quién la está haciendo ahora, no de quién es.
+3. **Una tarea a la vez por persona.** No se reservan tareas para más adelante.
+4. **Se rota de módulo:** si hay varias tareas disponibles, se prefiere una de un módulo en el que uno todavía no trabajó.
+5. **La revisión también rota:** se pide revisión a quien menos haya revisado ese módulo.
+
+El aporte de cada integrante queda registrado en GitHub: autor y revisor de cada pull request.
 
 ## Fases
 
@@ -27,16 +40,17 @@ Las fases se superponen: una tarea puede empezar en cuanto sus dependencias est�
 
 - **B1 va primero:** todo el resto la necesita.
 - Después, el camino crítico es **B3 → B4 → B5** (base de datos) y **A1 → A5** (sesión y roles): la mayoría de las tareas de los módulos dependen de ellas.
-- Mientras tanto, cada integrante puede avanzar con las tareas que solo dependen de B1, B2 o B7, como las reglas y sus tests, la compresión de fotos o el mapa base.
+- La base técnica se reparte entre todos desde el principio: después de B1, se pueden hacer en paralelo B2, B3, B7, B9 y B11.
+- Mientras se completa la base de datos, se puede avanzar con las tareas que solo dependen de B1, B2 o B7, como las reglas y sus tests, la compresión de fotos o el mapa base.
 
 ## Prioridad
 
 | Prioridad | Criterio |
 |---|---|
-| **Alta** | Bloquea tareas de **otro integrante**: si se demora, frena a otra persona. Son A5, B1, B2, B5, B6, B7, B8, B9, B11, C1 y M1. |
-| **Normal** | Solo bloquea tareas propias, o ninguna. |
+| **Alta** | De ella dependen, directa o indirectamente, **10 o más tareas**: si se demora, frena a buena parte del proyecto. Son B1, B2, B3, B4, B5, B7, B8, A1, A5 y M1. |
+| **Normal** | De ella dependen menos de 10 tareas. |
 
-## Uriel — Base técnica
+## Base técnica
 
 | # | Tarea | Días | Depende de | Terminado cuando |
 |---|---|---|---|---|
@@ -55,7 +69,7 @@ Las fases se superponen: una tarea puede empezar en cuanto sus dependencias est�
 | B13 | Agregar el service worker | 0,5 | B12 | La app instalada abre aunque no haya conexión, mostrando un aviso de sin conexión |
 | | **Subtotal** | **7** | | |
 
-## Uriel — Autenticación y usuarios
+## Autenticación y usuarios
 
 | # | Tarea | Días | Depende de | Terminado cuando |
 |---|---|---|---|---|
@@ -68,9 +82,7 @@ Las fases se superponen: una tarea puede empezar en cuanto sus dependencias est�
 | A7 | Pantalla 7, Perfil, con cierre de sesión | 0,5 | A4 | Muestra nombre y correo, y "Cerrar sesión" vuelve al ingreso |
 | | **Subtotal** | **3,5** | | |
 
-**Total de Uriel: 10,5 días.**
-
-## Kevin — Reclamos
+## Reclamos
 
 | # | Tarea | Días | Depende de | Terminado cuando |
 |---|---|---|---|---|
@@ -87,7 +99,7 @@ Las fases se superponen: una tarea puede empezar en cuanto sus dependencias est�
 | R11 | Acción y botón para anular un reclamo | 0,5 | R2, R10 | Se anula en estado Recibido; en otro estado el botón no aparece y la acción lo rechaza |
 | | **Total** | **8** | | |
 
-## Nella — Mapa público y adhesiones
+## Mapa público y adhesiones
 
 | # | Tarea | Días | Depende de | Terminado cuando |
 |---|---|---|---|---|
@@ -102,7 +114,7 @@ Las fases se superponen: una tarea puede empezar en cuanto sus dependencias est�
 | M9 | Aviso de reclamo cercano, exportado para el paso 3 del nuevo reclamo | 0,5 | M8 | El componente muestra el aviso con "Ver y adherir" y "Es otro, continuar" |
 | | **Total** | **7** | | |
 
-## Victor — Gestión municipal
+## Gestión municipal
 
 | # | Tarea | Días | Depende de | Terminado cuando |
 |---|---|---|---|---|
@@ -120,25 +132,29 @@ Las fases se superponen: una tarea puede empezar en cuanto sus dependencias est�
 
 ## Cierre
 
-| # | Tarea | Responsable | Días | Depende de | Terminado cuando |
-|---|---|---|---|---|---|
-| C1 | Test de punta a punta: un vecino crea un reclamo y lo ve en "Mis reclamos" | Kevin | 0,5 | R8, R9, B9 | El test pasa en GitHub Actions |
-| C2 | Test de punta a punta: otro vecino ve el reclamo en el mapa y adhiere | Nella | 0,5 | M7, C1 | El test pasa en GitHub Actions |
-| C3 | Test de punta a punta: un operador lo resuelve y el vecino ve el estado | Victor | 0,5 | G7, C1 | El test pasa en GitHub Actions |
-| C4 | Manual de usuario: ingreso y perfil | Uriel | 0,5 | A7 | La sección explica las pantallas 1 y 7 con capturas |
-| C5 | Manual de usuario: nuevo reclamo y mis reclamos | Kevin | 0,5 | R11 | La sección explica las pantallas 4, 5 y 6 con capturas |
-| C6 | Manual de usuario: mapa y adhesiones | Nella | 0,5 | M7 | La sección explica las pantallas 2 y 3 con capturas |
-| C7 | Manual de usuario: panel municipal | Victor | 0,5 | G10 | La sección explica las pantallas 8, 9 y 10 con capturas |
+| # | Tarea | Días | Depende de | Terminado cuando |
+|---|---|---|---|---|
+| C1 | Test de punta a punta: un vecino crea un reclamo y lo ve en "Mis reclamos" | 0,5 | R8, R9, B9 | El test pasa en GitHub Actions |
+| C2 | Test de punta a punta: otro vecino ve el reclamo en el mapa y adhiere | 0,5 | M7, C1 | El test pasa en GitHub Actions |
+| C3 | Test de punta a punta: un operador lo resuelve y el vecino ve el estado | 0,5 | G7, C1 | El test pasa en GitHub Actions |
+| C4 | Manual de usuario: ingreso y perfil | 0,5 | A7 | La sección explica las pantallas 1 y 7 con capturas |
+| C5 | Manual de usuario: nuevo reclamo y mis reclamos | 0,5 | R11 | La sección explica las pantallas 4, 5 y 6 con capturas |
+| C6 | Manual de usuario: mapa y adhesiones | 0,5 | M7 | La sección explica las pantallas 2 y 3 con capturas |
+| C7 | Manual de usuario: panel municipal | 0,5 | G10 | La sección explica las pantallas 8, 9 y 10 con capturas |
 
 ## Resumen
 
-| Integrante | Tareas | Días estimados |
+| Grupo | Tareas | Días estimados |
 |---|---|---|
-| Uriel | 20 base técnica y autenticación + 1 de cierre | 11 |
-| Kevin | 11 de reclamos + 2 de cierre | 9 |
-| Nella | 9 de mapa + 2 de cierre | 8 |
-| Victor | 10 de gestión + 2 de cierre | 8,5 |
+| Base técnica | 13 | 7 |
+| Autenticación y usuarios | 7 | 3,5 |
+| Reclamos | 11 | 8 |
+| Mapa público y adhesiones | 9 | 7 |
+| Gestión municipal | 10 | 7,5 |
+| Cierre | 7 | 3,5 |
 | **Total** | **57 tareas** | **36,5** |
+
+Repartidos entre cuatro integrantes, son unos 9 días de trabajo por persona.
 
 ## Decisiones técnicas tomadas
 

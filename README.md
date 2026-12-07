@@ -4,20 +4,24 @@ Aplicación web progresiva para que los vecinos de la ciudad de La Rioja reporte
 
 Trabajo Final Integrador — Grupo 11 — Tecnicatura Universitaria en Programación, UTN Facultad Regional La Rioja.
 
-## Equipo y módulos
+## Equipo
 
-| Integrante | Módulo |
+Uriel Ulises Rivero Molina, Victor Ezequiel Leguiza Abdala, Kevin Ignacio Azcurra Vergara y Nella Rodolfo Agustin Porras. Todos trabajan en todos los módulos: las tareas no tienen responsable fijo.
+
+## Módulos
+
+| Módulo | Carpeta |
 |---|---|
-| Uriel | Base técnica y autenticación (`modules/auth`) |
-| Kevin | Reclamos (`modules/reclamos`) |
-| Nella | Mapa público y adhesiones (`modules/mapa`) |
-| Victor | Gestión municipal (`modules/gestion`) |
+| Autenticación y usuarios | `modules/auth` |
+| Reclamos | `modules/reclamos` |
+| Mapa público y adhesiones | `modules/mapa` |
+| Gestión municipal | `modules/gestion` |
 
 ## Documentación
 
 | Documento | Contenido |
 |---|---|
-| [División de tareas](docs/division-de-tareas.md) | Tareas de cada integrante, estimación, dependencias y criterio de terminado |
+| [División de tareas](docs/division-de-tareas.md) | Tareas, cómo se reparten, estimación, dependencias y criterio de terminado |
 | [Arquitectura](docs/arquitectura.md) | Organización del código, comunicación con el servidor, base de datos, roles y pruebas |
 | [Pantallas](docs/pantallas.md) y [wireframes](docs/wireframes/wireframes.pdf) | Las 10 pantallas aprobadas y su diseño de baja fidelidad |
 | [Diagrama entidad-relación](docs/diagrama-entidad-relacion.png) | Estructura de la base de datos |
