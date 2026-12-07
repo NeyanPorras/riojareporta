@@ -1,0 +1,2 @@
+# Normalize line endings so Windows and Linux/macOS produce the same diffs
+* text=auto eol=lf
