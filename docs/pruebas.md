@@ -1,0 +1,67 @@
+# RiojaReporta — Estrategia de pruebas
+
+> Estado: **aprobado por el grupo** (06/12/2026).
+
+El objetivo de los tests es que ninguna integración rompa lo que ya funciona. Este documento explica **qué se prueba, dónde están los tests y cómo se sabe que pasan**.
+
+## 1. Tres niveles
+
+| Nivel | Qué prueba | Herramienta | Dónde está |
+|---|---|---|---|
+| **Unitarios** | Las reglas de negocio de cada módulo, sin base de datos ni pantallas | Vitest | `src/modules/<modulo>/rules.test.ts`, al lado del archivo que prueba |
+| **De integración** | Las acciones y consultas contra una base de datos PostgreSQL con PostGIS real, levantada en Docker | Vitest | `src/modules/<modulo>/*.int.test.ts` |
+| **De punta a punta** | Los recorridos completos de un usuario, en un navegador automatizado | Playwright | `e2e/*.spec.ts` |
+
+### Por qué una base de datos real en los tests de integración
+
+La búsqueda de reclamos cercanos depende de funciones de PostGIS. Una base de datos simulada no las ejecuta, así que un test contra ella podría pasar aunque la consulta esté mal.
+
+### Por qué pocos tests de punta a punta
+
+Son lentos y se rompen cuando cambia una pantalla. Se usan solo para los recorridos principales; el detalle se cubre con los niveles anteriores.
+
+## 2. Qué se prueba en cada módulo
+
+| Módulo | Ejemplos de lo que deben cubrir los tests |
+|---|---|
+| `auth` | Un vecino no puede ejecutar acciones de operador ni de administrador |
+| `reclamos` | `validarFotos` rechaza 0 y 4 fotos; un reclamo solo se anula en estado Recibido |
+| `mapa` | Un vecino adhiere una sola vez a un reclamo; la búsqueda de cercanos encuentra un reclamo a 25 m de la misma categoría y no uno a 40 m ni uno de otra categoría |
+| `gestion` | Solo se permiten las transiciones de estado válidas; cada cambio queda en el historial; un operador ve solo los reclamos de su área |
+
+## 3. Recorridos de punta a punta
+
+1. Un vecino ingresa, crea un reclamo con foto y ubicación, y lo ve en "Mis reclamos" en estado Recibido.
+2. Otro vecino ve el reclamo en el mapa y adhiere.
+3. Un operador del área ve el reclamo en su bandeja, lo pasa a En proceso y luego a Resuelto; el vecino ve el estado actualizado.
+
+## 4. Integración continua
+
+- **GitHub Actions** corre los tres niveles de tests en cada pull request.
+- La regla de `main` exige que esa verificación pase (**Require status checks to pass**): un pull request con tests fallando no se puede mergear, aunque tenga una aprobación.
+- Cada ejecución genera un **reporte de cobertura** (qué porcentaje del código ejecutan los tests).
+
+## 5. Cómo correr los tests
+
+| Comando | Qué corre |
+|---|---|
+| `npm test` | Tests unitarios |
+| `npm run test:int` | Tests de integración (requiere `docker compose up`) |
+| `npm run test:e2e` | Tests de punta a punta |
+
+> Los comandos exactos se confirman cuando se configure el proyecto (tarea T3).
+
+## 6. Reglas de trabajo
+
+- **Cada pull request incluye los tests de lo que agrega o modifica.** Es parte del criterio de terminado de cada tarea.
+- Si se corrige un error, primero se escribe un test que lo reproduzca y después la corrección. Así el error no vuelve.
+- No se desactiva ni se borra un test para que el pull request pase.
+
+## 7. Evidencia para la defensa
+
+| Pregunta | Dónde está la respuesta |
+|---|---|
+| ¿Dónde están los tests? | En las carpetas de cada módulo y en `e2e/` |
+| ¿Cómo saben que pasan? | En la pestaña **Actions** del repositorio, con el historial de cada pull request |
+| ¿Qué pasa si alguien rompe algo? | El pull request queda bloqueado hasta que los tests vuelven a pasar |
+| ¿Cuánto código cubren? | En el reporte de cobertura de la última ejecución |

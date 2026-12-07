@@ -106,8 +106,9 @@ Un reclamo se considera cercano a otro si es de **la misma categoría** y está 
 
 ## 6. Pruebas
 
-- Las reglas de `rules.ts` se prueban con tests unitarios usando **Vitest**.
-- Cada pull request incluye los tests de las reglas que agrega o modifica, y deben pasar antes de pedir revisión.
+- Tres niveles: unitarios para `rules.ts` y de integración contra una base de datos real, ambos con **Vitest**, y de punta a punta con **Playwright**.
+- GitHub Actions corre los tests en cada pull request, y la regla de `main` impide el merge si fallan.
+- La estrategia completa está en [pruebas.md](pruebas.md).
 
 ## Decisiones y alternativas descartadas
 

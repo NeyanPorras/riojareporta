@@ -11,7 +11,7 @@
 4. Abrir un pull request completando la plantilla: qué hace, cómo se probó, problemas encontrados y uso de IA.
 5. Esperar la aprobación de otro integrante. Recién ahí se hace el merge.
 
-**Una tarea está terminada cuando** cumple su criterio de terminado, sus tests pasan, el PR tiene la plantilla completa y fue aprobado.
+**Una tarea está terminada cuando** cumple su criterio de terminado, incluye los tests de lo que agrega (ver [pruebas.md](pruebas.md)), los tests pasan en GitHub Actions, el PR tiene la plantilla completa y fue aprobado.
 
 ## Orden general
 
@@ -30,13 +30,13 @@ T1 Proyecto base ─┬─ T2 Base de datos ─┬─ módulos (reclamos, mapa, 
 |---|---|---|---|---|
 | T1 | Crear el proyecto Next.js con TypeScript, Tailwind CSS y shadcn/ui, con la estructura de carpetas de la arquitectura | 1 | — | `npm run dev` levanta la app y las carpetas `modules/` y `shared/` existen |
 | T2 | Configurar PostgreSQL con PostGIS en Docker, conectar Drizzle y crear el esquema completo del DER con su primera migración | 2 | T1 | `docker compose up` y la migración crean todas las tablas; hay datos iniciales de áreas y categorías |
-| T3 | Configurar Vitest y el comando `npm test` | 0,5 | T1 | `npm test` corre un test de ejemplo |
+| T3 | Configurar los tests: Vitest, base de datos de tests en Docker, Playwright y GitHub Actions en cada pull request (ver [pruebas.md](pruebas.md)) | 1,5 | T1, T2 | Un test de ejemplo de cada nivel corre en local y en GitHub Actions; la regla de `main` exige que pasen |
 | T4 | Almacenamiento de imágenes en Supabase Storage: función que entrega la URL temporal de subida (`shared/storage`) | 1,5 | T1 | Una foto de prueba se sube y queda accesible por su enlace |
 | T5 | Configurar la aplicación web progresiva: manifiesto y service worker | 1 | T1 | La app se puede instalar en un celular |
 | T6 | Configurar Better Auth con Google y correo electrónico, y armar la pantalla 1, Ingreso | 2 | T2 | Se puede ingresar con Google y con correo |
 | T7 | Roles: `requerirSesion`, `requerirRol` y redirección según el rol al ingresar | 1 | T6 | Un vecino va al mapa; un operador, a la bandeja; un vecino no puede ejecutar acciones de operador |
 | T8 | Pantalla 7, Perfil, con cierre de sesión | 0,5 | T6 | Muestra los datos del usuario y cierra la sesión |
-| | **Total** | **9,5** | | |
+| | **Total** | **10,5** | | |
 
 ## Kevin — Reclamos
 

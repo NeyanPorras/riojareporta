@@ -21,12 +21,13 @@ Trabajo Final Integrador — Grupo 11 — Tecnicatura Universitaria en Programac
 | [Arquitectura](docs/arquitectura.md) | Organización del código, comunicación con el servidor, base de datos, roles y pruebas |
 | [Pantallas](docs/pantallas.md) y [wireframes](docs/wireframes/wireframes.pdf) | Las 10 pantallas aprobadas y su diseño de baja fidelidad |
 | [Diagrama entidad-relación](docs/diagrama-entidad-relacion.png) | Estructura de la base de datos |
+| [Pruebas](docs/pruebas.md) | Estrategia de tests, cómo correrlos y dónde ver los resultados |
 | [Uso de IA](docs/uso-ia.md) | Herramientas, proveedores de confianza y registro de consumo |
 | [Bitácora de problemas](docs/bitacora/README.md) | Problemas encontrados y cómo se resolvieron |
 
 ## Tecnologías
 
-TypeScript, Next.js, React, Tailwind CSS, shadcn/ui, PostgreSQL con PostGIS, Drizzle ORM, Better Auth, MapLibre GL JS con OpenFreeMap, Supabase Storage, Zod, Vitest y Docker.
+TypeScript, Next.js, React, Tailwind CSS, shadcn/ui, PostgreSQL con PostGIS, Drizzle ORM, Better Auth, MapLibre GL JS con OpenFreeMap, Supabase Storage, Zod, Vitest, Playwright, Docker y GitHub Actions.
 
 ## Cómo trabajamos
 
