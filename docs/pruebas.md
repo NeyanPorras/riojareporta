@@ -49,7 +49,7 @@ Son lentos y se rompen cuando cambia una pantalla. Se usan solo para los recorri
 | `npm run test:int` | Tests de integración (requiere `docker compose up`) |
 | `npm run test:e2e` | Tests de punta a punta |
 
-> Los comandos exactos se confirman cuando se configure el proyecto (tarea T3).
+> Los comandos exactos se confirman cuando se configuren los tests (tareas B7 a B10).
 
 ## 6. Reglas de trabajo
 

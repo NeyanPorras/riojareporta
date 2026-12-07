@@ -1,0 +1,39 @@
+name: Tarea
+description: Una tarea atómica del proyecto (medio día a un día de trabajo).
+labels: ["tipo: tarea"]
+body:
+  - type: textarea
+    id: descripcion
+    attributes:
+      label: Descripción
+      description: Qué hay que hacer, en una o dos oraciones.
+    validations:
+      required: true
+  - type: textarea
+    id: criterios
+    attributes:
+      label: Criterios de aceptación
+      description: Condiciones comprobables que indican que la tarea está terminada.
+      value: |
+        - [ ]
+        - [ ] Incluye los tests de lo que agrega y pasan en GitHub Actions
+    validations:
+      required: true
+  - type: textarea
+    id: dependencias
+    attributes:
+      label: Depende de
+      description: Issues que tienen que estar terminados antes de empezar.
+      placeholder: "#12, #15"
+  - type: input
+    id: estimacion
+    attributes:
+      label: Estimación (días)
+      placeholder: "0,5"
+    validations:
+      required: true
+  - type: textarea
+    id: fuera-de-alcance
+    attributes:
+      label: Fuera de alcance
+      description: Lo que esta tarea NO incluye, para evitar que crezca.

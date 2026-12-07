@@ -1,85 +1,150 @@
 # RiojaReporta — División de tareas
 
-> Estado: **aprobado por el grupo** (25/11/2026).
+> Estado: **aprobado por el grupo** (07/12/2026). Reemplaza la división anterior de 23 tareas.
 > Los tiempos son **estimativos**: indican cuántos días de trabajo debería llevar cada tarea, no una fecha de entrega. Sirven para que cada uno sepa si va bien o si se trabó y conviene pedir ayuda.
 
-## Cómo se trabaja cada tarea
+## Qué es una tarea atómica
 
-1. Crear una rama desde `main` con el nombre `tipo/modulo-descripcion`. Por ejemplo, `feat/reclamos-mis-reclamos`.
-2. Programar dentro de la carpeta del propio módulo, siguiendo [arquitectura.md](arquitectura.md).
-3. Correr los tests (`npm test`) antes de subir.
-4. Abrir un pull request completando la plantilla: qué hace, cómo se probó, problemas encontrados y uso de IA.
-5. Esperar la aprobación de otro integrante. Recién ahí se hace el merge.
+- **Un solo resultado verificable**, que se describe en una oración.
+- **Un pull request por tarea.**
+- **Entre medio día y un día de trabajo.** Si lleva más, se divide en tareas nuevas.
+- **Un criterio de terminado comprobable**, no una opinión.
+- Incluye sus tests, cuando corresponde.
 
-**Una tarea está terminada cuando** cumple su criterio de terminado, incluye los tests de lo que agrega (ver [pruebas.md](pruebas.md)), los tests pasan en GitHub Actions, el PR tiene la plantilla completa y fue aprobado.
+Cada tarea es un issue del repositorio y una tarjeta del tablero del proyecto. La forma de trabajar (ramas, commits, pull requests y revisión) está en [CONTRIBUTING.md](../CONTRIBUTING.md).
+
+## Fases
+
+| Fase | Tareas | Qué habilita |
+|---|---|---|
+| **1. Base técnica** | B1 a B13 y A1 a A7 | Proyecto, base de datos, tests, almacenamiento, PWA e ingreso con roles |
+| **2. Módulos** | R1 a R11, M1 a M9 y G1 a G10 | Las 10 pantallas y sus reglas |
+| **3. Cierre** | C1 a C7 | Tests de punta a punta y manual de usuario |
+
+Las fases se superponen: una tarea puede empezar en cuanto sus dependencias están terminadas, aunque su fase no haya arrancado del todo.
 
 ## Orden general
 
-```
-T1 Proyecto base ─┬─ T2 Base de datos ─┬─ módulos (reclamos, mapa, gestión)
-                  │                    │
-                  └─ T6 Ingreso ───────┴─ T7 Roles ── pantallas con permisos
-```
+- **B1 va primero:** todo el resto la necesita.
+- Después, el camino crítico es **B3 → B4 → B5** (base de datos) y **A1 → A5** (sesión y roles): la mayoría de las tareas de los módulos dependen de ellas.
+- Mientras tanto, cada integrante puede avanzar con las tareas que solo dependen de B1, B2 o B7, como las reglas y sus tests, la compresión de fotos o el mapa base.
 
-- **T1 y T2 de Uriel van primero:** todo el resto los necesita.
-- Mientras tanto, los demás pueden avanzar con sus `rules.ts` y sus tests, que no dependen de la base de datos ni de las pantallas.
+## Prioridad
 
-## Uriel — Base técnica y autenticación
+| Prioridad | Criterio |
+|---|---|
+| **Alta** | Otras tareas dependen de ella. Conviene terminarla antes. |
+| **Normal** | Ninguna otra tarea depende de ella. |
+
+## Uriel — Base técnica
 
 | # | Tarea | Días | Depende de | Terminado cuando |
 |---|---|---|---|---|
-| T1 | Crear el proyecto Next.js con TypeScript, Tailwind CSS y shadcn/ui, con la estructura de carpetas de la arquitectura | 1 | — | `npm run dev` levanta la app y las carpetas `modules/` y `shared/` existen |
-| T2 | Configurar PostgreSQL con PostGIS en Docker, conectar Drizzle y crear el esquema completo del DER con su primera migración | 2 | T1 | `docker compose up` y la migración crean todas las tablas; hay datos iniciales de áreas y categorías |
-| T3 | Configurar los tests: Vitest, base de datos de tests en Docker, Playwright y GitHub Actions en cada pull request (ver [pruebas.md](pruebas.md)) | 1,5 | T1, T2 | Un test de ejemplo de cada nivel corre en local y en GitHub Actions; la regla de `main` exige que pasen |
-| T4 | Almacenamiento de imágenes en Supabase Storage: función que entrega la URL temporal de subida (`shared/storage`) | 1,5 | T1 | Una foto de prueba se sube y queda accesible por su enlace |
-| T5 | Configurar la aplicación web progresiva: manifiesto y service worker | 1 | T1 | La app se puede instalar en un celular |
-| T6 | Configurar Better Auth con Google y correo electrónico, y armar la pantalla 1, Ingreso | 2 | T2 | Se puede ingresar con Google y con correo |
-| T7 | Roles: `requerirSesion`, `requerirRol` y redirección según el rol al ingresar | 1 | T6 | Un vecino va al mapa; un operador, a la bandeja; un vecino no puede ejecutar acciones de operador |
-| T8 | Pantalla 7, Perfil, con cierre de sesión | 0,5 | T6 | Muestra los datos del usuario y cierra la sesión |
-| | **Total** | **10,5** | | |
+| B1 | Crear el proyecto Next.js con TypeScript y la estructura de carpetas de la arquitectura | 0,5 | — | `npm run dev` levanta la app; existen `src/app`, `src/modules/*` y `src/shared/*` |
+| B2 | Instalar y configurar Tailwind CSS y shadcn/ui | 0,5 | B1 | Un botón de shadcn/ui se ve con estilo en la página de inicio |
+| B3 | Levantar PostgreSQL con PostGIS en Docker Compose | 0,5 | B1 | `docker compose up` levanta la base y `SELECT postgis_version()` responde |
+| B4 | Conectar Drizzle ORM a la base de datos | 0,5 | B3 | Una consulta de prueba desde la app devuelve datos |
+| B5 | Definir el esquema de todas las tablas del DER y generar la primera migración | 1 | B4 | La migración crea todas las tablas del diagrama, con la columna de ubicación como punto PostGIS |
+| B6 | Cargar los datos iniciales de áreas y categorías | 0,5 | B5 | Un comando carga las 4 áreas y las 4 categorías |
+| B7 | Configurar Vitest y el comando `npm test` | 0,5 | B1 | `npm test` corre un test unitario de ejemplo |
+| B8 | Configurar la base de datos de tests y el comando `npm run test:int` | 0,5 | B5, B7 | Un test de integración de ejemplo corre contra la base de tests |
+| B9 | Configurar Playwright y el comando `npm run test:e2e` | 0,5 | B1 | Un test de ejemplo abre la página de inicio en un navegador automatizado |
+| B10 | Crear el flujo de GitHub Actions que corre los tests en cada pull request | 0,5 | B7, B8, B9 | Un pull request muestra el resultado de los tres niveles de tests |
+| B11 | Acción que entrega la URL temporal de subida a Supabase Storage | 1 | B1 | Una foto de prueba se sube con esa URL y queda accesible por su enlace |
+| B12 | Agregar el manifiesto web de la aplicación | 0,5 | B2 | El navegador del celular ofrece instalar la app |
+| B13 | Agregar el service worker | 0,5 | B12 | La app instalada abre aunque no haya conexión, mostrando un aviso de sin conexión |
+| | **Subtotal** | **7** | | |
+
+## Uriel — Autenticación y usuarios
+
+| # | Tarea | Días | Depende de | Terminado cuando |
+|---|---|---|---|---|
+| A1 | Configurar Better Auth y su ruta `api/auth` | 0,5 | B5 | La ruta responde y las tablas de sesión existen |
+| A2 | Inicio de sesión con Google | 0,5 | A1 | Un usuario ingresa con su cuenta de Google y queda registrado como vecino |
+| A3 | Inicio de sesión por correo electrónico | 0,5 | A1 | Un usuario ingresa con su correo y queda registrado como vecino |
+| A4 | Pantalla 1, Ingreso | 0,5 | A2, A3 | La pantalla coincide con el wireframe y sus dos botones funcionan |
+| A5 | Funciones `requerirSesion` y `requerirRol`, con tests | 0,5 | A1 | Los tests comprueban que un vecino no pasa `requerirRol("operador")` |
+| A6 | Redirección según el rol al ingresar | 0,5 | A5 | Un vecino llega al mapa; un operador o administrador, a la bandeja |
+| A7 | Pantalla 7, Perfil, con cierre de sesión | 0,5 | A4 | Muestra nombre y correo, y "Cerrar sesión" vuelve al ingreso |
+| | **Subtotal** | **3,5** | | |
+
+**Total de Uriel: 10,5 días.**
 
 ## Kevin — Reclamos
 
 | # | Tarea | Días | Depende de | Terminado cuando |
 |---|---|---|---|---|
-| T9 | Reglas en `rules.ts`: `validarFotos` (de 1 a 3, tipo y tamaño) y `puedeAnular` (solo en estado Recibido), con sus tests | 1 | T3 | Los tests cubren cada caso permitido y rechazado |
-| T10 | Pantalla 4, Nuevo reclamo: pasos de categoría, fotos (con compresión y subida), descripción y confirmación, más la acción `crearReclamo` | 4 | T2, T4, T7, T9 | Un vecino crea un reclamo con fotos y se guarda en estado Recibido |
-| T11 | Paso 3 de la pantalla 4: ubicación por GPS con el pin ajustable, usando el mapa base de Nella | 1,5 | T10, T14 | El reclamo guarda la ubicación elegida |
-| T12 | Pantalla 5, Mis reclamos | 1 | T10 | Lista solo los reclamos del vecino, con su estado |
-| T13 | Pantalla 6, Detalle de mi reclamo, con historial y anulación | 1,5 | T12 | Se puede anular en estado Recibido y en ningún otro |
-| | **Total** | **9** | | |
+| R1 | Regla `validarFotos`, con tests | 0,5 | B7 | Los tests rechazan 0 y 4 fotos, tipos no permitidos y archivos demasiado grandes |
+| R2 | Regla `puedeAnular`, con tests | 0,5 | B7 | Los tests permiten anular solo en estado Recibido |
+| R3 | Comprimir las fotos en el navegador antes de subirlas | 0,5 | B1 | Una foto de celular queda por debajo de 500 KB |
+| R4 | Acción `crearReclamo`, con test de integración | 1 | B5, B8, R1, A5 | El reclamo se guarda en estado Recibido, con sus fotos y su primer registro de historial |
+| R5 | Pantalla 4, paso 1: elegir la categoría | 0,5 | B2 | Se elige una de las 4 categorías y se pasa al paso 2 |
+| R6 | Pantalla 4, paso 2: sacar o elegir de 1 a 3 fotos y subirlas | 1 | R3, R5, B11 | Las fotos se suben y no se puede avanzar sin al menos una |
+| R7 | Pantalla 4, paso 3: ubicación por GPS con el pin ajustable | 1 | R6, M1 | Se guarda el punto elegido; si el GPS falla, se puede marcar a mano |
+| R8 | Pantalla 4, pasos 4 y 5: descripción, confirmación y envío | 0,5 | R7, R4 | Al confirmar se crea el reclamo y se abre su detalle |
+| R9 | Pantalla 5, Mis reclamos | 1 | R4, A5 | Lista solo los reclamos del vecino, con su estado |
+| R10 | Pantalla 6, Detalle de mi reclamo, con historial | 1 | R9 | Muestra fotos, datos y el historial de estados |
+| R11 | Acción y botón para anular un reclamo | 0,5 | R2, R10 | Se anula en estado Recibido; en otro estado el botón no aparece y la acción lo rechaza |
+| | **Total** | **8** | | |
 
 ## Nella — Mapa público y adhesiones
 
 | # | Tarea | Días | Depende de | Terminado cuando |
 |---|---|---|---|---|
-| T14 | Componente base de mapa con MapLibre y los mapas de OpenFreeMap, en `shared/ui`. Lo usan las pantallas 2, 4 y 9 | 1,5 | T1 | El mapa se muestra centrado en la ciudad de La Rioja, permite marcar puntos y la URL del estilo está definida en un solo lugar |
-| T15 | Pantalla 2, Mapa, con los reclamos y el filtro por categoría | 2 | T2, T14 | Se ven los reclamos de todos los vecinos y el filtro funciona |
-| T16 | Pantalla 3, Detalle de reclamo, con el botón "Yo también" y la regla "un vecino adhiere una sola vez", con sus tests | 2 | T15 | La adhesión se guarda una vez por vecino y el contador se actualiza |
-| T17 | Consulta de reclamos cercanos con PostGIS y aviso en el paso 3 del nuevo reclamo, expuesto a Kevin por `mapa/index.ts` | 2 | T2, T16 | Al marcar un punto a 30 m o menos de un reclamo de la misma categoría, aparece el aviso |
-| | **Total** | **7,5** | | |
+| M1 | Componente base de mapa con MapLibre y OpenFreeMap, en `shared/ui` | 1 | B2 | El mapa se ve centrado en la ciudad de La Rioja y la URL del estilo está en un solo lugar |
+| M2 | Consulta de reclamos para el mapa, filtrable por categoría, con test de integración | 0,5 | B5, B8 | Devuelve los reclamos visibles con su ubicación y excluye los anulados |
+| M3 | Pantalla 2, Mapa, con los reclamos marcados | 1 | M1, M2 | Cada reclamo aparece como un pin; tocarlo abre su detalle |
+| M4 | Filtro por categoría en el mapa | 0,5 | M3 | Al elegir una categoría, solo quedan sus pins |
+| M5 | Pantalla 3, Detalle de reclamo | 1 | M3 | Muestra fotos, categoría, estado, dirección y cantidad de adhesiones |
+| M6 | Regla y acción de adhesión ("un vecino adhiere una sola vez"), con tests | 1 | B8, A5 | Los tests comprueban que una segunda adhesión del mismo vecino se rechaza |
+| M7 | Botón "Yo también" en el detalle | 0,5 | M5, M6 | Al tocarlo, el contador sube y el botón queda marcado |
+| M8 | Consulta de reclamos cercanos (30 m, misma categoría), con test de integración | 1 | B5, B8 | El test encuentra uno a 25 m y no uno a 40 m ni uno de otra categoría |
+| M9 | Aviso de reclamo cercano, exportado para el paso 3 del nuevo reclamo | 0,5 | M8 | El componente muestra el aviso con "Ver y adherir" y "Es otro, continuar" |
+| | **Total** | **7** | | |
 
 ## Victor — Gestión municipal
 
 | # | Tarea | Días | Depende de | Terminado cuando |
 |---|---|---|---|---|
-| T18 | Reglas en `rules.ts`: qué cambios de estado se permiten (por ejemplo, un reclamo Resuelto no vuelve a Recibido), con sus tests | 1 | T3 | Los tests cubren cada transición permitida y rechazada |
-| T19 | Pantalla 8, Bandeja del área: tabla, filtros, orden por adhesiones y buscador por dirección | 2,5 | T2, T7 | Un operador ve solo los reclamos de su área |
-| T20 | Pantalla 9, Gestión de reclamo: detalle, cambio de estado con observación y registro en el historial | 2,5 | T18, T19 | Cada cambio queda en el historial con el operador y la fecha |
-| T21 | Pantalla 10, Administración: alta, edición y baja de categorías, áreas y operadores | 3 | T7 | Solo un administrador entra y puede gestionar los tres tipos de datos |
-| | **Total** | **9** | | |
+| G1 | Regla de transiciones de estado permitidas, con tests | 0,5 | B7 | Los tests cubren cada transición permitida y rechazada |
+| G2 | Consulta de la bandeja del área, ordenada por adhesiones, con test de integración | 0,5 | B5, B8 | Un operador recibe solo los reclamos de su área, de mayor a menor adhesión |
+| G3 | Pantalla 8, Bandeja, con la tabla de reclamos | 1 | G2, A5 | La tabla muestra los reclamos del área; tocar una fila abre la gestión |
+| G4 | Filtros por estado y categoría en la bandeja | 0,5 | G3 | Cada filtro reduce la tabla correctamente |
+| G5 | Buscador por dirección en la bandeja | 0,5 | G3 | Escribir parte de una dirección filtra la tabla |
+| G6 | Pantalla 9, Gestión de reclamo, con fotos, ubicación e historial | 1 | G3, M1 | Muestra todos los datos del reclamo y su historial |
+| G7 | Acción para cambiar el estado con observación, con tests de integración | 1 | G1, G6 | El cambio se guarda en el reclamo y en el historial, con el operador y la fecha |
+| G8 | Administración de categorías: alta, edición y baja | 1 | A5, B6 | Un administrador gestiona categorías; un operador no puede entrar |
+| G9 | Administración de áreas: alta, edición y baja | 0,5 | G8 | Un administrador gestiona áreas |
+| G10 | Administración de operadores: alta, asignación de área y baja | 1 | G9 | Un administrador convierte a un usuario en operador de un área |
+| | **Total** | **7,5** | | |
 
-## Todos — Cierre
+## Cierre
 
-| # | Tarea | Días | Depende de | Terminado cuando |
-|---|---|---|---|---|
-| T22 | Integración y prueba completa del recorrido: un vecino crea un reclamo, otro adhiere y un operador lo resuelve | 2 | Todas las anteriores | El recorrido completo funciona sin errores |
-| T23 | Manual de usuario: cada integrante redacta la sección de sus pantallas | 1 | T22 | El manual cubre las 10 pantallas |
+| # | Tarea | Responsable | Días | Depende de | Terminado cuando |
+|---|---|---|---|---|---|
+| C1 | Test de punta a punta: un vecino crea un reclamo y lo ve en "Mis reclamos" | Kevin | 0,5 | R8, R9, B9 | El test pasa en GitHub Actions |
+| C2 | Test de punta a punta: otro vecino ve el reclamo en el mapa y adhiere | Nella | 0,5 | M7, C1 | El test pasa en GitHub Actions |
+| C3 | Test de punta a punta: un operador lo resuelve y el vecino ve el estado | Victor | 0,5 | G7, C1 | El test pasa en GitHub Actions |
+| C4 | Manual de usuario: ingreso y perfil | Uriel | 0,5 | A7 | La sección explica las pantallas 1 y 7 con capturas |
+| C5 | Manual de usuario: nuevo reclamo y mis reclamos | Kevin | 0,5 | R11 | La sección explica las pantallas 4, 5 y 6 con capturas |
+| C6 | Manual de usuario: mapa y adhesiones | Nella | 0,5 | M7 | La sección explica las pantallas 2 y 3 con capturas |
+| C7 | Manual de usuario: panel municipal | Victor | 0,5 | G10 | La sección explica las pantallas 8, 9 y 10 con capturas |
+
+## Resumen
+
+| Integrante | Tareas | Días estimados |
+|---|---|---|
+| Uriel | 20 base técnica y autenticación + 1 de cierre | 11 |
+| Kevin | 11 de reclamos + 2 de cierre | 9 |
+| Nella | 9 de mapa + 2 de cierre | 8 |
+| Victor | 10 de gestión + 2 de cierre | 8,5 |
+| **Total** | **57 tareas** | **36,5** |
 
 ## Decisiones técnicas tomadas
 
 | Decisión | La usa | Detalle |
 |---|---|---|
-| Almacenamiento de imágenes: **Supabase Storage** (plan gratuito) | T4 | Ver [arquitectura.md](arquitectura.md#fotos) |
-| Mapas: **OpenFreeMap** | T14 | Ver [arquitectura.md](arquitectura.md#mapas) |
-| Reclamo "cercano": **30 metros**, misma categoría | T17 | Ver [arquitectura.md](arquitectura.md#reclamos-cercanos) |
+| Almacenamiento de imágenes: **Supabase Storage** (plan gratuito) | B11 | Ver [arquitectura.md](arquitectura.md#fotos) |
+| Mapas: **OpenFreeMap** | M1 | Ver [arquitectura.md](arquitectura.md#mapas) |
+| Reclamo "cercano": **30 metros**, misma categoría | M8 | Ver [arquitectura.md](arquitectura.md#reclamos-cercanos) |
+| Pruebas en tres niveles con integración continua | B7 a B10 | Ver [pruebas.md](pruebas.md) |
