@@ -4,7 +4,7 @@ Reglas de trabajo del equipo. Aplican a todos, incluido el dueño del repositori
 
 ## 1. Flujo de una tarea
 
-1. **Tomar una tarea del tablero.** Asignarse el issue y moverlo a *In Progress*. Trabajar en una sola tarea a la vez.
+1. **Tomar una tarea del tablero.** Asignarse el issue y moverlo a *En curso*. Trabajar en una sola tarea a la vez.
 2. **Crear una rama desde `main` actualizado:**
    ```bash
    git switch main
@@ -15,7 +15,7 @@ Reglas de trabajo del equipo. Aplican a todos, incluido el dueño del repositori
 4. **Escribir los tests** de lo que se agrega ([estrategia de pruebas](docs/pruebas.md)) y correrlos localmente.
 5. **Abrir el pull request** completando la plantilla y escribiendo `Closes #<número del issue>`.
 6. **Esperar la revisión.** Corregir lo que se pida en la misma rama.
-7. **Hacer el merge** cuando tenga una aprobación y los tests pasen. La tarea pasa sola a *Done*.
+7. **Hacer el merge** cuando tenga una aprobación y los tests pasen. La tarea pasa sola a *Terminada* y la rama se borra sola.
 
 ## 2. Nombres de ramas
 
@@ -48,8 +48,9 @@ test(gestion): cover forbidden state transitions
 - **Un pull request por tarea.** Si crece demasiado, la tarea no era atómica: se divide.
 - Debe poder revisarse en menos de 30 minutos (como referencia, hasta unas 400 líneas cambiadas sin contar tests).
 - Completar todas las secciones de la plantilla, incluidas **Problemas encontrados** y **Uso de IA**.
-- El título sigue el formato de commits convencionales.
-- Se mergea con **squash**, para que cada tarea quede como un solo commit en `main`.
+- Se mergea con **squash**, para que cada tarea quede como un solo commit en `main`. Es el único método habilitado en el repositorio.
+- El **título del pull request** se convierte en el mensaje de ese commit, así que sigue el formato de commits convencionales: `feat(auth): add Google sign-in`. La descripción del pull request queda como cuerpo del commit.
+- Al hacer el merge, la rama se borra automáticamente. Para seguir trabajando, volver a `main` y actualizarlo (`git switch main` y `git pull`).
 
 ## 5. Revisión de código
 
