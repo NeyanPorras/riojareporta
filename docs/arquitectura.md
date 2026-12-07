@@ -4,7 +4,7 @@
 
 ## 1. Organización por módulo funcional
 
-El código se organiza por módulo de negocio, no por tipo de archivo. Cada integrante trabaja dentro de la carpeta de su módulo.
+El código se organiza por módulo de negocio, no por tipo de archivo. Cada tarea se hace dentro de la carpeta del módulo al que pertenece.
 
 ```
 src/
@@ -13,10 +13,10 @@ src/
     (municipal)/            Bandeja, gestión, administración
     api/auth/[...all]/      Única ruta de API: la que exige Better Auth
   modules/
-    auth/        Uriel      Ingreso, sesión, roles y perfil
-    reclamos/    Kevin      Alta de reclamos, mis reclamos, anulación
-    mapa/        Nella      Mapa público, adhesiones, aviso de reclamos cercanos
-    gestion/     Victor     Bandeja, cambio de estado, administración
+    auth/                   Ingreso, sesión, roles y perfil
+    reclamos/               Alta de reclamos, mis reclamos, anulación
+    mapa/                   Mapa público, adhesiones, aviso de reclamos cercanos
+    gestion/                Bandeja, cambio de estado, administración
   shared/
     db/                     Conexión y esquema de la base de datos
     auth/                   Configuración de Better Auth y control de roles

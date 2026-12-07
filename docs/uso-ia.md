@@ -56,7 +56,7 @@ El último campo es el más importante para el informe: muestra **qué hizo la I
 
 ## 4. Totales para el informe
 
-Al cerrar cada semana, Uriel (líder de la base técnica) suma los consumos registrados en los PR de esa semana en la tabla de abajo.
+Al cerrar cada semana, un integrante (por turno, en orden alfabético) suma los consumos registrados en los PR de esa semana en la tabla de abajo.
 
 | Semana | Tokens de entrada | Tokens de salida | Tokens ahorrados | PR incluidos |
 |---|---|---|---|---|
