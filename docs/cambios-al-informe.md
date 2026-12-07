@@ -1,0 +1,30 @@
+# RiojaReporta — Cambios respecto del informe técnico
+
+El informe técnico entregado (anteproyecto, segunda entrega corregida del 19/11/2026) es la planificación oficial del proyecto. Este documento registra **cada diferencia entre lo planificado en el informe y lo que se decide o se hace durante el desarrollo**, para actualizar el informe en la próxima entrega.
+
+## Cómo se usa
+
+- Cada vez que una decisión cambie algo del informe, se agrega una fila en la tabla de cambios.
+- **Estado:** *Pendiente* (todavía no se pasó al informe), *Aplicado* (ya está en el informe) o *Sin cambio* (se revisó y el informe sigue siendo válido).
+- Antes de cada entrega, se pasan al informe los cambios pendientes.
+
+## Cambios registrados
+
+| # | Fecha | Apartado del informe | Qué cambia | Motivo | Estado |
+|---|---|---|---|---|---|
+| 1 | 06/12/2026 | 6. Tecnologías (Tabla 1), fila "Almacenamiento de imágenes" | El informe dice "Servicio de almacenamiento de objetos en la nube". Se eligió **Supabase Storage** (plan gratuito). | No pide tarjeta y el excedente no genera cobros; ver [arquitectura.md](arquitectura.md#fotos) | Pendiente |
+| 2 | 06/12/2026 | 6. Tecnologías (Tabla 1), fila "Mapas" | El informe dice "MapLibre GL JS con cartografía de OpenStreetMap". Se precisa el proveedor: **OpenFreeMap**, que sirve los datos de OpenStreetMap. | Sin registro, clave ni límite de uso; ver [arquitectura.md](arquitectura.md#mapas) | Pendiente |
+| 3 | 06/12/2026 | 6. Tecnologías (Tabla 1) | Faltan las herramientas de validación y de pruebas: **Zod**, **Vitest**, **Playwright** y **GitHub Actions**. | Se definió la estrategia de pruebas; ver [pruebas.md](pruebas.md) | Pendiente |
+| 4 | 06/12/2026 | 4. Objetivos específicos, OE26, y 7. Diagrama de Gantt, etapa 10 | El informe ubica las pruebas al final (semanas 11 y 12). Ahora **cada tarea incluye sus tests** y la integración continua los corre en cada pull request; al final quedan los tests de punta a punta y la corrección de errores. | Detectar errores cuando se producen y no al final | Pendiente |
+| 5 | 07/12/2026 | 4. Objetivos específicos | Las 57 tareas atómicas se compararon con los 27 objetivos específicos: **cada tarea corresponde a un objetivo y ningún objetivo quedó sin tareas**. La pantalla de Perfil (tarea A7) forma parte de OE14, gestión de roles y usuarios. | Verificar que el desarrollo cumpla lo planificado | Sin cambio |
+| 6 | 07/12/2026 | 7. Diagrama de Gantt | La planificación está en semanas relativas, así que el inicio tardío del desarrollo no cambia el informe. Para el informe final conviene comparar la duración planificada con la real de cada etapa. | El profesor pidió una planificación tentativa, sin fechas | Sin cambio |
+| 7 | 07/12/2026 | 8. Diagrama Entidad-Relación | Better Auth crea sus propias tablas de sesión, cuenta y verificación con campos que pueden diferir de los del DER. **Revisar el DER cuando se termine la tarea B5** (esquema de la base de datos). | El esquema real lo define la librería de autenticación | Pendiente de revisión |
+
+## Para el informe final
+
+Elementos que no estaban en el anteproyecto y conviene incorporar, por ejemplo como anexos:
+
+- Arquitectura de la aplicación ([arquitectura.md](arquitectura.md)).
+- Wireframes de las 10 pantallas ([pantallas.md](pantallas.md)).
+- Estrategia de pruebas y su evidencia ([pruebas.md](pruebas.md)).
+- Registro de uso de inteligencia artificial ([uso-ia.md](uso-ia.md)) y bitácora de problemas ([bitacora](bitacora/README.md)), pedidos por el profesor.

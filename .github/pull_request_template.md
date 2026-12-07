@@ -1,10 +1,13 @@
 ## Qué hace este PR
 
-<!-- Tarea u objetivo específico que resuelve (por ejemplo, OE15). -->
+<!-- Qué cambia y por qué. -->
+
+Closes #<!-- número del issue de la tarea; al hacer el merge, la tarea pasa sola a Terminada -->
 
 ## Cómo se probó
 
-- [ ] Los tests pasan localmente (`npm test`)
+- [ ] Se agregaron los tests de lo que cambia (ver docs/pruebas.md)
+- [ ] Los tests pasan localmente y en GitHub Actions
 - [ ] Se probó a mano en la pantalla correspondiente
 
 ## Problemas encontrados
