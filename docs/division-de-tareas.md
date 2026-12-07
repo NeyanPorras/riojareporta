@@ -26,6 +26,15 @@ Las tareas **no tienen responsable fijo**: todos trabajan en todos los módulos.
 
 El aporte de cada integrante queda registrado en GitHub: autor y revisor de cada pull request.
 
+### Equilibrio de carga
+
+Para que nadie haga mucho más que el resto, la carga se mide en **días estimados**, no en cantidad de tareas, porque no todas pesan lo mismo.
+
+- **Cupo de referencia:** unos 9 días por persona (36,5 días entre cuatro integrantes).
+- **Regla de turno:** antes de tomar una tarea, cada uno compara sus días acumulados con los de quien menos lleva. Si le saca **más de 2 días**, no toma otra tarea: revisa pull requests o ayuda a quien esté trabado.
+- **Todos pasan por todos los módulos:** cada integrante hace al menos una tarea de cada módulo (autenticación, reclamos, mapa y gestión).
+- **Dónde se ve:** la vista **Por integrante** del tablero agrupa las tareas por responsable y suma su estimación.
+
 ## Fases
 
 | Fase | Tareas | Qué habilita |
