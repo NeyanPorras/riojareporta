@@ -33,8 +33,8 @@ Las fases se superponen: una tarea puede empezar en cuanto sus dependencias est�
 
 | Prioridad | Criterio |
 |---|---|
-| **Alta** | Otras tareas dependen de ella. Conviene terminarla antes. |
-| **Normal** | Ninguna otra tarea depende de ella. |
+| **Alta** | Bloquea tareas de **otro integrante**: si se demora, frena a otra persona. Son A5, B1, B2, B5, B6, B7, B8, B9, B11, C1 y M1. |
+| **Normal** | Solo bloquea tareas propias, o ninguna. |
 
 ## Uriel — Base técnica
 
