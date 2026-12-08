@@ -50,9 +50,11 @@ Son lentos y se rompen cuando cambia una pantalla. Se usan solo para los recorri
 | `npm run test:int` | Tests de integración (requiere `docker compose up`) |
 | `npm run test:e2e` | Tests de punta a punta |
 
-> `npm test` y `npm run test:watch` están configurados (B7). Los comandos de integración y de punta a punta se confirman en B8 y B9.
+> `npm test` y `npm run test:watch` están configurados (B7), y `npm run test:e2e` también (B9). El comando de integración se confirma en B8.
 >
 > Vitest toma como tests unitarios los archivos `src/**/*.test.ts` y deja afuera los `*.int.test.ts`, que necesitan la base de datos. La configuración está en `vitest.config.mts`.
+>
+> Playwright toma solo los archivos de `e2e/` y los corre en Chromium, con el tamaño de un celular y el de una computadora. Antes de la primera vez hay que instalar el navegador con `npx playwright install chromium`. Si `npm run dev` ya está corriendo, lo usa; si no, lo levanta solo. En CI prueba la versión de producción. La configuración está en `playwright.config.ts`.
 
 ## 6. Reglas de trabajo
 
