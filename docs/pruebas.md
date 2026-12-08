@@ -45,11 +45,14 @@ Son lentos y se rompen cuando cambia una pantalla. Se usan solo para los recorri
 
 | Comando | Qué corre |
 |---|---|
-| `npm test` | Tests unitarios |
+| `npm test` | Tests unitarios, una vez |
+| `npm run test:watch` | Tests unitarios, que se vuelven a correr al guardar un archivo |
 | `npm run test:int` | Tests de integración (requiere `docker compose up`) |
 | `npm run test:e2e` | Tests de punta a punta |
 
-> Los comandos exactos se confirman cuando se configuren los tests (tareas B7 a B10).
+> `npm test` y `npm run test:watch` están configurados (B7). Los comandos de integración y de punta a punta se confirman en B8 y B9.
+>
+> Vitest toma como tests unitarios los archivos `src/**/*.test.ts` y deja afuera los `*.int.test.ts`, que necesitan la base de datos. La configuración está en `vitest.config.mts`.
 
 ## 6. Reglas de trabajo
 
