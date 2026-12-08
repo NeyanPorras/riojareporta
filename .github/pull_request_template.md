@@ -21,8 +21,7 @@ Closes #<!-- número del issue de la tarea; al hacer el merge, la tarea pasa sol
 | Modelos usados | |
 | Tokens de entrada | |
 | Tokens de salida | |
-| Tokens ahorrados por compresión | |
 | Para qué se usó | |
 | Qué se corrigió a mano | |
 
-<!-- Datos tomados del historial de uso de OmniRoute. Ver docs/uso-ia.md. -->
+<!-- Tokens tomados de `npx ccusage@latest session`, solo de las filas de Claude. Ver docs/uso-ia.md. -->

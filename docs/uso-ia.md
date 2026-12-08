@@ -4,15 +4,25 @@ El profesor pidió documentar el uso de IA durante el desarrollo: herramientas, 
 
 ## 1. Herramientas
 
-- **OpenCode**, configurado para enviar todos los pedidos a través de **OmniRoute**.
-- OmniRoute comprime los pedidos y registra el consumo de cada uno (tokens de entrada, de salida y ahorrados por compresión).
-- **Todos deben usar la misma configuración.** Lo que no pasa por OmniRoute no queda registrado.
+- **Claude**, con suscripción Pro o Max de cada integrante, usado desde **Claude Code**.
+- **Configuración obligatoria:** en Claude, *Configuración → Privacidad*, **desactivar la opción que permite usar los chats y las sesiones de código para entrenar los modelos**. Ver la sección 2.
 
 ## 2. Proveedores de confianza
 
 El criterio es qué hace cada proveedor con el código que le enviamos: si lo usa para entrenar sus modelos o lo pueden leer personas.
 
-### Recomendados
+### Claude con suscripción (lo que usamos)
+
+La suscripción Pro o Max se rige por las **condiciones de consumidor** de Anthropic, no por las de la API. Desde octubre de 2025, cada usuario elige si sus chats y sesiones de código se usan para entrenar:
+
+| Opción de entrenamiento | Qué pasa con los datos |
+|---|---|
+| **Desactivada (obligatorio en este proyecto)** | No se usan para entrenar nuevos modelos; se conservan 30 días |
+| Activada | Se usan para entrenar; se conservan hasta 5 años |
+
+Aun con la opción desactivada, se pueden usar para entrenar los comentarios que se envíen a Anthropic (por ejemplo, con los botones de valoración) y el material marcado en revisiones de seguridad. Fuentes: [anuncio de Anthropic](https://www.anthropic.com/news/updates-to-our-consumer-terms) y [condiciones de consumidor](https://www.anthropic.com/legal/consumer-terms).
+
+### Otros proveedores (referencia)
 
 | Proveedor | Qué dicen sus condiciones | Fuente |
 |---|---|---|
@@ -35,20 +45,34 @@ El criterio es qué hace cada proveedor con el código que le enviamos: si lo us
   - el archivo `.env` ni ninguna clave, contraseña o token;
   - datos personales reales de vecinos (nombres, correos, direcciones particulares, fotos reales).
 
-> Las políticas de los proveedores cambian. Esta tabla se revisó el 25/11/2026 con fuentes secundarias; ante una duda, consultar la página oficial del proveedor.
+> Las políticas de los proveedores cambian. Las tablas se revisaron el 25/11/2026 y la de Claude con suscripción el 08/12/2026; ante una duda, consultar la página oficial del proveedor.
 
 ## 3. Registro de consumo
 
-Cada integrante registra su consumo **en cada pull request**, en la sección "Uso de IA" de la plantilla del PR. Los datos salen del historial de uso de OmniRoute, filtrando por el período en que trabajó en esa tarea.
+Cada integrante registra su consumo **en cada pull request**, en la sección "Uso de IA" de la plantilla del PR.
+
+### Cómo obtener los tokens
+
+Claude Code guarda localmente el registro de cada sesión, pero para las suscripciones no muestra un historial detallado de tokens. Por eso se usa **ccusage**, una herramienta de código abierto que lee esos registros locales:
+
+```bash
+npx ccusage@latest session
+```
+
+1. Ensanchar la terminal: en modo compacto, ccusage oculta las columnas de caché y de tokens totales.
+2. Tomar **solo las filas de Claude** de las sesiones en que se trabajó en la tarea. ccusage también muestra otras herramientas instaladas, que no cuentan.
+3. Copiar los tokens de entrada y de salida en la plantilla del PR.
+4. Para acotar el período se pueden usar filtros por fecha, como `--since AAAAMMDD`; confirmar las opciones con `npx ccusage@latest session --help`.
+
+> La columna de costo en dólares es lo que costaría con la API. **No es un gasto real**: con la suscripción, el consumo está incluido. No se copia en el PR.
 
 | Campo | Ejemplo |
 |---|---|
 | Tarea / PR | #12 — Registro de reclamos con fotos |
 | Integrante | Kevin |
-| Modelos usados | Claude Sonnet, Gemini Flash |
+| Modelos usados | Claude Sonnet 5.5 |
 | Tokens de entrada | 184.000 |
 | Tokens de salida | 22.500 |
-| Tokens ahorrados por compresión | 41.000 |
 | Para qué se usó | Generar el formulario en pasos y los tests de `validarFotos` |
 | Qué se corrigió a mano | La validación de cantidad de fotos permitía 4 |
 
@@ -58,6 +82,6 @@ El último campo es el más importante para el informe: muestra **qué hizo la I
 
 Al cerrar cada semana, un integrante (por turno, en orden alfabético) suma los consumos registrados en los PR de esa semana en la tabla de abajo.
 
-| Semana | Tokens de entrada | Tokens de salida | Tokens ahorrados | PR incluidos |
-|---|---|---|---|---|
-| | | | | |
+| Semana | Tokens de entrada | Tokens de salida | PR incluidos |
+|---|---|---|---|
+| | | | |
