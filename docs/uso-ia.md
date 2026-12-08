@@ -61,6 +61,8 @@ npx ccusage@latest session
 
 1. Ensanchar la terminal: en modo compacto, ccusage oculta las columnas de caché y de tokens totales.
 2. Tomar **solo las filas de Claude** de las sesiones en que se trabajó en la tarea. ccusage también muestra otras herramientas instaladas, que no cuentan.
+   - **Usar una sesión de Claude Code por tarea.** ccusage cuenta por sesión: si en la misma sesión se hizo otra tarea o una revisión, el total queda inflado y hay que separarlo a mano por la hora de los mensajes.
+   - **Sesiones en la nube:** si se trabaja con Claude Code en la nube, los registros quedan en el entorno de esa sesión, no en la computadora del integrante, y se pierden al cerrarla. En ese caso, correr `npx ccusage@latest session` dentro de la misma sesión antes de terminarla.
 3. Completar la plantilla del PR:
    - **Tokens de entrada = Input + Cache Create + Cache Read.** La columna *Input* sola cuenta únicamente la entrada que no pasó por la caché. En Claude Code casi todo pasa por la caché, así que *Input* queda casi en cero: en B3 fueron 28 tokens de 1.655.079. Se anota el total con su desglose, por ejemplo: `1.655.079 en total: 28 sin caché, 13.794 escritos en caché y 1.641.257 leídos de caché`.
    - **Tokens de salida = Output.**
