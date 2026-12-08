@@ -84,6 +84,8 @@ npm run db:generate   # genera una migración a partir de src/shared/db/schema.t
 npm run db:migrate    # aplica las migraciones pendientes a la base
 ```
 
+La primera vez, después de `docker compose up -d`, hay que correr `npm run db:migrate` para crear las tablas.
+
 ## Cómo trabajamos
 
 Cada tarea es un issue del tablero del proyecto, se desarrolla en su propia rama y entra a `main` con un pull request revisado por otro integrante y con los tests en verde. El detalle está en [CONTRIBUTING.md](CONTRIBUTING.md).

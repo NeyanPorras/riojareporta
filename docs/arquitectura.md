@@ -94,7 +94,35 @@ Un reclamo se considera cercano a otro si es de **la misma categoría** y está 
 
 - **Esquema único en `shared/db/schema.ts`.** Las tablas son compartidas (la de reclamos la usan tres módulos), así que se definen en un solo lugar.
 - **Cambios de esquema con migraciones** generadas por Drizzle. Nadie modifica la base de datos a mano.
-- El esquema sigue el [diagrama entidad-relación](diagrama-entidad-relacion.png).
+- El esquema sigue el [diagrama entidad-relación](diagrama-entidad-relacion.png), con nombres en castellano: tablas y columnas en `snake_case` en la base (`creado_en`) y en `camelCase` en el código (`creadoEn`).
+- **Valores fijos con restricción en la base:** los roles (`vecino`, `operador`, `administrador`) y los estados del reclamo (`recibido`, `en_proceso`, `resuelto`, `rechazado`, `anulado`) se exportan como `ROLES` y `ESTADOS_RECLAMO` desde `shared/db/schema.ts`, y la base rechaza cualquier otro valor. Solo los operadores tienen área, y todo operador tiene una.
+- **Ubicación:** la columna `reclamo.ubicacion` es un punto PostGIS con SRID 4326 (coordenadas GPS), definido con el tipo `puntoGps` de `shared/db/punto-gps.ts`. En el código es `{ x: longitud, y: latitud }`. Tiene un índice espacial para la búsqueda de reclamos cercanos.
+- **Un vecino adhiere una sola vez:** además de la regla del módulo `mapa`, la base no admite dos adhesiones del mismo usuario al mismo reclamo.
+
+### Tablas de Better Auth
+
+Las tablas `usuario`, `sesion`, `cuenta` y `verificacion` tienen los campos que exige Better Auth, con nombres en castellano. Al configurarlo (tarea A1), hay que indicarle estos nombres, que son las propiedades de cada tabla en `schema.ts`:
+
+```ts
+user: {
+  modelName: "usuario",
+  fields: { name: "nombre", emailVerified: "emailVerificado", image: "imagen", createdAt: "creadoEn", updatedAt: "actualizadoEn" },
+},
+session: {
+  modelName: "sesion",
+  fields: { userId: "usuarioId", expiresAt: "expiraEn", ipAddress: "direccionIp", userAgent: "agenteUsuario", createdAt: "creadoEn", updatedAt: "actualizadoEn" },
+},
+account: {
+  modelName: "cuenta",
+  fields: { userId: "usuarioId", providerId: "proveedor", accountId: "idEnProveedor", accessToken: "tokenAcceso", refreshToken: "tokenRefresco", idToken: "tokenId", accessTokenExpiresAt: "tokenAccesoExpiraEn", refreshTokenExpiresAt: "tokenRefrescoExpiraEn", scope: "alcance", password: "contrasena", createdAt: "creadoEn", updatedAt: "actualizadoEn" },
+},
+verification: {
+  modelName: "verificacion",
+  fields: { identifier: "identificador", value: "valor", expiresAt: "expiraEn", createdAt: "creadoEn", updatedAt: "actualizadoEn" },
+},
+```
+
+El rol y el área se declaran como campos adicionales del usuario (`additionalFields`), sin que el usuario pueda elegirlos al registrarse (`input: false`).
 
 ## 5. Autenticación y roles
 
