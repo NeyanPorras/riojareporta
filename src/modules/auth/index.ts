@@ -1,3 +1,3 @@
-// Public API of the `auth` module: Sign-in, session, roles and user profile.
-// Other modules may import only what is exported here, never internal files.
+// Módulo `auth`: ingreso, sesión, roles y perfil del usuario.
+// Los demás módulos solo importan lo que se exporta acá, nunca sus archivos internos.
 export {};

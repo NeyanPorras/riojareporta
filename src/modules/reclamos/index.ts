@@ -1,3 +1,3 @@
-// Public API of the `reclamos` module: Claim creation, "my claims" and claim cancellation.
-// Other modules may import only what is exported here, never internal files.
+// Módulo `reclamos`: alta de reclamos, "Mis reclamos" y anulación.
+// Los demás módulos solo importan lo que se exporta acá, nunca sus archivos internos.
 export {};

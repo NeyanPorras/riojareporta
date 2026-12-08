@@ -1,3 +1,3 @@
-// Public API of the `mapa` module: Public map, adhesions and the nearby-claim warning.
-// Other modules may import only what is exported here, never internal files.
+// Módulo `mapa`: mapa público, adhesiones y aviso de reclamos cercanos.
+// Los demás módulos solo importan lo que se exporta acá, nunca sus archivos internos.
 export {};

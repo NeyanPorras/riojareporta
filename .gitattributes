@@ -1,2 +1,2 @@
-# Normalize line endings so Windows and Linux/macOS produce the same diffs
+# Guarda los saltos de línea como LF para que Windows, Linux y macOS generen los mismos cambios
 * text=auto eol=lf

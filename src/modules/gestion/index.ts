@@ -1,3 +1,3 @@
-// Public API of the `gestion` module: Municipal inbox, status changes and administration.
-// Other modules may import only what is exported here, never internal files.
+// Módulo `gestion`: bandeja municipal, cambio de estado y administración.
+// Los demás módulos solo importan lo que se exporta acá, nunca sus archivos internos.
 export {};
