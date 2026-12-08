@@ -46,6 +46,7 @@ npm run lint     # revisa el código con ESLint
 npm run build    # compila la versión de producción
 npm test         # corre los tests unitarios
 npm run test:int # corre los tests de integración (requiere la base levantada)
+npm run test:e2e # corre los tests de punta a punta en un navegador (la primera vez: npx playwright install chromium)
 ```
 
 Los componentes visuales de [shadcn/ui](https://ui.shadcn.com/) se agregan con su herramienta y quedan en `src/shared/ui/` (configurado en `components.json`):

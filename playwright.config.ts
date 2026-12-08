@@ -1,0 +1,34 @@
+import { defineConfig, devices } from "@playwright/test";
+
+// Tests de punta a punta (docs/pruebas.md). Se corren con `npm run test:e2e`.
+const enCI = !!process.env.CI;
+const direccion = "http://localhost:3000";
+
+export default defineConfig({
+  // Solo `e2e/`: sin esto, Playwright también toma los tests de Vitest (`*.test.ts`).
+  testDir: "e2e",
+  fullyParallel: true,
+  // En CI, un `test.only` olvidado hace fallar la ejecución en lugar de saltear el resto.
+  forbidOnly: enCI,
+  retries: enCI ? 2 : 0,
+  reporter: enCI ? [["list"], ["html", { open: "never" }]] : "list",
+  use: {
+    baseURL: direccion,
+    // Guarda el detalle de un test que falló y se reintentó, para verlo con `npx playwright show-trace`.
+    trace: "on-first-retry",
+  },
+  // La app la usan vecinos desde el celular y operadores desde la computadora: se prueban los dos tamaños.
+  // Ambos usan Chromium, así que alcanza con instalar un solo navegador.
+  projects: [
+    { name: "celular", use: { ...devices["Pixel 7"] } },
+    { name: "escritorio", use: { ...devices["Desktop Chrome"] } },
+  ],
+  // Playwright levanta la app antes de los tests. En la computadora usa `npm run dev`, o el que ya
+  // esté corriendo; en CI usa la versión de producción, que hay que compilar antes con `npm run build` (B10).
+  webServer: {
+    command: enCI ? "npm run start" : "npm run dev",
+    url: direccion,
+    reuseExistingServer: !enCI,
+    timeout: 120_000,
+  },
+});
