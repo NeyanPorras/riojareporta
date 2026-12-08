@@ -45,6 +45,7 @@ npm run dev      # levanta la app en http://localhost:3000
 npm run lint     # revisa el código con ESLint
 npm run build    # compila la versión de producción
 npm test         # corre los tests unitarios
+npm run test:int # corre los tests de integración (requiere la base levantada)
 npm run test:e2e # corre los tests de punta a punta en un navegador (la primera vez: npx playwright install chromium)
 ```
 
@@ -86,6 +87,16 @@ npm run db:migrate    # aplica las migraciones pendientes a la base
 ```
 
 La primera vez, después de `docker compose up -d`, hay que correr `npm run db:migrate` para crear las tablas.
+
+### Tests de integración
+
+Los tests de integración (`*.int.test.ts`) corren contra una base aparte, en el mismo servidor de Docker: la de `DATABASE_URL` con `_test` agregado al nombre (por ejemplo, `riojareporta_test`). Con la base levantada:
+
+```bash
+npm run test:int
+```
+
+Cada corrida borra la base de tests, la vuelve a crear y le aplica las migraciones; la base de desarrollo no se toca. Para usar otra base, definir `TEST_DATABASE_URL`: su nombre tiene que terminar en `_test`, o los tests no arrancan. Dentro de un test, `limpiarBase()` (`src/shared/db/tests/limpiar-base.ts`) vacía todas las tablas; se llama en un `beforeEach`. El ejemplo está en `src/shared/db/queries.int.test.ts`.
 
 ## Cómo trabajamos
 
