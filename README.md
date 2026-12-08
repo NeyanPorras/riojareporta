@@ -37,7 +37,7 @@ TypeScript, Next.js, React, Tailwind CSS, shadcn/ui, PostgreSQL con PostGIS, Dri
 
 ## Desarrollo local
 
-Requisitos: Node.js 22.12 o superior, npm y Docker con Docker Compose. Para ver la versión de Node instalada: `node -v`.
+Requisitos: Node.js 22 (desde 22.12), 24 o 26 en adelante, npm y Docker con Docker Compose. Para ver la versión de Node instalada: `node -v`.
 
 ```bash
 npm install      # instala las dependencias
