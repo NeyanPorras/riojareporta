@@ -1,0 +1,27 @@
+# Servicios para el desarrollo local. Se levantan con `docker compose up -d`.
+# Los valores por defecto sirven sin configurar nada; para cambiarlos, copiar
+# `.env.example` a `.env` (Docker Compose lo lee solo).
+
+services:
+  db:
+    # PostgreSQL 18 con PostGIS 3.7. Se fija la versión para que todos usen la misma.
+    image: postgis/postgis:18-3.7
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-riojareporta}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-riojareporta}
+      POSTGRES_DB: ${POSTGRES_DB:-riojareporta}
+    ports:
+      # Solo accesible desde la propia computadora.
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      # Desde PostgreSQL 18 los datos se guardan en /var/lib/postgresql, no en .../data.
+      - db-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  # Los datos sobreviven a `docker compose down`; se borran con `docker compose down -v`.
+  db-data:
