@@ -45,6 +45,7 @@ npm run dev      # levanta la app en http://localhost:3000
 npm run lint     # revisa el código con ESLint
 npm run build    # compila la versión de producción
 npm test         # corre los tests unitarios
+npm run test:coverage # corre los tests unitarios y genera el reporte de cobertura en coverage/
 npm run test:int # corre los tests de integración (requiere la base levantada)
 npm run test:e2e # corre los tests de punta a punta en un navegador (la primera vez: npx playwright install chromium)
 ```

@@ -37,9 +37,12 @@ Son lentos y se rompen cuando cambia una pantalla. Se usan solo para los recorri
 
 ## 4. Integración continua
 
-- **GitHub Actions** corre los tres niveles de tests en cada pull request.
+- **GitHub Actions** corre los tres niveles de tests en cada pull request y en cada cambio de `main`. El flujo está en `.github/workflows/tests.yml` y tiene un trabajo por nivel, así el pull request muestra el resultado de cada uno:
+  - **Unitarios, lint y tipos:** `npm run lint`, `npx tsc --noEmit` y `npm run test:coverage`;
+  - **Integración:** `npm run test:int`, contra un PostgreSQL con PostGIS que se crea para la ejecución y se borra al terminar;
+  - **Punta a punta:** compila la versión de producción y corre `npm run test:e2e` en Chromium.
 - La regla de `main` exige que esa verificación pase (**Require status checks to pass**): un pull request con tests fallando no se puede mergear, aunque tenga una aprobación.
-- Cada ejecución genera un **reporte de cobertura** (qué porcentaje del código ejecutan los tests).
+- Cada ejecución genera un **reporte de cobertura** de los tests unitarios (qué porcentaje del código ejecutan). El resumen aparece en la página de la ejecución, en la pestaña **Actions**, y el reporte completo se descarga desde ahí como `cobertura`. Si fallan los tests de punta a punta, también se guarda el reporte de Playwright.
 
 ## 5. Cómo correr los tests
 
@@ -47,6 +50,7 @@ Son lentos y se rompen cuando cambia una pantalla. Se usan solo para los recorri
 |---|---|
 | `npm test` | Tests unitarios, una vez |
 | `npm run test:watch` | Tests unitarios, que se vuelven a correr al guardar un archivo |
+| `npm run test:coverage` | Tests unitarios con el reporte de cobertura, en `coverage/index.html` |
 | `npm run test:int` | Tests de integración (requiere `docker compose up`) |
 | `npm run test:e2e` | Tests de punta a punta |
 
