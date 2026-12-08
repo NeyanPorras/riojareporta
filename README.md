@@ -88,6 +88,8 @@ npm run db:migrate    # aplica las migraciones pendientes a la base
 
 La primera vez, después de `docker compose up -d`, hay que correr `npm run db:migrate` para crear las tablas.
 
+El ingreso de usuarios usa Better Auth, configurado en `src/shared/auth/`, con su ruta en `/api/auth`. Necesita `BETTER_AUTH_SECRET` y `BETTER_AUTH_URL`, que ya están en `.env.example`. En producción, la clave tiene que ser otra, generada con `openssl rand -base64 32`.
+
 ### Tests de integración
 
 Los tests de integración (`*.int.test.ts`) corren contra una base aparte, en el mismo servidor de Docker: la de `DATABASE_URL` con `_test` agregado al nombre (por ejemplo, `riojareporta_test`). Con la base levantada:
