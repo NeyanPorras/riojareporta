@@ -83,9 +83,10 @@ Con la base levantada, la página de inicio muestra "Base de datos conectada" co
 ```bash
 npm run db:generate   # genera una migración a partir de src/shared/db/schema.ts
 npm run db:migrate    # aplica las migraciones pendientes a la base
+npm run db:seed       # carga las áreas y categorías iniciales
 ```
 
-La primera vez, después de `docker compose up -d`, hay que correr `npm run db:migrate` para crear las tablas.
+La primera vez, después de `docker compose up -d`, hay que correr `npm run db:migrate` para crear las tablas y `npm run db:seed` para cargar las 4 áreas y las 4 categorías iniciales (`src/shared/db/datos-iniciales.ts`). `db:seed` se puede volver a correr: solo agrega lo que falta y no modifica lo que ya existe.
 
 ### Tests de integración
 
