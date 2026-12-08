@@ -6,7 +6,8 @@ node_modules/
 out/
 build/
 
-# Environment variables: never commit secrets
+# Environment variables and keys: never commit secrets
+*.pem
 .env
 .env.*
 !.env.example

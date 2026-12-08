@@ -35,10 +35,23 @@ Uriel Ulises Rivero Molina, Victor Ezequiel Leguiza Abdala, Kevin Ignacio Azcurr
 
 TypeScript, Next.js, React, Tailwind CSS, shadcn/ui, PostgreSQL con PostGIS, Drizzle ORM, Better Auth, MapLibre GL JS con OpenFreeMap, Supabase Storage, Zod, Vitest, Playwright, Docker y GitHub Actions.
 
+## Desarrollo local
+
+Requisitos: Node.js 20.9 o superior y npm.
+
+```bash
+npm install      # instala las dependencias
+npm run dev      # levanta la app en http://localhost:3000
+npm run lint     # revisa el código con ESLint
+npm run build    # compila la versión de producción
+```
+
+El código está en `src/`, organizado como describe la [arquitectura](docs/arquitectura.md): `app/` para las rutas, `modules/` para cada módulo y `shared/` para lo común.
+
 ## Cómo trabajamos
 
 Cada tarea es un issue del tablero del proyecto, se desarrolla en su propia rama y entra a `main` con un pull request revisado por otro integrante y con los tests en verde. El detalle está en [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Estado
 
-En desarrollo. La primera tarea es B1: crear el proyecto base. El avance de cada tarea se sigue en el tablero del proyecto (ver [División de tareas](docs/division-de-tareas.md)).
+En desarrollo. El avance de cada tarea se sigue en el tablero del proyecto (ver [División de tareas](docs/division-de-tareas.md)).
