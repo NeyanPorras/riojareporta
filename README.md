@@ -55,6 +55,8 @@ npx shadcn@latest add card   # ejemplo: agrega el componente Card
 
 El código está en `src/`, organizado como describe la [arquitectura](docs/arquitectura.md): `app/` para las rutas, `modules/` para cada módulo y `shared/` para lo común.
 
+La app se puede instalar en el celular: el manifiesto web está en `src/app/manifest.ts` y sus íconos en `public/icons/`. El dibujo original es `public/icons/icon.svg`; si se cambia, hay que volver a generar los PNG con las mismas medidas, y `npm test` comprueba que coincidan con el manifiesto.
+
 ### Base de datos
 
 PostgreSQL con PostGIS corre en Docker, con los valores por defecto de `compose.yaml`. La app se conecta con Drizzle ORM a través de `DATABASE_URL`, así que antes de `npm run dev` hay que crear el `.env` una vez:
