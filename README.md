@@ -46,6 +46,14 @@ npm run lint     # revisa el código con ESLint
 npm run build    # compila la versión de producción
 ```
 
+Los componentes visuales de [shadcn/ui](https://ui.shadcn.com/) se agregan con su herramienta y quedan en `src/shared/ui/` (configurado en `components.json`):
+
+```bash
+npx shadcn@latest add card   # ejemplo: agrega el componente Card
+```
+
+El código está en `src/`, organizado como describe la [arquitectura](docs/arquitectura.md): `app/` para las rutas, `modules/` para cada módulo y `shared/` para lo común.
+
 ### Base de datos
 
 PostgreSQL con PostGIS corre en Docker. No hace falta configurar nada: los valores por defecto están en `compose.yaml`. Para cambiarlos (por ejemplo, el puerto), copiar `.env.example` a `.env`.
@@ -57,8 +65,6 @@ docker compose exec db psql -U riojareporta -c "SELECT postgis_version();"   # c
 docker compose down      # apaga la base; los datos se conservan
 docker compose down -v   # apaga la base y borra todos sus datos
 ```
-
-El código está en `src/`, organizado como describe la [arquitectura](docs/arquitectura.md): `app/` para las rutas, `modules/` para cada módulo y `shared/` para lo común.
 
 ## Cómo trabajamos
 
