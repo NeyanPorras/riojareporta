@@ -37,7 +37,7 @@ TypeScript, Next.js, React, Tailwind CSS, shadcn/ui, PostgreSQL con PostGIS, Dri
 
 ## Desarrollo local
 
-Requisitos: Node.js 22.12 o superior y npm. Para ver la versión instalada: `node -v`.
+Requisitos: Node.js 22.12 o superior, npm y Docker con Docker Compose. Para ver la versión de Node instalada: `node -v`.
 
 ```bash
 npm install      # instala las dependencias
@@ -54,6 +54,33 @@ npx shadcn@latest add card   # ejemplo: agrega el componente Card
 ```
 
 El código está en `src/`, organizado como describe la [arquitectura](docs/arquitectura.md): `app/` para las rutas, `modules/` para cada módulo y `shared/` para lo común.
+
+### Base de datos
+
+PostgreSQL con PostGIS corre en Docker, con los valores por defecto de `compose.yaml`. La app se conecta con Drizzle ORM a través de `DATABASE_URL`, así que antes de `npm run dev` hay que crear el `.env` una vez:
+
+```bash
+cp .env.example .env
+```
+
+Para cambiar los valores de la base (por ejemplo, el puerto), editarlos en ese `.env` y actualizar también `DATABASE_URL`.
+
+```bash
+docker compose up -d     # levanta la base en segundo plano, en localhost:5432
+docker compose ps        # muestra si la base está lista (healthy)
+docker compose exec db psql -U riojareporta -c "SELECT postgis_version();"   # comprueba PostGIS
+docker compose down      # apaga la base; los datos se conservan
+docker compose down -v   # apaga la base y borra todos sus datos
+```
+
+Si se cambió `POSTGRES_USER` en `.env`, reemplazar `riojareporta` por ese usuario en el comando de `psql`.
+
+Con la base levantada, la página de inicio muestra "Base de datos conectada" con las versiones de PostgreSQL y PostGIS. La conexión está en `src/shared/db/`, y los cambios de esquema se manejan con migraciones de Drizzle:
+
+```bash
+npm run db:generate   # genera una migración a partir de src/shared/db/schema.ts
+npm run db:migrate    # aplica las migraciones pendientes a la base
+```
 
 ## Cómo trabajamos
 
