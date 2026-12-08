@@ -1,0 +1,126 @@
+# Corre los tres niveles de tests (docs/pruebas.md) en cada pull request y en cada cambio de main.
+# Cada nivel es un trabajo aparte, así el pull request muestra el resultado de cada uno.
+name: Tests
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+# Si se suben commits nuevos a un pull request, cancela la ejecución anterior.
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+# Solo lectura: los tests no necesitan modificar el repositorio.
+permissions:
+  contents: read
+
+env:
+  # Valores solo para CI: la base es la del servicio de cada trabajo y se borra al terminar.
+  DATABASE_URL: postgres://riojareporta:riojareporta@localhost:5432/riojareporta
+  BETTER_AUTH_SECRET: clave-solo-para-github-actions-no-usar-en-produccion
+  BETTER_AUTH_URL: http://localhost:3000
+
+jobs:
+  unitarios:
+    name: Unitarios, lint y tipos
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      # `next typegen` genera los tipos de rutas y layouts (como `LayoutProps`) sin compilar la app.
+      - run: npx next typegen && npx tsc --noEmit
+      - run: npm run test:coverage
+      - name: Resumen de cobertura
+        if: always()
+        run: |
+          if [ -f coverage/coverage-summary.json ]; then
+            node -e '
+              const t = require("./coverage/coverage-summary.json").total;
+              const fila = (nombre, d) => `| ${nombre} | ${d.pct} % | ${d.covered} de ${d.total} |`;
+              console.log(["## Cobertura de los tests unitarios", "", "| Medida | Porcentaje | Cubiertas |", "|---|---|---|",
+                fila("Líneas", t.lines), fila("Sentencias", t.statements), fila("Funciones", t.functions), fila("Ramas", t.branches)].join("\n"));
+            ' >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Guardar el reporte de cobertura
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: cobertura
+          path: coverage/
+          retention-days: 14
+
+  integracion:
+    name: Integración
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      # La misma imagen que compose.yaml.
+      db:
+        image: postgis/postgis:18-3.7
+        env:
+          POSTGRES_USER: riojareporta
+          POSTGRES_PASSWORD: riojareporta
+          POSTGRES_DB: riojareporta
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U riojareporta -d riojareporta"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      # Crea la base riojareporta_test desde cero, le aplica las migraciones y corre los tests.
+      - run: npm run test:int
+
+  punta-a-punta:
+    name: Punta a punta
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      db:
+        image: postgis/postgis:18-3.7
+        env:
+          POSTGRES_USER: riojareporta
+          POSTGRES_PASSWORD: riojareporta
+          POSTGRES_DB: riojareporta
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U riojareporta -d riojareporta"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run db:migrate
+      - run: npx playwright install --with-deps chromium
+      # En CI, Playwright levanta `npm run start`, así que primero se compila la versión de producción.
+      - run: npm run build
+      - run: npm run test:e2e
+      - name: Guardar el reporte de Playwright
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: reporte-playwright
+          path: playwright-report/
+          retention-days: 14
