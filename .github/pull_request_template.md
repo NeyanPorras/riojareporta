@@ -24,4 +24,4 @@ Closes #<!-- número del issue de la tarea; al hacer el merge, la tarea pasa sol
 | Para qué se usó | |
 | Qué se corrigió a mano | |
 
-<!-- Tokens tomados de `npx ccusage@latest session`, solo de las filas de Claude. Ver docs/uso-ia.md. -->
+<!-- Tokens tomados de `npx ccusage@latest session`, solo de las filas de Claude. Entrada = Input + Cache Create + Cache Read, con el desglose; salida = Output. Ver docs/uso-ia.md. -->
