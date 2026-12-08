@@ -37,7 +37,7 @@ TypeScript, Next.js, React, Tailwind CSS, shadcn/ui, PostgreSQL con PostGIS, Dri
 
 ## Desarrollo local
 
-Requisitos: Node.js 20.9 o superior y npm.
+Requisitos: Node.js 20.9 o superior, npm y Docker con Docker Compose.
 
 ```bash
 npm install      # instala las dependencias
@@ -53,6 +53,20 @@ npx shadcn@latest add card   # ejemplo: agrega el componente Card
 ```
 
 El código está en `src/`, organizado como describe la [arquitectura](docs/arquitectura.md): `app/` para las rutas, `modules/` para cada módulo y `shared/` para lo común.
+
+### Base de datos
+
+PostgreSQL con PostGIS corre en Docker. No hace falta configurar nada: los valores por defecto están en `compose.yaml`. Para cambiarlos (por ejemplo, el puerto), copiar `.env.example` a `.env`.
+
+```bash
+docker compose up -d     # levanta la base en segundo plano, en localhost:5432
+docker compose ps        # muestra si la base está lista (healthy)
+docker compose exec db psql -U riojareporta -c "SELECT postgis_version();"   # comprueba PostGIS
+docker compose down      # apaga la base; los datos se conservan
+docker compose down -v   # apaga la base y borra todos sus datos
+```
+
+Si se cambió `POSTGRES_USER` en `.env`, reemplazar `riojareporta` por ese usuario en el comando de `psql`.
 
 ## Cómo trabajamos
 
