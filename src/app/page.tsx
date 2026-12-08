@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { obtenerEstadoBase } from "@/shared/db/queries";
 import { Button } from "@/shared/ui/button";
+import { Mapa } from "@/shared/ui/mapa";
 
 export default function Home() {
   return (
@@ -10,6 +11,8 @@ export default function Home() {
       <Suspense fallback={<p className="text-sm text-muted-foreground">Consultando la base de datos…</p>}>
         <EstadoBase />
       </Suspense>
+      {/* Muestra el mapa base de M1. Se reemplaza cuando la página de inicio pase a ser el mapa (M3). */}
+      <Mapa className="max-w-2xl overflow-hidden rounded-lg border" />
     </main>
   );
 }
