@@ -34,7 +34,7 @@ describe("configuración del mapa", () => {
   it("define la URL del estilo en un solo archivo", () => {
     const src = join(process.cwd(), "src");
     const conLaUrl = archivosDeCodigo(src)
-      .filter((archivo) => !archivo.endsWith(".test.ts"))
+      .filter((archivo) => !/\.test\.tsx?$/.test(archivo))
       .filter((archivo) => readFileSync(archivo, "utf8").includes("openfreemap.org"))
       .map((archivo) => relative(src, archivo).replaceAll("\\", "/"));
     expect(conLaUrl).toEqual(["shared/ui/mapa-config.ts"]);

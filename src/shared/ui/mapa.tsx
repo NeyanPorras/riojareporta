@@ -30,6 +30,10 @@ export function Mapa({ className }: MapaProps) {
         center: CENTRO_LA_RIOJA,
         zoom: ZOOM_INICIAL,
       });
+    }).catch((error) => {
+      // Sin MapLibre el mapa queda vacío: se registra para poder diagnosticarlo.
+      // Los errores del estilo (por ejemplo, si OpenFreeMap no responde) MapLibre ya los muestra en la consola.
+      console.error("No se pudo cargar MapLibre:", error);
     });
 
     // Libera WebGL, los listeners y los workers al salir de la pantalla.
