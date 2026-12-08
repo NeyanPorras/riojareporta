@@ -37,13 +37,14 @@ TypeScript, Next.js, React, Tailwind CSS, shadcn/ui, PostgreSQL con PostGIS, Dri
 
 ## Desarrollo local
 
-Requisitos: Node.js 20.9 o superior y npm.
+Requisitos: Node.js 22.12 o superior y npm. Para ver la versión instalada: `node -v`.
 
 ```bash
 npm install      # instala las dependencias
 npm run dev      # levanta la app en http://localhost:3000
 npm run lint     # revisa el código con ESLint
 npm run build    # compila la versión de producción
+npm test         # corre los tests unitarios
 ```
 
 Los componentes visuales de [shadcn/ui](https://ui.shadcn.com/) se agregan con su herramienta y quedan en `src/shared/ui/` (configurado en `components.json`):
