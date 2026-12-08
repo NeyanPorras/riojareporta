@@ -12,13 +12,15 @@
     "lint": "eslint",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:int": "vitest run --config vitest.int.config.mts",
+    "test:e2e": "playwright test",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
-    "test:int": "vitest run --config vitest.int.config.mts",
     "db:seed": "tsx src/shared/db/cargar-datos-iniciales.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
+    "better-auth": "^1.7.30",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
     "drizzle-orm": "^0.45.4",
@@ -33,6 +35,7 @@
   },
   "devDependencies": {
     "@next/env": "16.5.1",
+    "@playwright/test": "^1.65.2",
     "@tailwindcss/turbopack": "^4.3.5",
     "@types/node": "^22.20.7",
     "@types/pg": "^8.23.1",

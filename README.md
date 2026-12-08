@@ -46,6 +46,7 @@ npm run lint     # revisa el código con ESLint
 npm run build    # compila la versión de producción
 npm test         # corre los tests unitarios
 npm run test:int # corre los tests de integración (requiere la base levantada)
+npm run test:e2e # corre los tests de punta a punta en un navegador (la primera vez: npx playwright install chromium)
 ```
 
 Los componentes visuales de [shadcn/ui](https://ui.shadcn.com/) se agregan con su herramienta y quedan en `src/shared/ui/` (configurado en `components.json`):
@@ -87,6 +88,8 @@ npm run db:seed       # carga las áreas y categorías iniciales
 ```
 
 La primera vez, después de `docker compose up -d`, hay que correr `npm run db:migrate` para crear las tablas y `npm run db:seed` para cargar las 4 áreas y las 4 categorías iniciales (`src/shared/db/datos-iniciales.ts`). `db:seed` se puede volver a correr: solo agrega lo que falta y no modifica lo que ya existe.
+
+El ingreso de usuarios usa Better Auth, configurado en `src/shared/auth/`, con su ruta en `/api/auth`. Necesita `BETTER_AUTH_SECRET` y `BETTER_AUTH_URL`, que ya están en `.env.example`. En producción, la clave tiene que ser otra, generada con `openssl rand -base64 32`.
 
 ### Tests de integración
 
