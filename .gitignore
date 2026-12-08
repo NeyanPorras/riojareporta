@@ -24,9 +24,6 @@ pnpm-debug.log*
 *.tsbuildinfo
 next-env.d.ts
 
-# Local database data (Docker volumes mounted in the repo)
-.data/
-
 # OS and editor files
 .DS_Store
 Thumbs.db

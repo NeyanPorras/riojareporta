@@ -66,6 +66,8 @@ docker compose down      # apaga la base; los datos se conservan
 docker compose down -v   # apaga la base y borra todos sus datos
 ```
 
+Si se cambió `POSTGRES_USER` en `.env`, reemplazar `riojareporta` por ese usuario en el comando de `psql`.
+
 ## Cómo trabajamos
 
 Cada tarea es un issue del tablero del proyecto, se desarrolla en su propia rama y entra a `main` con un pull request revisado por otro integrante y con los tests en verde. El detalle está en [CONTRIBUTING.md](CONTRIBUTING.md).
