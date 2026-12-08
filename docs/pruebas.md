@@ -50,9 +50,11 @@ Son lentos y se rompen cuando cambia una pantalla. Se usan solo para los recorri
 | `npm run test:int` | Tests de integración (requiere `docker compose up`) |
 | `npm run test:e2e` | Tests de punta a punta |
 
-> `npm test` y `npm run test:watch` están configurados (B7). Los comandos de integración y de punta a punta se confirman en B8 y B9.
+> `npm test` y `npm run test:watch` están configurados (B7), igual que `npm run test:int` (B8). El comando de punta a punta se confirma en B9.
 >
 > Vitest toma como tests unitarios los archivos `src/**/*.test.ts` y deja afuera los `*.int.test.ts`, que necesitan la base de datos. La configuración está en `vitest.config.mts`.
+>
+> Los `*.int.test.ts` se corren con `vitest.int.config.mts`, contra una base de tests aparte que se crea de cero y se migra en cada corrida (ver la sección Tests de integración del README). Cada test empieza con `limpiarBase()` en un `beforeEach`, para no depender de lo que dejó el anterior.
 
 ## 6. Reglas de trabajo
 
