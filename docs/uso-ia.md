@@ -61,7 +61,12 @@ npx ccusage@latest session
 
 1. Ensanchar la terminal: en modo compacto, ccusage oculta las columnas de caché y de tokens totales.
 2. Tomar **solo las filas de Claude** de las sesiones en que se trabajó en la tarea. ccusage también muestra otras herramientas instaladas, que no cuentan.
-3. Copiar los tokens de entrada y de salida en la plantilla del PR.
+   - **Usar una sesión de Claude Code por tarea.** ccusage cuenta por sesión: si en la misma sesión se hizo otra tarea o una revisión, el total queda inflado y hay que separarlo a mano por la hora de los mensajes.
+   - **Sesiones en la nube:** si se trabaja con Claude Code en la nube, los registros quedan en el entorno de esa sesión, no en la computadora del integrante, y se pierden al cerrarla. En ese caso, correr `npx ccusage@latest session` dentro de la misma sesión antes de terminarla.
+3. Completar la plantilla del PR:
+   - **Tokens de entrada = Input + Cache Create + Cache Read.** La columna *Input* sola cuenta únicamente la entrada que no pasó por la caché. En Claude Code casi todo pasa por la caché, así que *Input* queda casi en cero: en B3 fueron 28 tokens de 1.655.079. Se anota el total con su desglose, por ejemplo: `1.655.079 en total: 28 sin caché, 13.794 escritos en caché y 1.641.257 leídos de caché`.
+   - **Tokens de salida = Output.**
+   - No se usa *Total Tokens*, porque mezcla la entrada con la salida.
 4. Para acotar el período se pueden usar filtros por fecha, como `--since AAAAMMDD`; confirmar las opciones con `npx ccusage@latest session --help`.
 
 > La columna de costo en dólares es lo que costaría con la API. **No es un gasto real**: con la suscripción, el consumo está incluido. No se copia en el PR.
@@ -71,7 +76,7 @@ npx ccusage@latest session
 | Tarea / PR | #12 — Registro de reclamos con fotos |
 | Integrante | Kevin |
 | Modelos usados | Claude Sonnet 5.5 |
-| Tokens de entrada | 184.000 |
+| Tokens de entrada | 184.000 en total: 120 sin caché, 9.880 escritos en caché y 174.000 leídos de caché |
 | Tokens de salida | 22.500 |
 | Para qué se usó | Generar el formulario en pasos y los tests de `validarFotos` |
 | Qué se corrigió a mano | La validación de cantidad de fotos permitía 4 |
@@ -81,6 +86,8 @@ El último campo es el más importante para el informe: muestra **qué hizo la I
 ## 4. Totales para el informe
 
 Al cerrar cada semana, un integrante (por turno, en orden alfabético) suma los consumos registrados en los PR de esa semana en la tabla de abajo.
+
+Los tokens de entrada se suman con el mismo criterio: sin caché, escritos en caché y leídos de caché.
 
 | Semana | Tokens de entrada | Tokens de salida | PR incluidos |
 |---|---|---|---|
