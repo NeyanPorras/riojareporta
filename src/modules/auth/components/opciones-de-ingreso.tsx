@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
 import { LARGO_MINIMO_CONTRASENA } from "@/shared/auth/contrasena";
 import { Button } from "@/shared/ui/button";
 import { entrarConCorreo, registrarseConCorreo } from "../entrar-con-correo";
@@ -9,14 +9,21 @@ import { entrarConGoogle } from "../entrar-con-google";
 
 type Modo = "botones" | "entrar" | "registrarse";
 
-/** Los dos botones de la pantalla de ingreso y el formulario de correo electrónico. */
-export function OpcionesDeIngreso() {
+/**
+ * Los dos botones de la pantalla de ingreso y el formulario de correo electrónico.
+ * `avisoDeGoogle` es el aviso con el que vuelve Google si el ingreso falló. Se oculta en cuanto
+ * el usuario intenta entrar de nuevo, para que no quede junto a un aviso nuevo que ya no tiene
+ * que ver con él.
+ */
+export function OpcionesDeIngreso({ avisoDeGoogle }: { avisoDeGoogle?: ReactNode }) {
   const router = useRouter();
   const [modo, setModo] = useState<Modo>("botones");
+  const [mostrarAvisoDeGoogle, setMostrarAvisoDeGoogle] = useState(true);
   const [aviso, setAviso] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
 
   async function conGoogle() {
+    setMostrarAvisoDeGoogle(false);
     setEnviando(true);
     setAviso(null);
     try {
@@ -51,6 +58,7 @@ export function OpcionesDeIngreso() {
 
   return (
     <div className="flex w-full flex-col gap-3">
+      {mostrarAvisoDeGoogle && avisoDeGoogle}
       {aviso && <Aviso mensaje={aviso} />}
 
       {modo === "botones" ? (
@@ -58,7 +66,15 @@ export function OpcionesDeIngreso() {
           <Button className="h-11 w-full" onClick={conGoogle} disabled={enviando}>
             Entrar con Google
           </Button>
-          <Button variant="outline" className="h-11 w-full" onClick={() => setModo("entrar")} disabled={enviando}>
+          <Button
+            variant="outline"
+            className="h-11 w-full"
+            onClick={() => {
+              setMostrarAvisoDeGoogle(false);
+              setModo("entrar");
+            }}
+            disabled={enviando}
+          >
             Entrar con correo electrónico
           </Button>
         </>

@@ -20,11 +20,15 @@ export function PantallaIngreso({ error }: { error: Promise<ErrorDeIngreso> }) {
       </div>
       {/* El error llega en la dirección, que se conoce recién al pedir la página, así que solo
           el aviso espera. Los botones quedan afuera del Suspense: si quedaran adentro, React los
-          reemplazaría al llegar la dirección y se perdería lo que el usuario ya tocó. */}
-      <Suspense fallback={null}>
-        <AvisoDeGoogle error={error} />
-      </Suspense>
-      <OpcionesDeIngreso />
+          reemplazaría al llegar la dirección y se perdería lo que el usuario ya tocó.
+          `OpcionesDeIngreso` deja de mostrar el aviso en cuanto el usuario intenta entrar de nuevo. */}
+      <OpcionesDeIngreso
+        avisoDeGoogle={
+          <Suspense fallback={null}>
+            <AvisoDeGoogle error={error} />
+          </Suspense>
+        }
+      />
     </main>
   );
 }

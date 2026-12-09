@@ -69,3 +69,16 @@ test("Entrar con correo: con datos incorrectos muestra el aviso y no sale de la 
   await expect(aviso(page, "El correo o la contraseña no son correctos.")).toBeVisible();
   await expect(page).toHaveURL(/\/ingreso$/);
 });
+
+// No manda el formulario: cada ingreso fallido cuenta para el límite de Better Auth (unos 3 cada
+// 10 segundos en producción), y el test de datos incorrectos ya usa los suyos.
+test("el aviso de Google desaparece en cuanto se intenta entrar de otra forma", async ({ page }) => {
+  const avisoDeGoogle = aviso(page, "Ese correo ya tiene una cuenta con contraseña.");
+  await page.goto("/ingreso?error=account_not_linked");
+  await expect(avisoDeGoogle).toBeVisible();
+
+  await page.getByRole("button", { name: "Entrar con correo electrónico" }).click();
+
+  await expect(page.getByLabel("Correo electrónico")).toBeVisible();
+  await expect(avisoDeGoogle).toHaveCount(0);
+});
