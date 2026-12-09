@@ -2,7 +2,7 @@
 
 - **Fecha:** 2026-12-09
 - **Integrante:** Kevin (lo detectó Neyan en la revisión)
-- **Módulo:** reclamos (compresión de fotos, R2)
+- **Módulo:** reclamos (compresión de fotos, R3)
 - **Pull request:** #101
 
 ## Qué pasó
