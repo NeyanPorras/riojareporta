@@ -13,9 +13,14 @@ loadEnvConfig(process.cwd());
 // Alrededor de la plaza 25 de Mayo, donde se centra el mapa, para que los pines se vean sin moverlo.
 // Los tests corren en paralelo y cada proceso crea sus reclamos: cada uno usa su propia fila de
 // pines, separada de las demás, para que un pin no tape a otro y el test toque el que busca.
-// Con el zoom inicial, 0,008 grados de longitud son unos 45 píxeles y 0,006 de latitud, unos 40.
+// MapLibre usa teselas de 512 píxeles, así que con el zoom inicial 0,008 grados de longitud son
+// unos 90 píxeles y 0,003 de latitud, unos 40 (el pin mide 32).
+// La fila 0 va en el centro, la 1 arriba, la 2 abajo, la 3 más arriba, y así: Playwright usa la
+// mitad de los núcleos, y con 8 procesos las filas quedan a 160 píxeles del centro como mucho,
+// lejos del encabezado y del botón.
 function ubicaciones(fila: number) {
-  const latitud = -29.4131 + (fila - 1) * 0.006;
+  const paso = Math.ceil(fila / 2) * (fila % 2 === 1 ? 1 : -1);
+  const latitud = -29.4131 + paso * 0.003;
   return [-0.008, 0, 0.008].map((desplazamiento) => ({ x: -66.8558 + desplazamiento, y: latitud }));
 }
 
