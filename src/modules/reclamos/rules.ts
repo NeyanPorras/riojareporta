@@ -8,6 +8,17 @@ export const MAX_FOTOS = 3;
 
 /** Tipos de imagen aceptados. Son los que cualquier navegador puede mostrar. */
 export const TIPOS_FOTO_PERMITIDOS = ["image/jpeg", "image/png", "image/webp"] as const;
+export type TipoFoto = (typeof TIPOS_FOTO_PERMITIDOS)[number];
+
+/**
+ * Cómo se le nombra cada tipo al vecino en los mensajes. Al agregar un tipo a
+ * `TIPOS_FOTO_PERMITIDOS`, TypeScript obliga a darle un nombre acá.
+ */
+const NOMBRE_TIPO_FOTO: Record<TipoFoto, string> = {
+  "image/jpeg": "JPG",
+  "image/png": "PNG",
+  "image/webp": "WebP",
+};
 
 /**
  * Tamaño máximo de cada foto, en bytes (5 MB). Las fotos se comprimen en el navegador
@@ -27,6 +38,18 @@ function esTipoPermitido(tipo: string): boolean {
   return (TIPOS_FOTO_PERMITIDOS as readonly string[]).includes(tipo);
 }
 
+/** Une una lista para leerla en castellano: ["A", "B", "C"] → "A, B o C". */
+function listaConO(elementos: readonly string[]): string {
+  if (elementos.length <= 1) return elementos.join("");
+  return `${elementos.slice(0, -1).join(", ")} o ${elementos.at(-1)}`;
+}
+
+/** Tipos permitidos como se los nombra en los mensajes, por ejemplo "JPG, PNG o WebP". */
+const TIPOS_LEGIBLES = listaConO(TIPOS_FOTO_PERMITIDOS.map((tipo) => NOMBRE_TIPO_FOTO[tipo]));
+
+/** Tamaño máximo en MB, con coma decimal si hace falta, por ejemplo "5" o "2,5". */
+const MB_MAXIMOS = (TAMANO_MAXIMO_FOTO / (1024 * 1024)).toLocaleString("es-AR", { maximumFractionDigits: 1 });
+
 /**
  * Única comprobación de las fotos de un reclamo: cantidad (de 1 a 3), tipo y tamaño.
  * Devuelve el primer problema encontrado, con un mensaje para mostrarle al vecino.
@@ -42,13 +65,13 @@ export function validarFotos(fotos: readonly FotoAValidar[]): ResultadoValidacio
 
   for (const [i, foto] of fotos.entries()) {
     if (!esTipoPermitido(foto.type)) {
-      return { ok: false, error: `La foto ${i + 1} no es una imagen JPG, PNG o WebP.` };
+      return { ok: false, error: `La foto ${i + 1} no es una imagen ${TIPOS_LEGIBLES}.` };
     }
     if (foto.size <= 0) {
       return { ok: false, error: `La foto ${i + 1} está vacía.` };
     }
     if (foto.size > TAMANO_MAXIMO_FOTO) {
-      return { ok: false, error: `La foto ${i + 1} supera los 5 MB.` };
+      return { ok: false, error: `La foto ${i + 1} supera los ${MB_MAXIMOS} MB.` };
     }
   }
 
