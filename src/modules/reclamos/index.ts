@@ -1,3 +1,11 @@
 // Módulo `reclamos`: alta de reclamos, "Mis reclamos" y anulación.
 // Los demás módulos solo importan lo que se exporta acá, nunca sus archivos internos.
-export {};
+export {
+  MAX_FOTOS,
+  MIN_FOTOS,
+  TAMANO_MAXIMO_FOTO,
+  TIPOS_FOTO_PERMITIDOS,
+  validarFotos,
+  type FotoAValidar,
+  type ResultadoValidacionFotos,
+} from "./rules";
