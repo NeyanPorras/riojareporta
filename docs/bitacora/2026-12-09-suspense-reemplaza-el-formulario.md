@@ -3,7 +3,7 @@
 - **Fecha:** 2026-12-09
 - **Integrante:** Nella
 - **Módulo:** auth (pantalla de ingreso, A4)
-- **Pull request:** (se completa al abrirlo)
+- **Pull request:** #122
 
 ## Qué pasó
 La pantalla de ingreso pasaba todos los tests con `npm run dev`. Con la app compilada (`next start`, como en GitHub Actions), los tests que tocan los botones fallaban la primera vez y pasaban al reintentar: tocar "Entrar con correo electrónico" mostraba el formulario, pero un momento después volvían los dos botones y el formulario se perdía.
