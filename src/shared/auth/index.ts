@@ -3,6 +3,7 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { nextCookies } from "better-auth/next-js";
 import { db } from "@/shared/db";
 import * as schema from "@/shared/db/schema";
+import { LARGO_MINIMO_CONTRASENA } from "./contrasena";
 
 // Configuración de Better Auth. Usa las tablas de `shared/db/schema.ts`, con nombres en castellano,
 // así que se le indica cómo se llama cada tabla y cada campo (ver docs/arquitectura.md, "Tablas de Better Auth").
@@ -27,6 +28,8 @@ export const auth = betterAuth({
     },
   },
   session: {
+    // Sin `cookieCache`: así el rol se lee de la base en cada pedido (ver `requerir.ts`).
+    // Activarlo haría que un cambio de rol tarde en aplicarse.
     modelName: "sesion",
     fields: {
       userId: "usuarioId",
@@ -38,6 +41,10 @@ export const auth = betterAuth({
     },
   },
   account: {
+    // Google no se vincula con una cuenta de correo y contraseña cuyo correo nadie verificó.
+    // Si no, alguien podría registrar el correo de otra persona y, cuando esa persona entrara con Google,
+    // los dos compartirían la cuenta. Es el valor por defecto; se escribe para que nadie lo cambie sin saberlo.
+    accountLinking: { requireLocalEmailVerified: true },
     modelName: "cuenta",
     fields: {
       userId: "usuarioId",
@@ -64,6 +71,12 @@ export const auth = betterAuth({
       updatedAt: "actualizadoEn",
     },
   },
+  // Ingreso con correo y contraseña. Al registrarse se abre la sesión enseguida y el usuario queda como vecino.
+  // El correo no se verifica, porque la app no envía correos (ver `accountLinking` en `account`).
+  emailAndPassword: {
+    enabled: true,
+    minPasswordLength: LARGO_MINIMO_CONTRASENA,
+  },
   // Ingreso con Google. Las credenciales se crean en Google Cloud (ver README, "Ingreso con Google").
   // Quien entra por primera vez queda registrado como vecino: es el valor por defecto de `rol`.
   socialProviders: {
@@ -77,3 +90,5 @@ export const auth = betterAuth({
   // Permite que las Server Actions guarden la cookie de sesión. Tiene que ir último.
   plugins: [nextCookies()],
 });
+
+export { AccesoDenegado, RUTA_INGRESO, requerirRol, requerirSesion, type UsuarioConSesion } from "./requerir";

@@ -60,6 +60,8 @@ El código está en `src/`, organizado como describe la [arquitectura](docs/arqu
 
 La app se puede instalar en el celular: el manifiesto web está en `src/app/manifest.ts` y sus íconos en `public/icons/`. El dibujo original es `public/icons/icon.svg`; si se cambia, hay que volver a generar los PNG con las mismas medidas, y `npm test` comprueba que coincidan con el manifiesto.
 
+Sin conexión, la app instalada igual abre y muestra un aviso. Lo hace el service worker, `public/sw.js`, que registra `src/app/registrar-service-worker.tsx`. Solo guarda la página del aviso (`public/sin-conexion.html`): las demás páginas se piden siempre a la red, para no mostrar datos viejos. Si se cambia `sin-conexion.html`, hay que subir `VERSION` en `sw.js`, para que los celulares guarden la página nueva. Para probarlo a mano: abrir la app, y en las herramientas de desarrollo del navegador, *Network* > *Offline*, recargar.
+
 ### Base de datos
 
 PostgreSQL con PostGIS corre en Docker, con los valores por defecto de `compose.yaml`. La app se conecta con Drizzle ORM a través de `DATABASE_URL`, así que antes de `npm run dev` hay que crear el `.env` una vez:
@@ -85,11 +87,18 @@ Con la base levantada, la página de inicio muestra "Base de datos conectada" co
 ```bash
 npm run db:generate   # genera una migración a partir de src/shared/db/schema.ts
 npm run db:migrate    # aplica las migraciones pendientes a la base
+npm run db:seed       # carga las áreas y categorías iniciales
 ```
 
-La primera vez, después de `docker compose up -d`, hay que correr `npm run db:migrate` para crear las tablas.
+La primera vez, después de `docker compose up -d`, hay que correr `npm run db:migrate` para crear las tablas y `npm run db:seed` para cargar las 4 áreas y las 4 categorías iniciales (`src/shared/db/datos-iniciales.ts`). `db:seed` se puede volver a correr: solo agrega lo que falta y no modifica lo que ya existe.
 
 El ingreso de usuarios usa Better Auth, configurado en `src/shared/auth/`, con su ruta en `/api/auth`. Necesita `BETTER_AUTH_SECRET` y `BETTER_AUTH_URL`, que ya están en `.env.example`. En producción, la clave tiene que ser otra, generada con `openssl rand -base64 32`.
+
+### Ingreso con correo y contraseña
+
+No necesita configuración. Quien se registra con su nombre, correo y una contraseña de al menos 8 caracteres queda como **vecino**, con la sesión abierta. La app no envía correos, así que el correo no se verifica. Por eso, si alguien se registró con correo y contraseña y después intenta entrar con Google con el mismo correo, Better Auth no une las dos cuentas y el ingreso con Google da el error `account_not_linked`: tiene que seguir entrando con su contraseña. Así nadie puede registrar el correo de otra persona para entrar a su cuenta de Google.
+
+En producción, Better Auth limita los intentos de ingreso por dirección IP (unos 3 cada 10 segundos) y responde 429 a los que se pasan.
 
 ### Ingreso con Google
 

@@ -65,6 +65,13 @@ Quien revisa comprueba:
 
 Los comentarios se resuelven antes del merge. Una aprobación se pierde si se suben cambios después.
 
+Las sugerencias que no bloquean el merge también se resuelven antes de mergear, de una de dos formas:
+
+- se aplican en el mismo pull request, o
+- quien abrió el pull request crea un issue con la plantilla **Tarea**, la etiqueta `tipo: mejora` y el enlace a la revisión, y deja el número del issue como respuesta en la revisión.
+
+Así ninguna sugerencia queda olvidada en un pull request cerrado. Si quien abrió el pull request no está de acuerdo con una sugerencia, lo responde en la revisión y no hace falta crear el issue.
+
 ## 6. Definición de terminado
 
 Una tarea está **terminada** cuando:
