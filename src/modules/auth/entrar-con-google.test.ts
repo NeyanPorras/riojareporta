@@ -11,12 +11,16 @@ beforeEach(() => {
 });
 
 describe("entrarConGoogle", () => {
-  it("pide el ingreso con Google, vuelve al inicio y, si falla, a la pantalla de ingreso", async () => {
+  it("pide el ingreso con Google, vuelve al paso que lleva a cada rol a su pantalla y, si falla, al ingreso", async () => {
     signInSocial.mockResolvedValue({ data: { url: "https://accounts.google.com/", redirect: true }, error: null });
 
     await entrarConGoogle();
 
-    expect(signInSocial).toHaveBeenCalledWith({ provider: "google", callbackURL: "/", errorCallbackURL: "/ingreso" });
+    expect(signInSocial).toHaveBeenCalledWith({
+      provider: "google",
+      callbackURL: "/ingreso/continuar",
+      errorCallbackURL: "/ingreso",
+    });
   });
 
   it("vuelve a la página indicada", async () => {
