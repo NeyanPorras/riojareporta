@@ -113,6 +113,29 @@ Para probar el ingreso con Google hacen falta credenciales de OAuth de Google Cl
 
 Quien entra con Google por primera vez queda registrado como **vecino**. Los tests no usan Google: simulan su respuesta (`src/shared/auth/google.int.test.ts`).
 
+### Fotos en Supabase Storage
+
+Las fotos de los reclamos se suben directo desde el navegador a Supabase Storage, con una URL temporal que entrega el servidor (`pedirUrlDeSubidaDeFoto`, en el módulo `reclamos`). La app usa el protocolo compatible con S3, así que se configura con estas variables en `.env`:
+
+| Variable | Valor |
+|---|---|
+| `STORAGE_ENDPOINT` | Endpoint S3 del proyecto, por ejemplo `https://<proyecto>.storage.supabase.co/storage/v1/s3` |
+| `STORAGE_REGION` | Región del proyecto, por ejemplo `us-east-1` |
+| `STORAGE_ACCESS_KEY_ID` | ID de la clave de acceso S3 |
+| `STORAGE_SECRET_ACCESS_KEY` | Secreto de la clave de acceso S3 |
+| `STORAGE_BUCKET` | Nombre del bucket, por ejemplo `fotos` |
+| `STORAGE_PUBLIC_URL` | Dirección pública del bucket: `https://<proyecto>.supabase.co/storage/v1/object/public/<bucket>` |
+
+Para prepararlo, en el proyecto de Supabase del equipo:
+
+1. En *Storage*, crear el bucket como **público** (las fotos se ven por su enlace), con **límite de tamaño de 5 MB** y **tipos permitidos** `image/jpeg`, `image/png` e `image/webp`. Esos límites los controla Supabase: aunque alguien pida la URL sin pasar por la pantalla, no puede subir otro tipo de archivo ni uno más grande.
+2. En *Storage* > *Settings* (o *S3*), activar la conexión por **S3 protocol** y copiar el endpoint y la región.
+3. Ahí mismo, crear una **clave de acceso** y copiar el ID y el secreto a `.env`. El secreto no se sube al repositorio ni se comparte en el chat del equipo: da acceso total al almacenamiento.
+
+La URL firmada vence a los 5 minutos y lleva el tipo de la foto en la firma: hay que subirla con un `PUT` y el mismo `Content-Type`. Cada foto se guarda en `reclamos/<id del usuario>/<id aleatorio>.<extensión>`.
+
+Con las variables cargadas, `npm run test:int` también sube una foto de prueba al bucket, comprueba que se ve por su enlace y que el bucket rechaza otros tipos y fotos de más de 5 MB, y después la borra (`src/shared/storage/almacenamiento.int.test.ts`). Sin las variables, esa prueba se saltea, como pasa en GitHub Actions.
+
 ### Tests de integración
 
 Los tests de integración (`*.int.test.ts`) corren contra una base aparte, en el mismo servidor de Docker: la de `DATABASE_URL` con `_test` agregado al nombre (por ejemplo, `riojareporta_test`). Con la base levantada:

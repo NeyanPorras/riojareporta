@@ -1,0 +1,73 @@
+// Prueba contra el bucket real de Supabase Storage (`npm run test:int`): sube una foto con la URL
+// firmada y comprueba que se ve por su enlace, y que el bucket rechaza otro tipo y las fotos grandes.
+// Necesita las variables `STORAGE_*` (ver README, «Fotos en Supabase Storage»). Sin ellas, se saltea:
+// GitHub Actions no tiene las claves del bucket.
+import { randomUUID } from "node:crypto";
+import { DeleteObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import { afterAll, describe, expect, it } from "vitest";
+import { crearAlmacenamiento, leerConfiguracion } from "./almacenamiento";
+
+const configurado = Boolean(process.env.STORAGE_ACCESS_KEY_ID);
+
+// PNG de 1 x 1 píxel.
+const FOTO_DE_PRUEBA = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=",
+  "base64",
+);
+// Un byte más que el límite del bucket (5 MB).
+const FOTO_GRANDE = Buffer.alloc(5 * 1024 * 1024 + 1);
+
+describe.skipIf(!configurado)("subida a Supabase Storage", () => {
+  const config = configurado ? leerConfiguracion(process.env) : undefined!;
+  const almacenamiento = configurado ? crearAlmacenamiento(config) : undefined!;
+  const rutas: string[] = [];
+
+  function nuevaRuta(extension: string) {
+    const ruta = `pruebas/${randomUUID()}.${extension}`;
+    rutas.push(ruta);
+    return ruta;
+  }
+
+  function subir(url: string, tipo: string, contenido: Buffer) {
+    return fetch(url, { method: "PUT", headers: { "Content-Type": tipo }, body: new Uint8Array(contenido) });
+  }
+
+  afterAll(async () => {
+    const cliente = new S3Client({
+      endpoint: config.endpoint,
+      region: config.region,
+      credentials: { accessKeyId: config.accessKeyId, secretAccessKey: config.secretAccessKey },
+      forcePathStyle: true,
+    });
+    await Promise.all(rutas.map((ruta) => cliente.send(new DeleteObjectCommand({ Bucket: config.bucket, Key: ruta }))));
+  });
+
+  it("una foto de prueba se sube con la URL y queda accesible por su enlace", async () => {
+    const { url, enlace } = await almacenamiento.crearUrlDeSubida({ ruta: nuevaRuta("png"), tipo: "image/png" });
+
+    const subida = await subir(url, "image/png", FOTO_DE_PRUEBA);
+    expect(subida.ok, await subida.text()).toBe(true);
+
+    const descarga = await fetch(enlace);
+    expect(descarga.status).toBe(200);
+    expect(Buffer.from(await descarga.arrayBuffer())).toEqual(FOTO_DE_PRUEBA);
+  });
+
+  it("no deja subir otro tipo con una URL firmada para PNG", async () => {
+    const { url } = await almacenamiento.crearUrlDeSubida({ ruta: nuevaRuta("png"), tipo: "image/png" });
+
+    expect((await subir(url, "text/html", FOTO_DE_PRUEBA)).ok).toBe(false);
+  });
+
+  it("el bucket rechaza los tipos que no son JPG, PNG o WebP", async () => {
+    const { url } = await almacenamiento.crearUrlDeSubida({ ruta: nuevaRuta("gif"), tipo: "image/gif" });
+
+    expect((await subir(url, "image/gif", FOTO_DE_PRUEBA)).ok).toBe(false);
+  });
+
+  it("el bucket rechaza las fotos de más de 5 MB", async () => {
+    const { url } = await almacenamiento.crearUrlDeSubida({ ruta: nuevaRuta("jpg"), tipo: "image/jpeg" });
+
+    expect((await subir(url, "image/jpeg", FOTO_GRANDE)).ok).toBe(false);
+  });
+});

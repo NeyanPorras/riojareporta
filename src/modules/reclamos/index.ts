@@ -1,3 +1,3 @@
 // Módulo `reclamos`: alta de reclamos, "Mis reclamos" y anulación.
 // Los demás módulos solo importan lo que se exporta acá, nunca sus archivos internos.
-export {};
+export { pedirUrlDeSubidaDeFoto, type ResultadoUrlDeSubida } from "./actions";
