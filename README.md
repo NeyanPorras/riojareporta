@@ -92,6 +92,12 @@ La primera vez, después de `docker compose up -d`, hay que correr `npm run db:m
 
 El ingreso de usuarios usa Better Auth, configurado en `src/shared/auth/`, con su ruta en `/api/auth`. Necesita `BETTER_AUTH_SECRET` y `BETTER_AUTH_URL`, que ya están en `.env.example`. En producción, la clave tiene que ser otra, generada con `openssl rand -base64 32`.
 
+### Ingreso con correo y contraseña
+
+No necesita configuración. Quien se registra con su nombre, correo y una contraseña de al menos 8 caracteres queda como **vecino**, con la sesión abierta. La app no envía correos, así que el correo no se verifica. Por eso, si alguien se registró con correo y contraseña y después intenta entrar con Google con el mismo correo, Better Auth no une las dos cuentas y el ingreso con Google da el error `account_not_linked`: tiene que seguir entrando con su contraseña. Así nadie puede registrar el correo de otra persona para entrar a su cuenta de Google.
+
+En producción, Better Auth limita los intentos de ingreso por dirección IP (unos 3 cada 10 segundos) y responde 429 a los que se pasan.
+
 ### Ingreso con Google
 
 Para probar el ingreso con Google hacen falta credenciales de OAuth de Google Cloud, en `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET` dentro de `.env`. Sin ellas la app funciona, pero el ingreso con Google da error y el servidor avisa `Social provider google is missing clientId or clientSecret`. Para crearlas:
