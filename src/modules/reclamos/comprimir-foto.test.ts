@@ -93,9 +93,20 @@ describe("nombreJpg", () => {
 });
 
 describe("comprimirFoto", () => {
-  it("devuelve tal cual un JPG que ya pesa menos de 500 KB", async () => {
-    const archivo = new File([new Uint8Array(100 * 1024)], "bache.jpg", { type: "image/jpeg" });
+  // Un JPG liviano también pasa por el canvas: así sale sin EXIF (ubicación GPS) y con 1600 px como máximo.
+  // Sin navegador no hay createImageBitmap, así que se reemplaza para ver que se intenta leer la foto.
+  it("no devuelve tal cual un JPG que ya pesa menos de 500 KB: lo vuelve a procesar", async () => {
+    const leer = vi.fn(async () => {
+      throw new Error("sin navegador");
+    });
+    vi.stubGlobal("createImageBitmap", leer);
+    try {
+      const archivo = new File([new Uint8Array(100 * 1024)], "bache.jpg", { type: "image/jpeg" });
 
-    expect(await comprimirFoto(archivo)).toBe(archivo);
+      await expect(comprimirFoto(archivo)).rejects.toThrow("No se pudo leer la foto.");
+      expect(leer).toHaveBeenCalledWith(archivo);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });

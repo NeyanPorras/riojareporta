@@ -95,11 +95,11 @@ export function codificarEnCanvas(
 /**
  * Comprime una foto elegida por el vecino para que pese hasta 500 KB. Devuelve un JPG
  * con el lado más largo de hasta 1600 px, respetando la orientación con que se sacó.
- * Si ya es un JPG liviano, la devuelve tal cual. Se usa en el paso 2 del nuevo reclamo (R6).
+ * Toda foto pasa por el canvas, aunque ya sea un JPG liviano: así siempre se limita a 1600 px
+ * y sale sin metadatos EXIF (ubicación GPS, fecha, modelo del teléfono), porque las fotos de
+ * los reclamos son públicas. Se usa en el paso 2 del nuevo reclamo (R6).
  */
 export async function comprimirFoto(archivo: File): Promise<File> {
-  if (archivo.type === "image/jpeg" && archivo.size <= TAMANO_OBJETIVO_FOTO) return archivo;
-
   let imagen: ImageBitmap;
   try {
     // Por defecto respeta la orientación EXIF: una foto sacada con el celular vertical no queda acostada.
