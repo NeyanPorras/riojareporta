@@ -19,9 +19,11 @@ export default defineConfig({
   },
   // La app la usan vecinos desde el celular y operadores desde la computadora: se prueban los dos tamaños.
   // Ambos usan Chromium, así que alcanza con instalar un solo navegador.
+  // `preparacion` corre antes que los demás: carga los datos iniciales y registra un vecino (e2e/sesion.setup.ts).
   projects: [
-    { name: "celular", use: { ...devices["Pixel 7"] } },
-    { name: "escritorio", use: { ...devices["Desktop Chrome"] } },
+    { name: "preparacion", testMatch: /\.setup\.ts$/ },
+    { name: "celular", use: { ...devices["Pixel 7"] }, dependencies: ["preparacion"] },
+    { name: "escritorio", use: { ...devices["Desktop Chrome"] }, dependencies: ["preparacion"] },
   ],
   // Playwright levanta la app antes de los tests. En la computadora usa `npm run dev`, o el que ya
   // esté corriendo; en CI usa la versión de producción, que hay que compilar antes con `npm run build` (B10).

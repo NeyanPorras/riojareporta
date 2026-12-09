@@ -1,0 +1,210 @@
+import { expect, test, type Page } from "@playwright/test";
+import * as compresion from "@/modules/reclamos/comprimir-foto";
+
+// Prueba la compresión de fotos (R3) en un navegador de verdad, porque necesita canvas.
+// Todavía no hay pantalla que la use (llega con R6), así que se carga el código del módulo
+// en una página en blanco y se llama desde ahí.
+async function cargarCompresion(page: Page) {
+  await page.goto("about:blank");
+  await page.addScriptTag({
+    content: `
+      const TAMANO_OBJETIVO_FOTO = ${compresion.TAMANO_OBJETIVO_FOTO};
+      const LADO_MAXIMO_FOTO = ${compresion.LADO_MAXIMO_FOTO};
+      const CALIDADES_JPG = ${JSON.stringify(compresion.CALIDADES_JPG)};
+      const REDUCCION = ${compresion.REDUCCION};
+      const LADO_MINIMO = ${compresion.LADO_MINIMO};
+      ${compresion.medidasReducidas}
+      ${compresion.buscarCompresion}
+      ${compresion.nombreJpg}
+      ${compresion.codificarEnCanvas}
+      window.comprimirFoto = ${compresion.comprimirFoto};
+    `,
+  });
+}
+
+// Genera en el navegador una foto como la de un celular: 4032x3024, JPG de calidad alta,
+// con formas, degradés y ruido para que pese varios MB, como una foto real.
+// Usa números pseudoaleatorios con semilla fija, así el test da siempre lo mismo.
+async function fotoDeCelular(page: Page) {
+  return page.evaluateHandle(async () => {
+    let semilla = 20261209;
+    const azar = () => {
+      semilla = (semilla * 1664525 + 1013904223) % 4294967296;
+      return semilla / 4294967296;
+    };
+    const ancho = 4032;
+    const alto = 3024;
+    const canvas = new OffscreenCanvas(ancho, alto);
+    const contexto = canvas.getContext("2d")!;
+    const cielo = contexto.createLinearGradient(0, 0, 0, alto);
+    cielo.addColorStop(0, "#8ab4d8");
+    cielo.addColorStop(1, "#6b6158");
+    contexto.fillStyle = cielo;
+    contexto.fillRect(0, 0, ancho, alto);
+    for (let i = 0; i < 600; i++) {
+      const x = azar() * ancho;
+      const y = azar() * alto;
+      const radio = 20 + azar() * 300;
+      const mancha = contexto.createRadialGradient(x, y, 0, x, y, radio);
+      mancha.addColorStop(0, `hsl(${azar() * 360} 40% ${30 + azar() * 40}%)`);
+      mancha.addColorStop(1, "transparent");
+      contexto.fillStyle = mancha;
+      contexto.fillRect(x - radio, y - radio, radio * 2, radio * 2);
+    }
+    const pixeles = contexto.getImageData(0, 0, ancho, alto);
+    for (let i = 0; i < pixeles.data.length; i += 4) {
+      const ruido = (azar() - 0.5) * 40;
+      pixeles.data[i] += ruido;
+      pixeles.data[i + 1] += ruido;
+      pixeles.data[i + 2] += ruido;
+    }
+    contexto.putImageData(pixeles, 0, 0);
+    const blob = await canvas.convertToBlob({ type: "image/jpeg", quality: 0.92 });
+    return new File([blob], "IMG_20261209_101500.jpg", { type: "image/jpeg" });
+  });
+}
+
+// Genera en el navegador un JPG liviano de 4000x3000 con un bloque EXIF que guarda la marca
+// del teléfono y una ubicación GPS, como el de una foto de celular.
+async function jpgLivianoConExif(page: Page) {
+  return page.evaluateHandle(async () => {
+    const canvas = new OffscreenCanvas(4000, 3000);
+    const contexto = canvas.getContext("2d")!;
+    contexto.fillStyle = "#7a7a7a";
+    contexto.fillRect(0, 0, 4000, 3000);
+    const jpg = new Uint8Array(await (await canvas.convertToBlob({ type: "image/jpeg", quality: 0.5 })).arrayBuffer());
+
+    // TIFF big-endian con un IFD de dos entradas: Make (0x010F) y un puntero al IFD de GPS (0x8825),
+    // y un IFD de GPS con la latitud sur (0x0001 = "S"). Alcanza para que la foto tenga EXIF real.
+    const marca = "RiojaPhone\0";
+    const tiff: number[] = [];
+    const u16 = (n: number) => tiff.push((n >> 8) & 0xff, n & 0xff);
+    const u32 = (n: number) => tiff.push((n >>> 24) & 0xff, (n >> 16) & 0xff, (n >> 8) & 0xff, n & 0xff);
+    const offsetMarca = 8 + 2 + 2 * 12 + 4;
+    const offsetGps = offsetMarca + marca.length;
+    tiff.push(0x4d, 0x4d); u16(42); u32(8);
+    u16(2);
+    u16(0x010f); u16(2); u32(marca.length); u32(offsetMarca);
+    u16(0x8825); u16(4); u32(1); u32(offsetGps);
+    u32(0);
+    for (const letra of marca) tiff.push(letra.charCodeAt(0));
+    u16(1);
+    u16(0x0001); u16(2); u32(2); tiff.push(0x53, 0, 0, 0);
+    u32(0);
+
+    const cuerpo = [0x45, 0x78, 0x69, 0x66, 0, 0, ...tiff]; // "Exif\0\0"
+    const largo = cuerpo.length + 2;
+    const app1 = [0xff, 0xe1, (largo >> 8) & 0xff, largo & 0xff, ...cuerpo];
+    const conExif = new Uint8Array(jpg.length + app1.length);
+    conExif.set(jpg.subarray(0, 2)); // SOI
+    conExif.set(app1, 2);
+    conExif.set(jpg.subarray(2), 2 + app1.length);
+    return new File([conExif], "IMG_20261209_183000.jpg", { type: "image/jpeg" });
+  });
+}
+
+test.describe("comprimirFoto", () => {
+  test("una foto de celular queda por debajo de 500 KB", async ({ page }) => {
+    test.setTimeout(60_000);
+    await cargarCompresion(page);
+    const foto = await fotoDeCelular(page);
+
+    const resultado = await page.evaluate(async (original) => {
+      const comprimir = (window as unknown as { comprimirFoto: (f: File) => Promise<File> }).comprimirFoto;
+      const comprimida = await comprimir(original);
+      const imagen = await createImageBitmap(comprimida);
+      return {
+        pesoOriginal: original.size,
+        peso: comprimida.size,
+        tipo: comprimida.type,
+        nombre: comprimida.name,
+        ancho: imagen.width,
+        alto: imagen.height,
+      };
+    }, foto);
+
+    expect(resultado.pesoOriginal).toBeGreaterThan(2 * 1024 * 1024);
+    expect(resultado.peso).toBeLessThanOrEqual(500 * 1024);
+    expect(resultado.tipo).toBe("image/jpeg");
+    expect(resultado.nombre).toBe("IMG_20261209_101500.jpg");
+    expect(Math.max(resultado.ancho, resultado.alto)).toBeLessThanOrEqual(1600);
+    // Sin deformar: mantiene la proporción 4:3 de la original.
+    expect(resultado.ancho / resultado.alto).toBeCloseTo(4 / 3, 2);
+  });
+
+  test("un JPG liviano también pasa por el canvas: sale sin EXIF y con 1600 px como máximo", async ({ page }) => {
+    await cargarCompresion(page);
+    const foto = await jpgLivianoConExif(page);
+
+    const resultado = await page.evaluate(async (original) => {
+      // Busca un segmento APP1 con "Exif" entre los segmentos del JPG, antes de los datos de la imagen.
+      const tieneExif = async (archivo: Blob) => {
+        const bytes = new Uint8Array(await archivo.arrayBuffer());
+        let i = 2;
+        while (i + 4 <= bytes.length && bytes[i] === 0xff) {
+          const marcador = bytes[i + 1];
+          if (marcador === 0xda) break; // SOS: empiezan los datos de la imagen
+          const largo = (bytes[i + 2] << 8) | bytes[i + 3];
+          const texto = String.fromCharCode(...bytes.subarray(i + 4, i + 8));
+          if (marcador === 0xe1 && texto === "Exif") return true;
+          i += 2 + largo;
+        }
+        return false;
+      };
+      const comprimir = (window as unknown as { comprimirFoto: (f: File) => Promise<File> }).comprimirFoto;
+      const comprimida = await comprimir(original);
+      const imagen = await createImageBitmap(comprimida);
+      return {
+        pesoOriginal: original.size,
+        exifOriginal: await tieneExif(original),
+        exif: await tieneExif(comprimida),
+        mismoArchivo: comprimida === original,
+        ancho: imagen.width,
+        alto: imagen.height,
+      };
+    }, foto);
+
+    // La foto de partida es un JPG liviano con EXIF: antes se devolvía tal cual.
+    expect(resultado.pesoOriginal).toBeLessThanOrEqual(500 * 1024);
+    expect(resultado.exifOriginal).toBe(true);
+    expect(resultado.mismoArchivo).toBe(false);
+    expect(resultado.exif).toBe(false);
+    expect(Math.max(resultado.ancho, resultado.alto)).toBeLessThanOrEqual(1600);
+  });
+
+  test("convierte un PNG grande en un JPG liviano", async ({ page }) => {
+    await cargarCompresion(page);
+
+    const resultado = await page.evaluate(async () => {
+      const canvas = new OffscreenCanvas(3000, 2000);
+      const contexto = canvas.getContext("2d")!;
+      for (let i = 0; i < 3000; i += 10) {
+        contexto.fillStyle = `hsl(${i % 360} 70% 50%)`;
+        contexto.fillRect(i, 0, 10, 2000);
+      }
+      const png = await canvas.convertToBlob({ type: "image/png" });
+      const comprimir = (window as unknown as { comprimirFoto: (f: File) => Promise<File> }).comprimirFoto;
+      const comprimida = await comprimir(new File([png], "captura.png", { type: "image/png" }));
+      return { peso: comprimida.size, tipo: comprimida.type, nombre: comprimida.name };
+    });
+
+    expect(resultado.peso).toBeLessThanOrEqual(500 * 1024);
+    expect(resultado.tipo).toBe("image/jpeg");
+    expect(resultado.nombre).toBe("captura.jpg");
+  });
+
+  test("avisa si el archivo no es una imagen", async ({ page }) => {
+    await cargarCompresion(page);
+
+    const error = await page.evaluate(async () => {
+      const comprimir = (window as unknown as { comprimirFoto: (f: File) => Promise<File> }).comprimirFoto;
+      const pdf = new File([new Uint8Array(600 * 1024)], "factura.pdf", { type: "application/pdf" });
+      return comprimir(pdf).then(
+        () => "",
+        (e: Error) => e.message,
+      );
+    });
+
+    expect(error).toBe("No se pudo leer la foto. Probá con una imagen JPG, PNG o WebP.");
+  });
+});
