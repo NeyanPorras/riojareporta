@@ -1,48 +1,24 @@
-import { loadEnvConfig } from "@next/env";
-import { expect, test as preparar } from "@playwright/test";
+import { execFileSync } from "node:child_process";
+import { test as preparar } from "@playwright/test";
 import { ARCHIVO_SESION_VECINO } from "./sesiones";
 
 // Preparación de los tests de punta a punta: corre una vez antes que los demás (ver playwright.config.ts).
 //
-// 1. Carga las áreas y categorías iniciales, como `npm run db:seed`. Se puede correr siempre:
-//    lo que ya existe no se toca.
-// 2. Registra un vecino y guarda su sesión en `ARCHIVO_SESION_VECINO`. Los tests que necesitan
-//    una sesión la reutilizan (ver `sesiones.ts`) en lugar de registrar su propio usuario.
-//
-// Las dos cosas se hacen llamando al código de la app desde acá, contra la base de DATABASE_URL,
-// y no con pedidos HTTP. En producción (CI), Better Auth permite unos 3 registros y 3 ingresos
-// cada 10 segundos, y ese límite solo cuenta los pedidos HTTP: así la preparación no le quita
-// lugar a los tests que prueban registrarse o entrar desde la pantalla de ingreso.
+// `preparar-base.ts` carga las áreas y categorías iniciales y registra una vecina. Corre en un
+// proceso aparte, con tsx: el código de la app no se importa acá, porque con Node 22 falla
+// dentro de Playwright. Este paso toma la cookie que imprime y guarda la sesión en
+// `ARCHIVO_SESION_VECINO`. Los tests que necesitan una sesión la reutilizan (ver `sesiones.ts`)
+// en lugar de registrar su propio usuario.
 
-// Playwright no lee los `.env`; se leen igual que en `npm run db:seed`.
-loadEnvConfig(process.cwd());
-
-// Cierra la conexión a la base una sola vez, cuando terminan los pasos de este worker.
-preparar.afterAll(async () => {
-  const { db } = await import("@/shared/db");
-  await db.$client.end();
-});
-
-preparar("cargar los datos iniciales", async () => {
-  const { db } = await import("@/shared/db");
-  const { cargarDatosIniciales } = await import("@/shared/db/datos-iniciales");
-  await cargarDatosIniciales(db);
-});
-
-preparar("registrar un vecino y guardar su sesión", async ({ page, baseURL }) => {
-  const { auth } = await import("@/shared/auth");
-  const { headers } = await auth.api.signUpEmail({
-    body: {
-      name: "Vecina de prueba",
-      email: `e2e-vecina-${Date.now()}@ejemplo.com`,
-      password: "una-clave-segura",
-    },
-    returnHeaders: true,
+preparar("cargar los datos iniciales y guardar la sesión de una vecina", async ({ page, baseURL }) => {
+  // `node --import tsx` en lugar de `npx tsx`: así no hace falta una terminal, también en Windows.
+  const salida = execFileSync(process.execPath, ["--import", "tsx", "e2e/preparar-base.ts"], {
+    encoding: "utf8",
+    stdio: ["ignore", "pipe", "inherit"],
   });
+  // La cookie es la última línea: antes puede haber avisos de Better Auth.
+  const cookie: { name: string; value: string } = JSON.parse(salida.trim().split("\n").at(-1)!);
 
-  // La cookie sale firmada con BETTER_AUTH_SECRET, la misma clave que usa la app que se prueba.
-  const [nombre, valor] = headers.getSetCookie()[0].split(";")[0].split("=");
-  expect(nombre).toBe("better-auth.session_token");
-  await page.context().addCookies([{ name: nombre, value: valor, url: baseURL! }]);
+  await page.context().addCookies([{ ...cookie, url: baseURL! }]);
   await page.context().storageState({ path: ARCHIVO_SESION_VECINO });
 });
