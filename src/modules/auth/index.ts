@@ -1,3 +1,3 @@
 // Módulo `auth`: ingreso, sesión, roles y perfil del usuario.
 // Los demás módulos solo importan lo que se exporta acá, nunca sus archivos internos.
-export {};
+export { entrarConGoogle } from "./entrar-con-google";
