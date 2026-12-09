@@ -1,5 +1,7 @@
 // Reglas de negocio del módulo `reclamos`: funciones puras, sin base de datos ni pantalla.
 
+import type { EstadoReclamo } from "@/shared/db/schema";
+
 /** Cantidad mínima de fotos de un reclamo. */
 export const MIN_FOTOS = 1;
 
@@ -76,4 +78,16 @@ export function validarFotos(fotos: readonly FotoAValidar[]): ResultadoValidacio
   }
 
   return { ok: true };
+}
+
+/** Único estado en el que el vecino puede anular su reclamo. */
+export const ESTADO_ANULABLE: EstadoReclamo = "recibido";
+
+/**
+ * Indica si un reclamo se puede anular según su estado: solo mientras está en Recibido,
+ * es decir, antes de que la Municipalidad empiece a trabajar en él.
+ * Que el reclamo sea del vecino lo controla la acción de anular (R11), no esta regla.
+ */
+export function puedeAnular(estado: EstadoReclamo): boolean {
+  return estado === ESTADO_ANULABLE;
 }

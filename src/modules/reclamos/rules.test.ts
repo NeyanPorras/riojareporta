@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { ESTADOS_RECLAMO } from "@/shared/db/schema";
 import {
   MAX_FOTOS,
+  puedeAnular,
   TAMANO_MAXIMO_FOTO,
   TIPOS_FOTO_PERMITIDOS,
   validarFotos,
@@ -80,5 +82,22 @@ describe("validarFotos", () => {
   it("acepta un File del navegador tal cual", () => {
     const archivo = new File([new Uint8Array(1024)], "bache.jpg", { type: "image/jpeg" });
     expect(validarFotos([archivo])).toEqual({ ok: true });
+  });
+});
+
+describe("puedeAnular", () => {
+  it("permite anular un reclamo en estado Recibido", () => {
+    expect(puedeAnular("recibido")).toBe(true);
+  });
+
+  it.each(["en_proceso", "resuelto", "rechazado", "anulado"] as const)(
+    "no permite anular un reclamo en estado %s",
+    (estado) => {
+      expect(puedeAnular(estado)).toBe(false);
+    },
+  );
+
+  it("Recibido es el único estado que se puede anular", () => {
+    expect(ESTADOS_RECLAMO.filter(puedeAnular)).toEqual(["recibido"]);
   });
 });

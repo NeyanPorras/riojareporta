@@ -3,8 +3,10 @@
 export { PantallaNuevoReclamo } from "./components/pantalla-nuevo-reclamo";
 export { obtenerCategoriasParaReclamar, type CategoriaParaReclamar } from "./queries";
 export {
+  ESTADO_ANULABLE,
   MAX_FOTOS,
   MIN_FOTOS,
+  puedeAnular,
   TAMANO_MAXIMO_FOTO,
   TIPOS_FOTO_PERMITIDOS,
   validarFotos,
