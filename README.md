@@ -45,6 +45,7 @@ npm run dev      # levanta la app en http://localhost:3000
 npm run lint     # revisa el código con ESLint
 npm run build    # compila la versión de producción
 npm test         # corre los tests unitarios
+npm run test:coverage # corre los tests unitarios y genera el reporte de cobertura en coverage/
 npm run test:int # corre los tests de integración (requiere la base levantada)
 npm run test:e2e # corre los tests de punta a punta en un navegador (la primera vez: npx playwright install chromium)
 ```
@@ -90,6 +91,21 @@ npm run db:seed       # carga las áreas y categorías iniciales
 La primera vez, después de `docker compose up -d`, hay que correr `npm run db:migrate` para crear las tablas y `npm run db:seed` para cargar las 4 áreas y las 4 categorías iniciales (`src/shared/db/datos-iniciales.ts`). `db:seed` se puede volver a correr: solo agrega lo que falta y no modifica lo que ya existe.
 
 El ingreso de usuarios usa Better Auth, configurado en `src/shared/auth/`, con su ruta en `/api/auth`. Necesita `BETTER_AUTH_SECRET` y `BETTER_AUTH_URL`, que ya están en `.env.example`. En producción, la clave tiene que ser otra, generada con `openssl rand -base64 32`.
+
+### Ingreso con Google
+
+Para probar el ingreso con Google hacen falta credenciales de OAuth de Google Cloud, en `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET` dentro de `.env`. Sin ellas la app funciona, pero el ingreso con Google da error y el servidor avisa `Social provider google is missing clientId or clientSecret`. Para crearlas:
+
+1. En [Google Cloud Console](https://console.cloud.google.com/), crear un proyecto (o usar el del equipo).
+2. En *Google Auth Platform* (antes, *Pantalla de consentimiento de OAuth*), configurar la app con el nombre RiojaReporta y público **Externo**. Mientras esté en modo de prueba, solo pueden entrar las cuentas agregadas como usuarios de prueba.
+3. En *Clientes* (o *APIs y servicios* > *Credenciales*), crear un **ID de cliente de OAuth** de tipo *Aplicación web*, con este URI de redireccionamiento autorizado:
+   ```
+   http://localhost:3000/api/auth/callback/google
+   ```
+   En producción se agrega el mismo camino con la dirección real de la app.
+4. Copiar el ID de cliente y el secreto a `.env`. El secreto no se sube al repositorio ni se comparte en el chat del equipo.
+
+Quien entra con Google por primera vez queda registrado como **vecino**. Los tests no usan Google: simulan su respuesta (`src/shared/auth/google.int.test.ts`).
 
 ### Tests de integración
 

@@ -6,6 +6,8 @@ import * as schema from "@/shared/db/schema";
 // el pool de conexiones solo se conecta cuando se hace una consulta.
 vi.stubEnv("DATABASE_URL", "postgres://usuario:clave@localhost:5432/sin-uso");
 vi.stubEnv("BETTER_AUTH_SECRET", "clave-solo-para-tests");
+vi.stubEnv("GOOGLE_CLIENT_ID", "id-de-prueba");
+vi.stubEnv("GOOGLE_CLIENT_SECRET", "secreto-de-prueba");
 
 let auth: (typeof import("./index"))["auth"];
 beforeAll(async () => {
@@ -41,5 +43,12 @@ describe("configuración de Better Auth", () => {
     const respuesta = await auth.handler(new Request("http://localhost:3000/api/auth/ok"));
     expect(respuesta.status).toBe(200);
     expect(await respuesta.json()).toEqual({ ok: true });
+  });
+
+  it("el ingreso con Google toma sus credenciales de las variables de entorno", () => {
+    expect(auth.options.socialProviders.google).toMatchObject({
+      clientId: "id-de-prueba",
+      clientSecret: "secreto-de-prueba",
+    });
   });
 });
