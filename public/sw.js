@@ -37,8 +37,10 @@ self.addEventListener("activate", (evento) => {
 
 // Solo intercepta la apertura de páginas. Si la red responde, aunque sea con un error del servidor,
 // se usa esa respuesta; si no hay red, la página de "sin conexión".
+// Deja pasar todo lo de /api/, aunque sea una página: por ejemplo, la vuelta de Google al ingresar
+// (/api/auth/callback/google) va directo al servidor, sin pasar por el service worker.
 self.addEventListener("fetch", (evento) => {
-  if (evento.request.mode !== "navigate") return;
+  if (evento.request.mode !== "navigate" || new URL(evento.request.url).pathname.startsWith("/api/")) return;
   evento.respondWith(
     fetch(evento.request).catch(async () => (await caches.match(PAGINA_SIN_CONEXION)) ?? Response.error()),
   );

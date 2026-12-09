@@ -93,6 +93,19 @@ describe("service worker (public/sw.js)", () => {
     expect(await sw.disparar("fetch", archivo("/icons/icon.svg"))).toBeUndefined();
     expect(await sw.disparar("fetch", archivo("/api/auth/get-session"))).toBeUndefined();
   });
+
+  it("no intercepta las páginas de /api/, como la vuelta de Google al ingresar", async () => {
+    const sw = cargarServiceWorker({ red: sinRed });
+
+    expect(await sw.disparar("fetch", pagina("/api/auth/callback/google?code=codigo&state=estado"))).toBeUndefined();
+    expect(await sw.disparar("fetch", pagina("/api/auth/error?error=access_denied"))).toBeUndefined();
+  });
+
+  it("sí intercepta una página cuya ruta solo empieza parecido a /api", async () => {
+    const sw = cargarServiceWorker({ red: sinRed });
+
+    expect(await sw.disparar("fetch", pagina("/apiario"))).toBe(sw.paginaGuardada);
+  });
 });
 
 describe("encabezados del service worker (next.config.ts)", () => {
