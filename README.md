@@ -60,6 +60,8 @@ El código está en `src/`, organizado como describe la [arquitectura](docs/arqu
 
 La app se puede instalar en el celular: el manifiesto web está en `src/app/manifest.ts` y sus íconos en `public/icons/`. El dibujo original es `public/icons/icon.svg`; si se cambia, hay que volver a generar los PNG con las mismas medidas, y `npm test` comprueba que coincidan con el manifiesto.
 
+Sin conexión, la app instalada igual abre y muestra un aviso. Lo hace el service worker, `public/sw.js`, que registra `src/app/registrar-service-worker.tsx`. Solo guarda la página del aviso (`public/sin-conexion.html`): las demás páginas se piden siempre a la red, para no mostrar datos viejos. Si se cambia `sin-conexion.html`, hay que subir `VERSION` en `sw.js`, para que los celulares guarden la página nueva. Para probarlo a mano: abrir la app, y en las herramientas de desarrollo del navegador, *Network* > *Offline*, recargar.
+
 ### Base de datos
 
 PostgreSQL con PostGIS corre en Docker, con los valores por defecto de `compose.yaml`. La app se conecta con Drizzle ORM a través de `DATABASE_URL`, así que antes de `npm run dev` hay que crear el `.env` una vez:

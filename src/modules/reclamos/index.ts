@@ -2,3 +2,12 @@
 // Los demás módulos solo importan lo que se exporta acá, nunca sus archivos internos.
 export { PantallaNuevoReclamo } from "./components/pantalla-nuevo-reclamo";
 export { obtenerCategoriasParaReclamar, type CategoriaParaReclamar } from "./queries";
+export {
+  MAX_FOTOS,
+  MIN_FOTOS,
+  TAMANO_MAXIMO_FOTO,
+  TIPOS_FOTO_PERMITIDOS,
+  validarFotos,
+  type FotoAValidar,
+  type ResultadoValidacionFotos,
+} from "./rules";
