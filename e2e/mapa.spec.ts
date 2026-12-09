@@ -73,3 +73,33 @@ test("el botón + Nuevo reclamo lleva al formulario", async ({ page }) => {
 
   await expect(page.getByRole("link", { name: "+ Nuevo reclamo" })).toHaveAttribute("href", "/reclamos/nuevo");
 });
+
+test("al elegir una categoría, solo quedan sus pines", async ({ page }) => {
+  await page.goto("/");
+  const filtro = page.getByRole("navigation", { name: "Filtrar por categoría" });
+  await expect(filtro.getByRole("link", { name: "Todos" })).toHaveAttribute("aria-current", "page");
+  await expect(pin(page, reclamo("resuelto"))).toBeVisible();
+
+  await filtro.getByRole("link", { name: "Alumbrado" }).click();
+
+  await expect(page).toHaveURL(/\/\?categoria=\d+$/);
+  await expect(filtro.getByRole("link", { name: "Alumbrado" })).toHaveAttribute("aria-current", "page");
+  await expect(pin(page, reclamo("resuelto"))).toBeVisible();
+  await expect(pin(page, reclamo("recibido"))).toHaveCount(0);
+  await expect(pin(page, reclamo("en_proceso"))).toHaveCount(0);
+
+  await filtro.getByRole("link", { name: "Todos" }).click();
+
+  await expect(page).toHaveURL(/\/$/);
+  await expect(pin(page, reclamo("recibido"))).toBeVisible();
+  await expect(pin(page, reclamo("resuelto"))).toBeVisible();
+});
+
+test("una categoría que no existe en la dirección muestra todos los reclamos", async ({ page }) => {
+  await page.goto("/?categoria=999999");
+
+  await expect(
+    page.getByRole("navigation", { name: "Filtrar por categoría" }).getByRole("link", { name: "Todos" }),
+  ).toHaveAttribute("aria-current", "page");
+  await expect(pin(page, reclamo("recibido"))).toBeVisible();
+});

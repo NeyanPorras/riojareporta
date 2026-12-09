@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ESTADOS_RECLAMO } from "@/shared/db/schema";
-import { direccionDelDetalle, marcadorDeReclamo, NOMBRE_DEL_ESTADO } from "./rules";
+import { categoriaDelFiltro, direccionDelDetalle, direccionDelFiltro, marcadorDeReclamo, NOMBRE_DEL_ESTADO } from "./rules";
 
 describe("marcadorDeReclamo", () => {
   const reclamo = {
@@ -28,5 +28,41 @@ describe("marcadorDeReclamo", () => {
 describe("NOMBRE_DEL_ESTADO", () => {
   it("tiene un nombre para cada estado", () => {
     for (const estado of ESTADOS_RECLAMO) expect(NOMBRE_DEL_ESTADO[estado]).toMatch(/^[A-Z]/);
+  });
+});
+
+describe("categoriaDelFiltro", () => {
+  const categorias = [{ id: 1 }, { id: 3 }];
+
+  it("devuelve la categoría elegida en la dirección", () => {
+    expect(categoriaDelFiltro("3", categorias)).toBe(3);
+  });
+
+  it("sin categoría en la dirección, muestra todas", () => {
+    expect(categoriaDelFiltro(undefined, categorias)).toBeUndefined();
+  });
+
+  it.each([
+    ["una categoría que no existe o está desactivada", "2"],
+    ["algo que no es un número", "bache"],
+    ["un número con otros caracteres", "3abc"],
+    ["un número con decimales", "1.5"],
+    ["un texto vacío", ""],
+  ])("con %s, muestra todas", (_caso, valor) => {
+    expect(categoriaDelFiltro(valor, categorias)).toBeUndefined();
+  });
+
+  it("si la categoría aparece repetida en la dirección, toma la primera", () => {
+    expect(categoriaDelFiltro(["1", "3"], categorias)).toBe(1);
+  });
+});
+
+describe("direccionDelFiltro", () => {
+  it("con una categoría, la pone en la dirección del mapa", () => {
+    expect(direccionDelFiltro(3)).toBe("/?categoria=3");
+  });
+
+  it("sin categoría, es la dirección del mapa con todos los reclamos", () => {
+    expect(direccionDelFiltro(undefined)).toBe("/");
   });
 });

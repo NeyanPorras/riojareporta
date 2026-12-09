@@ -14,14 +14,15 @@ loadEnvConfig(process.cwd());
 // Los tests corren en paralelo y cada proceso crea sus reclamos: cada uno usa su propia fila de
 // pines, separada de las demás, para que un pin no tape a otro y el test toque el que busca.
 // MapLibre usa teselas de 512 píxeles, así que con el zoom inicial 0,008 grados de longitud son
-// unos 90 píxeles y 0,003 de latitud, unos 40 (el pin mide 32).
+// unos 90 píxeles y 0,003 de latitud, unos 40 (el pin mide 32). Los 4 pines de una fila quedan a
+// 135 píxeles del centro como mucho, dentro de la pantalla del celular (375 de ancho).
 // La fila 0 va en el centro, la 1 arriba, la 2 abajo, la 3 más arriba, y así: Playwright usa la
 // mitad de los núcleos, y con 8 procesos las filas quedan a 160 píxeles del centro como mucho,
 // lejos del encabezado y del botón.
 function ubicaciones(fila: number) {
   const paso = Math.ceil(fila / 2) * (fila % 2 === 1 ? 1 : -1);
   const latitud = -29.4131 + paso * 0.003;
-  return [-0.008, 0, 0.008].map((desplazamiento) => ({ x: -66.8558 + desplazamiento, y: latitud }));
+  return [-0.012, -0.004, 0.004, 0.012].map((desplazamiento) => ({ x: -66.8558 + desplazamiento, y: latitud }));
 }
 
 async function main() {
@@ -34,15 +35,18 @@ async function main() {
     if (accion === "crear") {
       const ubicacion = ubicaciones(Number(argumento ?? 0));
       await cargarDatosIniciales(db);
-      const [bache] = await db.select({ id: categoria.id }).from(categoria).where(eq(categoria.nombre, "Bache"));
+      const categorias = await db.select({ id: categoria.id, nombre: categoria.nombre }).from(categoria);
+      const idDe = (nombre: string) => categorias.find((c) => c.nombre === nombre)!.id;
       const id = `e2e-mapa-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
       await db.insert(usuario).values({ id, nombre: "Vecina del mapa", email: `${id}@ejemplo.com` });
       const creados = await db
         .insert(reclamo)
         .values([
-          { usuarioId: id, categoriaId: bache.id, ubicacion: ubicacion[0], estado: "recibido" },
-          { usuarioId: id, categoriaId: bache.id, ubicacion: ubicacion[1], estado: "en_proceso" },
-          { usuarioId: id, categoriaId: bache.id, ubicacion: ubicacion[2], estado: "anulado" },
+          { usuarioId: id, categoriaId: idDe("Bache"), ubicacion: ubicacion[0], estado: "recibido" },
+          { usuarioId: id, categoriaId: idDe("Bache"), ubicacion: ubicacion[1], estado: "en_proceso" },
+          { usuarioId: id, categoriaId: idDe("Bache"), ubicacion: ubicacion[2], estado: "anulado" },
+          // Para el filtro por categoría (M4).
+          { usuarioId: id, categoriaId: idDe("Alumbrado"), ubicacion: ubicacion[3], estado: "resuelto" },
         ])
         .returning({ id: reclamo.id, estado: reclamo.estado });
       console.log(JSON.stringify({ usuarioId: id, reclamos: creados }));

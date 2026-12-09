@@ -30,3 +30,23 @@ export function marcadorDeReclamo(reclamo: ReclamoDelMapa): MarcadorDelMapa {
     href: direccionDelDetalle(reclamo.id),
   };
 }
+
+/**
+ * La categoría por la que se filtra el mapa (M4), leída del parámetro `?categoria=` de la dirección.
+ * Solo vale el número de una de las categorías del filtro: cualquier otro valor muestra todos los
+ * reclamos, así una dirección vieja o mal escrita no deja el mapa vacío.
+ */
+export function categoriaDelFiltro(
+  valor: string | string[] | undefined,
+  categorias: readonly { id: number }[],
+): number | undefined {
+  const texto = Array.isArray(valor) ? valor[0] : valor;
+  if (texto === undefined || !/^\d+$/.test(texto)) return undefined;
+  const id = Number(texto);
+  return categorias.some((categoria) => categoria.id === id) ? id : undefined;
+}
+
+/** Dirección del mapa filtrado por una categoría, o con todos los reclamos si no se elige ninguna. */
+export function direccionDelFiltro(categoriaId: number | undefined): string {
+  return categoriaId === undefined ? "/" : `/?categoria=${categoriaId}`;
+}
