@@ -1,0 +1,75 @@
+import { execFileSync } from "node:child_process";
+import { expect, test, type Page } from "@playwright/test";
+import { ESTILO_MAPA } from "@/shared/ui/mapa-config";
+
+// Pantalla 2, Mapa (M3): cada reclamo aparece como un pin y tocarlo abre su detalle.
+// Los reclamos se crean en la base antes de los tests y se borran al final (ver `reclamos-de-prueba.ts`).
+
+type ReclamosDePrueba = { usuarioId: string; reclamos: { id: number; estado: string }[] };
+
+function reclamosDePrueba(...argumentos: string[]): string {
+  // `node --import tsx` en lugar de `npx tsx`: así no hace falta una terminal, también en Windows.
+  return execFileSync(process.execPath, ["--import", "tsx", "e2e/reclamos-de-prueba.ts", ...argumentos], {
+    encoding: "utf8",
+    stdio: ["ignore", "pipe", "inherit"],
+  });
+}
+
+let datos: ReclamosDePrueba;
+const reclamo = (estado: string) => datos.reclamos.find((r) => r.estado === estado)!.id;
+const pin = (page: Page, id: number) => page.getByRole("link", { name: new RegExp(`^Reclamo ${id}:`) });
+
+test.beforeAll(() => {
+  // Cada proceso de Playwright pone sus pines en su propia fila (ver `reclamos-de-prueba.ts`).
+  datos = JSON.parse(reclamosDePrueba("crear", String(test.info().parallelIndex)).trim().split("\n").at(-1)!);
+});
+
+test.afterAll(() => {
+  if (datos) reclamosDePrueba("borrar", datos.usuarioId);
+});
+
+test.beforeEach(async ({ page }) => {
+  // El mapa de fondo es de OpenFreeMap. Se reemplaza por un estilo vacío para que el test no
+  // dependa de un servicio externo: los pines se dibujan igual.
+  await page.route(ESTILO_MAPA, (ruta) =>
+    ruta.fulfill({ json: { version: 8, sources: {}, layers: [{ id: "fondo", type: "background" }] } }),
+  );
+});
+
+test("muestra cada reclamo como un pin, sin los anulados", async ({ page }) => {
+  await page.goto("/");
+
+  await expect(page.getByRole("heading", { level: 1, name: "RiojaReporta" })).toBeVisible();
+  await expect(pin(page, reclamo("recibido"))).toHaveAccessibleName(`Reclamo ${reclamo("recibido")}: Bache, Recibido`);
+  await expect(pin(page, reclamo("recibido"))).toBeVisible();
+  await expect(pin(page, reclamo("en_proceso"))).toHaveAccessibleName(
+    `Reclamo ${reclamo("en_proceso")}: Bache, En proceso`,
+  );
+  await expect(pin(page, reclamo("en_proceso"))).toBeVisible();
+  await expect(pin(page, reclamo("anulado"))).toHaveCount(0);
+});
+
+test("tocar un pin abre el detalle del reclamo", async ({ page }) => {
+  await page.goto("/");
+  const id = reclamo("recibido");
+
+  await pin(page, id).click();
+
+  await expect(page).toHaveURL(new RegExp(`/reclamos/${id}$`));
+});
+
+test("un pin también se abre con el teclado", async ({ page }) => {
+  await page.goto("/");
+  const id = reclamo("en_proceso");
+
+  await pin(page, id).focus();
+  await page.keyboard.press("Enter");
+
+  await expect(page).toHaveURL(new RegExp(`/reclamos/${id}$`));
+});
+
+test("el botón + Nuevo reclamo lleva al formulario", async ({ page }) => {
+  await page.goto("/");
+
+  await expect(page.getByRole("link", { name: "+ Nuevo reclamo" })).toHaveAttribute("href", "/reclamos/nuevo");
+});

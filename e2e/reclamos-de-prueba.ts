@@ -1,0 +1,60 @@
+// Crea y borra reclamos de prueba para los tests de punta a punta del mapa. Lo corre
+// `mapa.spec.ts` en un proceso aparte, con tsx, igual que `npm run db:seed`: el código de la app
+// no se importa dentro de Playwright, porque con Node 22 falla al cargarse (ver docs/pruebas.md).
+//
+//   node --import tsx e2e/reclamos-de-prueba.ts crear <fila>   → imprime { usuarioId, reclamos } como JSON
+//   node --import tsx e2e/reclamos-de-prueba.ts borrar <usuarioId>
+//
+// Usa la base de DATABASE_URL, que en la computadora es la de desarrollo: por eso borra al terminar.
+import { loadEnvConfig } from "@next/env";
+
+loadEnvConfig(process.cwd());
+
+// Alrededor de la plaza 25 de Mayo, donde se centra el mapa, para que los pines se vean sin moverlo.
+// Los tests corren en paralelo y cada proceso crea sus reclamos: cada uno usa su propia fila de
+// pines, separada de las demás, para que un pin no tape a otro y el test toque el que busca.
+// Con el zoom inicial, 0,008 grados de longitud son unos 45 píxeles y 0,006 de latitud, unos 40.
+function ubicaciones(fila: number) {
+  const latitud = -29.4131 + (fila - 1) * 0.006;
+  return [-0.008, 0, 0.008].map((desplazamiento) => ({ x: -66.8558 + desplazamiento, y: latitud }));
+}
+
+async function main() {
+  const { db } = await import("@/shared/db");
+  const { cargarDatosIniciales } = await import("@/shared/db/datos-iniciales");
+  const { categoria, reclamo, usuario } = await import("@/shared/db/schema");
+  const { eq } = await import("drizzle-orm");
+  const [accion, argumento] = process.argv.slice(2);
+  try {
+    if (accion === "crear") {
+      const ubicacion = ubicaciones(Number(argumento ?? 0));
+      await cargarDatosIniciales(db);
+      const [bache] = await db.select({ id: categoria.id }).from(categoria).where(eq(categoria.nombre, "Bache"));
+      const id = `e2e-mapa-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+      await db.insert(usuario).values({ id, nombre: "Vecina del mapa", email: `${id}@ejemplo.com` });
+      const creados = await db
+        .insert(reclamo)
+        .values([
+          { usuarioId: id, categoriaId: bache.id, ubicacion: ubicacion[0], estado: "recibido" },
+          { usuarioId: id, categoriaId: bache.id, ubicacion: ubicacion[1], estado: "en_proceso" },
+          { usuarioId: id, categoriaId: bache.id, ubicacion: ubicacion[2], estado: "anulado" },
+        ])
+        .returning({ id: reclamo.id, estado: reclamo.estado });
+      console.log(JSON.stringify({ usuarioId: id, reclamos: creados }));
+    } else if (accion === "borrar" && argumento) {
+      const usuarioId = argumento;
+      // El historial y las fotos se borran con el reclamo (`on delete cascade`).
+      await db.delete(reclamo).where(eq(reclamo.usuarioId, usuarioId));
+      await db.delete(usuario).where(eq(usuario.id, usuarioId));
+    } else {
+      throw new Error("Uso: reclamos-de-prueba.ts crear <fila> | borrar <usuarioId>");
+    }
+  } finally {
+    await db.$client.end();
+  }
+}
+
+main().catch((error) => {
+  console.error(error);
+  process.exitCode = 1;
+});
