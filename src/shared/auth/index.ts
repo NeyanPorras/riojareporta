@@ -27,6 +27,8 @@ export const auth = betterAuth({
     },
   },
   session: {
+    // Sin `cookieCache`: así el rol se lee de la base en cada pedido (ver `requerir.ts`).
+    // Activarlo haría que un cambio de rol tarde en aplicarse.
     modelName: "sesion",
     fields: {
       userId: "usuarioId",
@@ -77,3 +79,5 @@ export const auth = betterAuth({
   // Permite que las Server Actions guarden la cookie de sesión. Tiene que ir último.
   plugins: [nextCookies()],
 });
+
+export { AccesoDenegado, RUTA_INGRESO, requerirRol, requerirSesion, type UsuarioConSesion } from "./requerir";

@@ -128,8 +128,10 @@ El rol y el área se declaran como campos adicionales del usuario (`additionalFi
 
 - Better Auth se configura en `shared/auth/`.
 - `shared/auth/` expone dos funciones que usan todos los módulos:
-  - `requerirSesion()`: devuelve el usuario o lo envía al ingreso.
-  - `requerirRol("operador" | "administrador")`: corta la acción si el usuario no tiene el rol.
+  - `requerirSesion()`: devuelve el usuario, con su rol y su área, o lo envía al ingreso (`/ingreso`).
+  - `requerirRol(...roles)`: devuelve el usuario si tiene alguno de los roles indicados; si no, corta la acción con el error `AccesoDenegado`. Sin sesión, lo envía al ingreso.
+- **Cada acción lista todos los roles que la pueden usar.** El administrador no hereda los permisos del operador: una acción que pueden usar los dos se protege con `requerirRol("operador", "administrador")`.
+- El rol se lee de la base en cada pedido: si la Municipalidad le cambia el rol a alguien, el cambio vale enseguida, aunque tenga la sesión abierta.
 - **Cada Server Action verifica el rol en el servidor.** Ocultar un botón en la pantalla no alcanza: cualquiera puede llamar a la acción igual.
 
 ## 6. Pruebas
