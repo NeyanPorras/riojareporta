@@ -1,0 +1,112 @@
+<!doctype html>
+<!--
+  Página que muestra el service worker (public/sw.js) cuando no hay conexión.
+  Tiene todo adentro (estilos, ícono y script) porque sin red no se puede cargar nada más.
+  Al cambiarla, subir VERSION en public/sw.js.
+-->
+<html lang="es-AR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#ffffff" />
+    <title>Sin conexión · RiojaReporta</title>
+    <!-- Sin ícono de pestaña: sin red no se podría cargar, y el navegador lo pediría igual. -->
+    <link rel="icon" href="data:," />
+    <script>
+      // Cuando vuelve la conexión, recarga la página que se quiso abrir (con el service worker, la
+      // dirección no cambia). El aviso "online" del navegador puede llegar antes de que la red
+      // funcione de verdad, así que antes de recargar se comprueba que el servidor responda, y se
+      // vuelve a probar cada 3 segundos mientras el dispositivo diga que tiene conexión.
+      // Si nunca responde, no recarga: así no entra en un ciclo de recargas.
+      let probando = false;
+      async function probarConexion() {
+        if (probando || !navigator.onLine) return;
+        probando = true;
+        try {
+          const respuesta = await fetch("/icons/icon.svg", { method: "HEAD", cache: "no-store" });
+          if (respuesta.ok) return location.reload();
+        } catch {
+          // Sigue sin conexión: se vuelve a probar en el próximo intento.
+        }
+        probando = false;
+      }
+      window.addEventListener("online", probarConexion);
+      setInterval(probarConexion, 3000);
+    </script>
+    <style>
+      :root {
+        color-scheme: light dark;
+        font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+        box-sizing: border-box;
+        background: #ffffff;
+        color: #171717;
+        text-align: center;
+      }
+      main {
+        max-width: 22rem;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 12px;
+      }
+      h1 {
+        font-size: 1.5rem;
+        margin: 8px 0 0;
+      }
+      p {
+        margin: 0;
+        color: #525252;
+        line-height: 1.5;
+      }
+      button {
+        margin-top: 12px;
+        border: 0;
+        border-radius: 8px;
+        padding: 10px 20px;
+        font: inherit;
+        font-weight: 500;
+        background: #171717;
+        color: #fafafa;
+        cursor: pointer;
+      }
+      @media (prefers-color-scheme: dark) {
+        body {
+          background: #171717;
+          color: #fafafa;
+        }
+        p {
+          color: #a3a3a3;
+        }
+        button {
+          background: #fafafa;
+          color: #171717;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <!-- El ícono de la app (public/icons/icon.svg). -->
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="72" height="72" aria-hidden="true">
+        <rect width="512" height="512" rx="112" fill="#171717" />
+        <path d="M256 92c-79 0-143 62-143 139 0 105 143 205 143 205s143-100 143-205c0-77-64-139-143-139z" fill="#fff" />
+        <rect x="242" y="148" width="28" height="96" rx="14" fill="#171717" />
+        <circle cx="256" cy="280" r="17" fill="#171717" />
+      </svg>
+      <h1>Sin conexión</h1>
+      <p role="status">RiojaReporta necesita internet para mostrar y enviar reclamos. Revisá tu conexión: la página se va a cargar sola cuando vuelva.</p>
+      <button type="button" id="reintentar">Reintentar</button>
+    </main>
+    <script>
+      document.getElementById("reintentar").addEventListener("click", () => location.reload());
+    </script>
+  </body>
+</html>
