@@ -1,0 +1,52 @@
+import { expect, test, type Page } from "@playwright/test";
+
+// B13: la app ya visitada (o instalada) abre aunque no haya conexión, con un aviso de "sin conexión".
+
+// Abre la app con conexión y espera a que el service worker esté activo y controle la página.
+async function abrirConServiceWorker(page: Page) {
+  await page.goto("/");
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true);
+}
+
+test("sin conexión, la app abre y muestra el aviso", async ({ page, context }) => {
+  await abrirConServiceWorker(page);
+
+  await context.setOffline(true);
+  await page.reload();
+
+  await expect(page.getByRole("heading", { name: "Sin conexión" })).toBeVisible();
+  await expect(page.getByRole("status")).toContainText("Revisá tu conexión");
+  await expect(page.getByRole("button", { name: "Reintentar" })).toBeVisible();
+});
+
+test("sin conexión, cualquier página de la app muestra el aviso", async ({ page, context }) => {
+  await abrirConServiceWorker(page);
+
+  await context.setOffline(true);
+  await page.goto("/mis-reclamos");
+
+  await expect(page.getByRole("heading", { name: "Sin conexión" })).toBeVisible();
+  // La dirección no cambia: al volver la conexión se recarga la página que se quiso abrir.
+  expect(new URL(page.url()).pathname).toBe("/mis-reclamos");
+});
+
+test("cuando vuelve la conexión, la página se carga sola", async ({ page, context }) => {
+  await abrirConServiceWorker(page);
+  await context.setOffline(true);
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Sin conexión" })).toBeVisible();
+
+  await context.setOffline(false);
+
+  await expect(page.getByRole("heading", { level: 1, name: "RiojaReporta" })).toBeVisible();
+});
+
+test("con conexión, las páginas se piden a la red y no se muestra el aviso", async ({ page }) => {
+  await abrirConServiceWorker(page);
+
+  await page.reload();
+
+  await expect(page.getByRole("heading", { level: 1, name: "RiojaReporta" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Sin conexión" })).toHaveCount(0);
+});
