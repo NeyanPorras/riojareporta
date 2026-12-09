@@ -5,6 +5,8 @@ import { auth } from "./index";
 
 // Controles de acceso que usan todos los módulos (docs/arquitectura.md, sección 5).
 // Cada Server Action y cada página protegida los llama en el servidor: ocultar un botón no alcanza.
+// No llamarlos dentro de un `try/catch`: `redirect()` corta lanzando un error, y el `catch` se lo
+// tragaría, así que la acción seguiría sin sesión.
 
 /** Ruta de la pantalla de ingreso (A4). Quien no tiene sesión termina ahí. */
 export const RUTA_INGRESO = "/ingreso";
@@ -23,6 +25,7 @@ export class AccesoDenegado extends Error {
 /**
  * Devuelve el usuario con sesión o, si no hay sesión válida, lo envía al ingreso.
  * Lee la sesión de la base en cada pedido, así que un cambio de rol se aplica enseguida.
+ * No llamarla dentro de un `try/catch`, porque el `catch` se tragaría la redirección.
  */
 export async function requerirSesion(): Promise<UsuarioConSesion> {
   const datos = await auth.api.getSession({ headers: await headers() });

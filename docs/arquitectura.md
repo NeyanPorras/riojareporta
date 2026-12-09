@@ -133,6 +133,8 @@ El rol y el área se declaran como campos adicionales del usuario (`additionalFi
 - **Cada acción lista todos los roles que la pueden usar.** El administrador no hereda los permisos del operador: una acción que pueden usar los dos se protege con `requerirRol("operador", "administrador")`.
 - El rol se lee de la base en cada pedido: si la Municipalidad le cambia el rol a alguien, el cambio vale enseguida, aunque tenga la sesión abierta.
 - **Cada Server Action verifica el rol en el servidor.** Ocultar un botón en la pantalla no alcanza: cualquiera puede llamar a la acción igual.
+- **`requerirSesion()` y `requerirRol()` no se llaman dentro de un `try/catch`.** Para enviar al ingreso, `redirect()` corta lanzando un error: un `catch` se lo tragaría y la acción seguiría sin sesión.
+- **`@/shared/auth` solo se importa en el servidor**, porque usa `next/headers`. Los componentes del navegador (`"use client"`) usan `@/shared/auth/client`.
 
 ## 6. Pruebas
 
