@@ -7,7 +7,7 @@ import * as schema from "@/shared/db/schema";
 // Configuración de Better Auth. Usa las tablas de `shared/db/schema.ts`, con nombres en castellano,
 // así que se le indica cómo se llama cada tabla y cada campo (ver docs/arquitectura.md, "Tablas de Better Auth").
 // La clave y la URL se toman de BETTER_AUTH_SECRET y BETTER_AUTH_URL (ver `.env.example`).
-// Los métodos de ingreso se agregan en A2 (Google) y A3 (correo electrónico).
+// Métodos de ingreso: Google (A2) y correo electrónico (A3).
 export const auth = betterAuth({
   appName: "RiojaReporta",
   database: drizzleAdapter(db, { provider: "pg", schema }),
@@ -62,6 +62,16 @@ export const auth = betterAuth({
       expiresAt: "expiraEn",
       createdAt: "creadoEn",
       updatedAt: "actualizadoEn",
+    },
+  },
+  // Ingreso con Google. Las credenciales se crean en Google Cloud (ver README, "Ingreso con Google").
+  // Quien entra por primera vez queda registrado como vecino: es el valor por defecto de `rol`.
+  socialProviders: {
+    google: {
+      clientId: process.env.GOOGLE_CLIENT_ID ?? "",
+      clientSecret: process.env.GOOGLE_CLIENT_SECRET ?? "",
+      // Pide elegir la cuenta cada vez, para no entrar con la de otra persona en un dispositivo compartido.
+      prompt: "select_account",
     },
   },
   // Permite que las Server Actions guarden la cookie de sesión. Tiene que ir último.
