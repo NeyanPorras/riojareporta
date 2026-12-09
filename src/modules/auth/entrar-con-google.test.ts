@@ -11,12 +11,12 @@ beforeEach(() => {
 });
 
 describe("entrarConGoogle", () => {
-  it("pide el ingreso con Google y vuelve al inicio", async () => {
+  it("pide el ingreso con Google, vuelve al inicio y, si falla, a la pantalla de ingreso", async () => {
     signInSocial.mockResolvedValue({ data: { url: "https://accounts.google.com/", redirect: true }, error: null });
 
     await entrarConGoogle();
 
-    expect(signInSocial).toHaveBeenCalledWith({ provider: "google", callbackURL: "/" });
+    expect(signInSocial).toHaveBeenCalledWith({ provider: "google", callbackURL: "/", errorCallbackURL: "/ingreso" });
   });
 
   it("vuelve a la página indicada", async () => {
@@ -24,7 +24,11 @@ describe("entrarConGoogle", () => {
 
     await entrarConGoogle("/mis-reclamos");
 
-    expect(signInSocial).toHaveBeenCalledWith({ provider: "google", callbackURL: "/mis-reclamos" });
+    expect(signInSocial).toHaveBeenCalledWith({
+      provider: "google",
+      callbackURL: "/mis-reclamos",
+      errorCallbackURL: "/ingreso",
+    });
   });
 
   it("avisa si Better Auth no pudo iniciar el ingreso", async () => {
