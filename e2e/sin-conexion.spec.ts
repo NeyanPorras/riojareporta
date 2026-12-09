@@ -39,7 +39,37 @@ test("cuando vuelve la conexión, la página se carga sola", async ({ page, cont
 
   await context.setOffline(false);
 
-  await expect(page.getByRole("heading", { level: 1, name: "RiojaReporta" })).toBeVisible();
+  // La página prueba la conexión al recibir el aviso del navegador y, si todavía no anda, cada 3 segundos.
+  await expect(page.getByRole("heading", { level: 1, name: "RiojaReporta" })).toBeVisible({ timeout: 10_000 });
+});
+
+test("si la red vuelve pero el servidor todavía no responde, sigue probando hasta que responde", async ({
+  page,
+  context,
+}) => {
+  await abrirConServiceWorker(page);
+  await context.setOffline(true);
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Sin conexión" })).toBeVisible();
+  // Las primeras pruebas de conexión fallan, como cuando el celular ya dice "conectado"
+  // pero internet todavía no anda.
+  let pruebasFallidas = 0;
+  await page.route("**/icons/icon.svg", async (ruta) => {
+    if (pruebasFallidas < 2) {
+      pruebasFallidas++;
+      return ruta.abort("internetdisconnected");
+    }
+    return ruta.continue();
+  });
+
+  await context.setOffline(false);
+
+  // Mientras el servidor no responde, sigue el aviso: no recarga en vano.
+  await expect.poll(() => pruebasFallidas).toBe(1);
+  await expect(page.getByRole("heading", { name: "Sin conexión" })).toBeVisible();
+  // Cuando responde, carga la página.
+  await expect(page.getByRole("heading", { level: 1, name: "RiojaReporta" })).toBeVisible({ timeout: 15_000 });
+  expect(pruebasFallidas).toBe(2);
 });
 
 test("con conexión, las páginas se piden a la red y no se muestra el aviso", async ({ page }) => {

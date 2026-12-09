@@ -8,10 +8,14 @@ import nextConfig from "../../next.config";
 
 const RAIZ = join(__dirname, "../..");
 const codigo = readFileSync(join(RAIZ, "public/sw.js"), "utf8");
+// La versión actual del service worker y la anterior, tal como se llaman sus cachés.
+const VERSION = Number(/const VERSION = (\d+);/.exec(codigo)![1]);
+const CACHE_ACTUAL = `riojareporta-v${VERSION}`;
+const CACHE_ANTERIOR = `riojareporta-v${VERSION - 1}`;
 
 type Evento = { request?: Request; waitUntil: (p: Promise<unknown>) => void; respondWith: (r: Promise<Response>) => void };
 
-function cargarServiceWorker({ red, guardados = ["riojareporta-v1"] }: { red: () => Promise<Response>; guardados?: string[] }) {
+function cargarServiceWorker({ red, guardados = [CACHE_ACTUAL] }: { red: () => Promise<Response>; guardados?: string[] }) {
   const oyentes: Record<string, (evento: Evento) => void> = {};
   const paginaGuardada = new Response("página sin conexión");
   const cache = { add: vi.fn(async () => {}) };
@@ -66,11 +70,11 @@ describe("service worker (public/sw.js)", () => {
   });
 
   it("al activarse borra solo lo guardado por versiones anteriores y toma el control", async () => {
-    const sw = cargarServiceWorker({ red: sinRed, guardados: ["riojareporta-v0", "riojareporta-v1", "otra-cosa"] });
+    const sw = cargarServiceWorker({ red: sinRed, guardados: [CACHE_ANTERIOR, CACHE_ACTUAL, "otra-cosa"] });
 
     await sw.disparar("activate");
 
-    expect(sw.caches.delete.mock.calls).toEqual([["riojareporta-v0"]]);
+    expect(sw.caches.delete.mock.calls).toEqual([[CACHE_ANTERIOR]]);
     expect(sw.self.clients.claim).toHaveBeenCalled();
   });
 

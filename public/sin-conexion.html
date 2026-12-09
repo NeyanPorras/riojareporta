@@ -10,6 +10,29 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#ffffff" />
     <title>Sin conexión · RiojaReporta</title>
+    <!-- Sin ícono de pestaña: sin red no se podría cargar, y el navegador lo pediría igual. -->
+    <link rel="icon" href="data:," />
+    <script>
+      // Cuando vuelve la conexión, recarga la página que se quiso abrir (con el service worker, la
+      // dirección no cambia). El aviso "online" del navegador puede llegar antes de que la red
+      // funcione de verdad, así que antes de recargar se comprueba que el servidor responda, y se
+      // vuelve a probar cada 3 segundos mientras el dispositivo diga que tiene conexión.
+      // Si nunca responde, no recarga: así no entra en un ciclo de recargas.
+      let probando = false;
+      async function probarConexion() {
+        if (probando || !navigator.onLine) return;
+        probando = true;
+        try {
+          const respuesta = await fetch("/icons/icon.svg", { method: "HEAD", cache: "no-store" });
+          if (respuesta.ok) return location.reload();
+        } catch {
+          // Sigue sin conexión: se vuelve a probar en el próximo intento.
+        }
+        probando = false;
+      }
+      window.addEventListener("online", probarConexion);
+      setInterval(probarConexion, 3000);
+    </script>
     <style>
       :root {
         color-scheme: light dark;
@@ -83,9 +106,7 @@
       <button type="button" id="reintentar">Reintentar</button>
     </main>
     <script>
-      // Vuelve a pedir la página que se quiso abrir: con el service worker, la dirección no cambia.
       document.getElementById("reintentar").addEventListener("click", () => location.reload());
-      window.addEventListener("online", () => location.reload());
     </script>
   </body>
 </html>

@@ -6,7 +6,7 @@
 //
 // Al cambiar `sin-conexion.html`, subir VERSION: así el navegador guarda la página nueva
 // y borra la anterior.
-const VERSION = 1;
+const VERSION = 2;
 const PREFIJO = "riojareporta-";
 const CACHE = `${PREFIJO}v${VERSION}`;
 const PAGINA_SIN_CONEXION = "/sin-conexion.html";
