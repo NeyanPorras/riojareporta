@@ -1,17 +1,23 @@
 "use server";
 
 import { randomUUID } from "node:crypto";
-import { headers } from "next/headers";
-import { auth } from "@/shared/auth";
+import { requerirRol } from "@/shared/auth";
 import { obtenerAlmacenamiento } from "@/shared/storage";
+import { TIPOS_FOTO_PERMITIDOS } from "./rules";
 
-// Tipos de foto que se pueden subir y la extensión con la que se guardan. Coinciden con los
-// que acepta el bucket (ver README, «Fotos en Supabase Storage»).
-const EXTENSION_POR_TIPO: Record<string, string> = {
+type TipoFoto = (typeof TIPOS_FOTO_PERMITIDOS)[number];
+
+// Extensión con la que se guarda cada tipo de foto. Los tipos son los de `validarFotos` (R1),
+// que también son los que acepta el bucket (ver README, «Fotos en Supabase Storage»).
+const EXTENSION_POR_TIPO: Record<TipoFoto, string> = {
   "image/jpeg": "jpg",
   "image/png": "png",
   "image/webp": "webp",
 };
+
+function esTipoFoto(tipo: string): tipo is TipoFoto {
+  return (TIPOS_FOTO_PERMITIDOS as readonly string[]).includes(tipo);
+}
 
 export type ResultadoUrlDeSubida = { ok: true; url: string; enlace: string } | { ok: false; mensaje: string };
 
@@ -19,17 +25,17 @@ export type ResultadoUrlDeSubida = { ok: true; url: string; enlace: string } | {
  * Entrega una URL temporal para que el navegador suba una foto directo al almacenamiento
  * (ver docs/arquitectura.md, "Fotos"). La foto se sube con un PUT a `url`, con el mismo
  * `Content-Type`, y después se ve en `enlace`, que es lo que recibe la acción que crea el reclamo.
- * Solo la puede pedir alguien con sesión. El nombre del archivo lo arma el servidor, dentro de la
- * carpeta del usuario, así nadie puede reemplazar la foto de otro.
+ * Solo la puede pedir un vecino: sin sesión, `requerirRol` lo envía al ingreso.
+ * El nombre del archivo lo arma el servidor con un UUID, así nadie puede reemplazar una foto ajena.
+ * La ruta no lleva el id del usuario: el enlace es público y no tiene que decir quién hizo el reclamo.
  */
 export async function pedirUrlDeSubidaDeFoto(tipo: string): Promise<ResultadoUrlDeSubida> {
-  const sesion = await auth.api.getSession({ headers: await headers() });
-  if (!sesion) return { ok: false, mensaje: "Tenés que entrar para subir fotos." };
+  // Fuera del `try`: si no, el `catch` se tragaría la redirección al ingreso (docs/arquitectura.md, sección 5).
+  await requerirRol("vecino");
 
-  const extension = Object.hasOwn(EXTENSION_POR_TIPO, tipo) ? EXTENSION_POR_TIPO[tipo] : undefined;
-  if (!extension) return { ok: false, mensaje: "La foto tiene que ser una imagen JPG, PNG o WebP." };
+  if (!esTipoFoto(tipo)) return { ok: false, mensaje: "La foto tiene que ser una imagen JPG, PNG o WebP." };
 
-  const ruta = `reclamos/${sesion.user.id}/${randomUUID()}.${extension}`;
+  const ruta = `reclamos/${randomUUID()}.${EXTENSION_POR_TIPO[tipo]}`;
   try {
     const { url, enlace } = await obtenerAlmacenamiento().crearUrlDeSubida({ ruta, tipo });
     return { ok: true, url, enlace };
