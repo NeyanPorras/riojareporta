@@ -61,6 +61,8 @@ Son lentos y se rompen cuando cambia una pantalla. Se usan solo para los recorri
 > Los `*.int.test.ts` se corren con `vitest.int.config.mts`, contra una base de tests aparte que se crea de cero y se migra en cada corrida (ver la sección Tests de integración del README). Cada test empieza con `limpiarBase()` en un `beforeEach`, para no depender de lo que dejó el anterior.
 >
 > Playwright toma solo los archivos de `e2e/` y los corre en Chromium, con el tamaño de un celular y el de una computadora. Antes de la primera vez hay que instalar el navegador con `npx playwright install chromium`. Si `npm run dev` ya está corriendo, lo usa; si no, lo levanta solo. En CI prueba la versión de producción. La configuración está en `playwright.config.ts`.
+>
+> Antes de los tests, `e2e/sesion.setup.ts` carga las áreas y categorías iniciales (como `npm run db:seed`) y registra **un** vecino, cuya sesión queda guardada. Un test que necesita una sesión de vecino la reutiliza con `test.use({ storageState: ARCHIVO_SESION_VECINO })`, importado de `e2e/sesiones.ts`, en lugar de registrar su propio usuario: en producción, Better Auth permite unos 3 registros cada 10 segundos, y los tests corren en paralelo. Esos datos quedan en la base de `DATABASE_URL`, que en la computadora es la de desarrollo.
 
 ## 6. Reglas de trabajo
 
