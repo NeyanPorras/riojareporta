@@ -4,7 +4,11 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { CENTRO_LA_RIOJA, ESTILO_MAPA, ZOOM_INICIAL } from "./mapa-config";
+import { desplazarPunto, direccionDeLaTecla, type Direccion, type PuntoDelMapa } from "./punto-del-mapa";
 import { cn } from "./utils";
+
+/** Metros que se corre el pin ajustable con cada flecha del teclado. */
+const METROS_POR_FLECHA = 5;
 
 /** Un pin del mapa: al tocarlo, lleva a `href`. */
 export type MarcadorDelMapa = {
@@ -16,9 +20,26 @@ export type MarcadorDelMapa = {
   href: string;
 };
 
+/**
+ * Un pin que el usuario ubica: lo arrastra, lo corre con las flechas del teclado o toca el mapa
+ * donde lo quiere. El mapa no lo mueve solo: avisa con `alMover` y espera la nueva `posicion`.
+ */
+export type PinAjustable = {
+  /** Dónde está el pin, o `null` si todavía no se eligió un lugar. */
+  posicion: PuntoDelMapa | null;
+  /** Lo que lee un lector de pantalla al llegar al pin. */
+  etiqueta: string;
+  alMover: (posicion: PuntoDelMapa) => void;
+};
+
 type MapaProps = {
   className?: string;
   marcadores?: readonly MarcadorDelMapa[];
+  pinAjustable?: PinAjustable;
+  /** Punto al que se lleva la vista cada vez que cambia, por ejemplo al llegar la ubicación del GPS. */
+  centro?: PuntoDelMapa;
+  /** Nombre del mapa para un lector de pantalla. */
+  etiqueta?: string;
 };
 
 // Mapa base de la aplicación, centrado en la ciudad de La Rioja.
@@ -26,7 +47,7 @@ type MapaProps = {
 // Constante para que el valor por defecto sea siempre el mismo arreglo y no vuelva a dibujar los pines.
 const SIN_MARCADORES: readonly MarcadorDelMapa[] = [];
 
-export function Mapa({ className, marcadores = SIN_MARCADORES }: MapaProps) {
+export function Mapa({ className, marcadores = SIN_MARCADORES, pinAjustable, centro, etiqueta }: MapaProps) {
   const contenedor = useRef<HTMLDivElement>(null);
   const router = useRouter();
   // MapLibre se carga recién en el navegador, así que los pines esperan a que el mapa exista.
@@ -72,7 +93,96 @@ export function Mapa({ className, marcadores = SIN_MARCADORES }: MapaProps) {
     return () => pines.forEach((pin) => pin.remove());
   }, [mapa, marcadores, router]);
 
-  return <div ref={contenedor} className={cn("h-96 w-full", className)} />;
+  // El pin ajustable se crea una sola vez; los datos que cambian se leen de esta referencia.
+  const ajustable = useRef(pinAjustable);
+  useEffect(() => {
+    ajustable.current = pinAjustable;
+  });
+  const conPinAjustable = pinAjustable !== undefined;
+  // Se comparan los números y no el arreglo, que puede ser otro aunque tenga los mismos valores.
+  const [longitudDelPin, latitudDelPin] = pinAjustable?.posicion ?? [];
+  const [longitudDelCentro, latitudDelCentro] = centro ?? [];
+  const etiquetaDelPin = pinAjustable?.etiqueta;
+  const [pin, setPin] = useState<import("maplibre-gl").Marker>();
+
+  // Crea el pin ajustable y escucha los toques en el mapa.
+  useEffect(() => {
+    if (!mapa || !conPinAjustable) return;
+    const elemento = crearPinAjustable((direccion) => {
+      const actual = ajustable.current?.posicion;
+      if (actual) ajustable.current?.alMover(desplazarPunto(actual, direccion, METROS_POR_FLECHA));
+    });
+    const nuevo = new mapa.Marker({ element: elemento, anchor: "bottom", draggable: true });
+    nuevo.on("dragend", () => {
+      const { lng, lat } = nuevo.getLngLat();
+      ajustable.current?.alMover([lng, lat]);
+    });
+    const alTocar = (evento: import("maplibre-gl").MapMouseEvent) =>
+      ajustable.current?.alMover([evento.lngLat.lng, evento.lngLat.lat]);
+    mapa.instancia.on("click", alTocar);
+    setPin(nuevo);
+    return () => {
+      mapa.instancia.off("click", alTocar);
+      nuevo.remove();
+      setPin(undefined);
+    };
+  }, [mapa, conPinAjustable]);
+
+  // Lleva el pin a su posición, o lo saca si todavía no tiene una.
+  useEffect(() => {
+    if (!mapa || !pin) return;
+    if (longitudDelPin !== undefined && latitudDelPin !== undefined) {
+      pin.setLngLat([longitudDelPin, latitudDelPin]).addTo(mapa.instancia);
+    } else {
+      pin.remove();
+    }
+  }, [mapa, pin, longitudDelPin, latitudDelPin]);
+
+  useEffect(() => {
+    pin?.getElement().setAttribute("aria-label", etiquetaDelPin ?? "");
+  }, [pin, etiquetaDelPin]);
+
+  useEffect(() => {
+    if (!mapa || longitudDelCentro === undefined || latitudDelCentro === undefined) return;
+    mapa.instancia.easeTo({
+      center: [longitudDelCentro, latitudDelCentro],
+      zoom: Math.max(mapa.instancia.getZoom(), ZOOM_CERCA),
+    });
+  }, [mapa, longitudDelCentro, latitudDelCentro]);
+
+  return (
+    <div
+      ref={contenedor}
+      role={etiqueta ? "region" : undefined}
+      aria-label={etiqueta}
+      className={cn("h-96 w-full", className)}
+    />
+  );
+}
+
+/** Zoom al que se acerca el mapa cuando se centra en un punto: se ven las calles. */
+const ZOOM_CERCA = 16;
+
+// El pin ajustable se puede enfocar con Tab y correr con las flechas, para quien no puede arrastrarlo.
+function crearPinAjustable(alCorrer: (direccion: Direccion) => void): HTMLDivElement {
+  const elemento = document.createElement("div");
+  elemento.tabIndex = 0;
+  elemento.setAttribute("role", "button");
+  elemento.setAttribute("aria-roledescription", "pin");
+  elemento.className =
+    "block cursor-grab rounded-full text-destructive outline-none focus-visible:ring-3 focus-visible:ring-ring/50 active:cursor-grabbing";
+  elemento.innerHTML = ICONO_PIN;
+  elemento.addEventListener("keydown", (evento) => {
+    const direccion = direccionDeLaTecla(evento.key);
+    if (!direccion) return;
+    // Que la flecha mueva el pin y no la página ni el mapa.
+    evento.preventDefault();
+    evento.stopPropagation();
+    alCorrer(direccion);
+  });
+  // Un toque en el pin no cuenta como un toque en el mapa.
+  elemento.addEventListener("click", (evento) => evento.stopPropagation());
+  return elemento;
 }
 
 // Cada pin es un enlace: se puede tocar, recorrer con Tab y abrir con Enter, y un lector de
