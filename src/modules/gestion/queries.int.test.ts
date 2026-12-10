@@ -1,5 +1,6 @@
 // Test de integración de la consulta de la bandeja del área (G2), contra la base de tests real
 // (`npm run test:int`).
+import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { db } from "@/shared/db";
 import { adhesion, area, categoria, ESTADOS_RECLAMO, reclamo, usuario, type EstadoReclamo } from "@/shared/db/schema";
@@ -123,6 +124,15 @@ describe("obtenerBandejaDelArea", () => {
     const estados = (await obtenerBandejaDelArea(operador.areaId)).map((r) => r.estado);
 
     expect(estados).toEqual(["recibido", "en_proceso", "resuelto", "rechazado"]);
+  });
+
+  it("muestra los reclamos de una categoría desactivada, porque siguen pendientes", async () => {
+    // Desactivar una categoría (pantalla 10) evita reclamos nuevos, pero los que ya existen siguen
+    // esperando respuesta. La consulta de categorías de `reclamos` sí filtra por `activa`: esta no.
+    const id = await crearReclamo({ categoriaId: semaforo });
+    await db.update(categoria).set({ activa: false }).where(eq(categoria.id, semaforo));
+
+    expect((await obtenerBandejaDelArea(operador.areaId)).map((r) => r.id)).toEqual([id]);
   });
 
   it("un área sin reclamos tiene la bandeja vacía", async () => {
