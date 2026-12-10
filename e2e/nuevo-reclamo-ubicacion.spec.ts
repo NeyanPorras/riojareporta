@@ -84,18 +84,27 @@ test.describe("con el GPS funcionando", () => {
     expect(despues.y - antes.y).toBeCloseTo(40, -1);
   });
 
-  test("el pin se puede correr con las flechas del teclado", async ({ page }) => {
+  test("el pin se puede correr con las flechas del teclado, sin perder el foco", async ({ page }) => {
     await irAlPaso3(page);
     await expect(estado(page)).toHaveText("Ubicación tomada por GPS. Mové el pin si hace falta.");
     const antes = await posicionQuieta(page);
 
     await pin(page).focus();
-    for (let i = 0; i < 5; i++) await page.keyboard.press("ArrowUp");
-
+    await page.keyboard.press("ArrowUp");
     await expect(estado(page)).toHaveText("Ubicación marcada en el mapa. Podés moverla si hace falta.");
-    // Cinco flechas hacia el norte: el pin sube en la pantalla y no se corre de costado.
+    await expect(pin(page)).toBeFocused();
+    const conUnaFlecha = antes.y - (await posicionQuieta(page)).y;
+    expect(conUnaFlecha).toBeGreaterThan(0);
+
+    // Cada flecha lo sigue corriendo: el foco se queda en el pin.
+    for (let i = 0; i < 4; i++) {
+      await page.keyboard.press("ArrowUp");
+      await expect(pin(page)).toBeFocused();
+    }
+
+    // Cinco flechas hacia el norte: el pin sube unas cinco veces lo que subió con una, sin correrse de costado.
     const despues = await posicionQuieta(page);
-    expect(despues.y).toBeLessThan(antes.y - 3);
+    expect(antes.y - despues.y).toBeGreaterThan(conUnaFlecha * 3.5);
     expect(despues.x).toBeCloseTo(antes.x, 0);
   });
 });

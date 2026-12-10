@@ -132,7 +132,10 @@ export function Mapa({ className, marcadores = SIN_MARCADORES, pinAjustable, cen
   useEffect(() => {
     if (!mapa || !pin) return;
     if (longitudDelPin !== undefined && latitudDelPin !== undefined) {
-      pin.setLngLat([longitudDelPin, latitudDelPin]).addTo(mapa.instancia);
+      pin.setLngLat([longitudDelPin, latitudDelPin]);
+      // Se agrega solo si todavía no está: `addTo` lo saca de la página y lo vuelve a poner, y el
+      // navegador le quita el foco, así que con el teclado se podría correr una sola vez.
+      if (!pin.getElement().isConnected) pin.addTo(mapa.instancia);
     } else {
       pin.remove();
     }
