@@ -1,0 +1,134 @@
+import { expect, test, type Page } from "@playwright/test";
+import { ESTILO_MAPA } from "@/shared/ui/mapa-config";
+import { ARCHIVO_SESION_VECINO } from "./sesiones";
+
+// Pantalla 4, Nuevo reclamo, paso 3 (R7): la ubicación por GPS con el pin ajustable. Playwright
+// simula el GPS del navegador: con `geolocation` y el permiso, el navegador "está" en ese lugar;
+// sin el permiso, el pedido de ubicación falla como cuando el vecino no lo da.
+
+test.use({ storageState: ARCHIVO_SESION_VECINO });
+
+// Cerca de la plaza 25 de Mayo, en la ciudad de La Rioja.
+const EN_LA_RIOJA = { latitude: -29.4125, longitude: -66.8562 };
+
+const pin = (page: Page) => page.getByRole("button", { name: "Ubicación del problema. Movela con las flechas del teclado." });
+const estado = (page: Page) => page.getByRole("status");
+const siguiente = (page: Page) => page.getByRole("button", { name: "Siguiente" });
+
+test.beforeEach(async ({ page }) => {
+  // El mapa de fondo es de OpenFreeMap. Se reemplaza por un estilo vacío para que el test no
+  // dependa de un servicio externo, como en `mapa.spec.ts`.
+  await page.route(ESTILO_MAPA, (ruta) =>
+    ruta.fulfill({ json: { version: 8, sources: {}, layers: [{ id: "fondo", type: "background" }] } }),
+  );
+});
+
+// Posición del pin en la pantalla una vez que el mapa terminó de acercarse a la ubicación del GPS:
+// mientras se mueve la vista, el pin cambia de lugar en la pantalla aunque no se haya movido.
+async function posicionQuieta(page: Page) {
+  let anterior = "";
+  await expect
+    .poll(async () => {
+      const caja = await pin(page).boundingBox();
+      const actual = JSON.stringify(caja);
+      const quieta = actual === anterior;
+      anterior = actual;
+      return quieta;
+    }, { intervals: [250] })
+    .toBe(true);
+  return (await pin(page).boundingBox())!;
+}
+
+// Elige una categoría y pasa el paso 2, que todavía no está hecho (R6).
+async function irAlPaso3(page: Page) {
+  await page.goto("/reclamos/nuevo");
+  await page.getByRole("button", { name: "Bache" }).click();
+  await siguiente(page).click();
+  await expect(page.getByText("Paso 3 de 5")).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2, name: "Ubicación" })).toBeVisible();
+}
+
+test.describe("con el GPS funcionando", () => {
+  test.use({ geolocation: EN_LA_RIOJA, permissions: ["geolocation"] });
+
+  test("pone el pin donde está el vecino, y al volver al paso 3 lo conserva", async ({ page }) => {
+    await irAlPaso3(page);
+
+    await expect(estado(page)).toHaveText("Ubicación tomada por GPS. Mové el pin si hace falta.");
+    await expect(pin(page)).toBeVisible();
+
+    await siguiente(page).click();
+    await expect(page.getByText("Paso 4 de 5")).toBeVisible();
+    await expect(page.getByRole("heading", { level: 2, name: "Descripción" })).toBeVisible();
+
+    await page.getByRole("button", { name: "Volver" }).click();
+    await expect(page.getByText("Paso 3 de 5")).toBeVisible();
+    await expect(pin(page)).toBeVisible();
+    await expect(siguiente(page)).toBeEnabled();
+  });
+
+  test("el pin se puede arrastrar a otro lugar", async ({ page }) => {
+    await irAlPaso3(page);
+    await expect(estado(page)).toHaveText("Ubicación tomada por GPS. Mové el pin si hace falta.");
+    const antes = await posicionQuieta(page);
+
+    // Se agarra el pin por el medio y se lo lleva 60 píxeles a la derecha y 40 hacia abajo, de a poco.
+    await page.mouse.move(antes.x + antes.width / 2, antes.y + antes.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(antes.x + antes.width / 2 + 60, antes.y + antes.height / 2 + 40, { steps: 10 });
+    await page.mouse.up();
+
+    await expect(estado(page)).toHaveText("Ubicación marcada en el mapa. Podés moverla si hace falta.");
+    const despues = await posicionQuieta(page);
+    expect(despues.x - antes.x).toBeCloseTo(60, -1);
+    expect(despues.y - antes.y).toBeCloseTo(40, -1);
+  });
+
+  test("el pin se puede correr con las flechas del teclado, sin perder el foco", async ({ page }) => {
+    await irAlPaso3(page);
+    await expect(estado(page)).toHaveText("Ubicación tomada por GPS. Mové el pin si hace falta.");
+    const antes = await posicionQuieta(page);
+
+    await pin(page).focus();
+    await page.keyboard.press("ArrowUp");
+    await expect(estado(page)).toHaveText("Ubicación marcada en el mapa. Podés moverla si hace falta.");
+    await expect(pin(page)).toBeFocused();
+    const conUnaFlecha = antes.y - (await posicionQuieta(page)).y;
+    expect(conUnaFlecha).toBeGreaterThan(0);
+
+    // Cada flecha lo sigue corriendo: el foco se queda en el pin.
+    for (let i = 0; i < 4; i++) {
+      await page.keyboard.press("ArrowUp");
+      await expect(pin(page)).toBeFocused();
+    }
+
+    // Cinco flechas hacia el norte: el pin sube unas cinco veces lo que subió con una, sin correrse de costado.
+    const despues = await posicionQuieta(page);
+    expect(antes.y - despues.y).toBeGreaterThan(conUnaFlecha * 3.5);
+    expect(despues.x).toBeCloseTo(antes.x, 0);
+  });
+});
+
+test.describe("sin permiso para usar la ubicación", () => {
+  test.use({ permissions: [] });
+
+  test("avisa, no deja seguir hasta marcar el lugar, y se marca tocando el mapa", async ({ page }) => {
+    await irAlPaso3(page);
+
+    await expect(estado(page)).toHaveText(
+      "No tenemos permiso para usar tu ubicación. Tocá el mapa donde está el problema.",
+    );
+    await expect(pin(page)).toHaveCount(0);
+    await expect(siguiente(page)).toBeDisabled();
+
+    // Se toca el mapa una vez que MapLibre lo dibujó: antes, todavía no escucha los toques.
+    const mapa = page.getByRole("region", { name: /^Mapa para marcar dónde está el problema/ });
+    await expect(mapa.locator("canvas")).toBeVisible();
+    await mapa.click();
+
+    await expect(pin(page)).toBeVisible();
+    await expect(estado(page)).toHaveText("Ubicación marcada en el mapa. Podés moverla si hace falta.");
+    await siguiente(page).click();
+    await expect(page.getByText("Paso 4 de 5")).toBeVisible();
+  });
+});
