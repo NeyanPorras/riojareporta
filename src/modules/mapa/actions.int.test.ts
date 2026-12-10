@@ -161,7 +161,7 @@ describe("adherirAReclamo", () => {
   it("avisa si el reclamo no existe", async () => {
     await ingresarComo("vecino");
 
-    for (const id of [999, 0, -1, 1.5, Number.NaN]) {
+    for (const id of [999, 0, -1, 1.5, Number.NaN, 2_147_483_648]) {
       expect(await adherirAReclamo(id)).toStrictEqual({ ok: false, mensaje: "Ese reclamo no existe." });
     }
   });

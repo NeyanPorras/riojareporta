@@ -15,7 +15,7 @@ export function direccionDelDetalle(id: number): string {
 }
 
 // El número más grande que entra en una columna `integer` de PostgreSQL, como el id de un reclamo.
-const MAYOR_ID = 2_147_483_647;
+export const MAYOR_ID = 2_147_483_647;
 
 /**
  * El número de reclamo de la dirección del detalle (`/reclamos/12`), o `undefined` si no es un
