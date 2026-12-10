@@ -1,7 +1,7 @@
 import { type Almacenamiento, crearAlmacenamiento, leerConfiguracion } from "./almacenamiento";
 
 // Almacenamiento de fotos. Se usa solo desde el servidor: las claves nunca llegan al navegador.
-export { MINUTOS_PARA_SUBIR, type Almacenamiento, type UrlDeSubida } from "./almacenamiento";
+export { MINUTOS_PARA_SUBIR, type Almacenamiento, type FotoGuardada, type UrlDeSubida } from "./almacenamiento";
 
 let almacenamiento: Almacenamiento | undefined;
 

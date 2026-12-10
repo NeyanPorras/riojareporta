@@ -6,6 +6,9 @@ const requerirRol = vi.fn();
 const crearUrlDeSubida = vi.fn();
 vi.mock("@/shared/auth", () => ({ requerirRol }));
 vi.mock("@/shared/storage", () => ({ obtenerAlmacenamiento: () => ({ crearUrlDeSubida }) }));
+// `crearReclamo`, del mismo archivo, usa la base: acá no se llama, y se prueba contra la base real
+// en `crear-reclamo.int.test.ts`.
+vi.mock("@/shared/db", () => ({ db: {} }));
 
 const { pedirUrlDeSubidaDeFoto } = await import("./actions");
 

@@ -7,7 +7,9 @@ import {
   estadosSiguientes,
   fechaDeLaBandeja,
   filtroDeLaBandeja,
+  LARGO_MAXIMO_DEL_NOMBRE,
   puedeCambiarEstado,
+  validarCategoria,
 } from "./rules";
 
 // Transiciones que puede hacer un operador (G1). Está escrita a mano, aparte de `rules.ts`,
@@ -131,5 +133,49 @@ describe("avisoDeBandejaVacia", () => {
   it("con algún filtro, dice que no hay reclamos con esos filtros", () => {
     expect(avisoDeBandejaVacia({ estado: "rechazado" })).toBe("No hay reclamos con estos filtros.");
     expect(avisoDeBandejaVacia({ categoriaId: 3 })).toBe("No hay reclamos con estos filtros.");
+  });
+});
+
+describe("validarCategoria", () => {
+  it("acepta un nombre y un área, y guarda el nombre sin espacios de más", () => {
+    expect(validarCategoria({ nombre: "  Semáforo   roto ", areaId: "3" })).toEqual({
+      ok: true,
+      nombre: "Semáforo roto",
+      areaId: 3,
+    });
+  });
+
+  it("pide el nombre si está vacío o tiene solo espacios", () => {
+    for (const nombre of ["", "   ", null, undefined]) {
+      expect(validarCategoria({ nombre, areaId: "1" })).toEqual({
+        ok: false,
+        errores: { nombre: "Escribí el nombre de la categoría." },
+      });
+    }
+  });
+
+  it(`acepta hasta ${LARGO_MAXIMO_DEL_NOMBRE} caracteres de nombre, sin contar los espacios de más`, () => {
+    const justo = "a".repeat(LARGO_MAXIMO_DEL_NOMBRE);
+    expect(validarCategoria({ nombre: `  ${justo}  `, areaId: "1" })).toMatchObject({ ok: true, nombre: justo });
+    expect(validarCategoria({ nombre: `${justo}b`, areaId: "1" })).toEqual({
+      ok: false,
+      errores: { nombre: `El nombre puede tener hasta ${LARGO_MAXIMO_DEL_NOMBRE} caracteres.` },
+    });
+  });
+
+  it("pide el área si falta o no es un número de área", () => {
+    for (const areaId of ["", "0", "-1", "1.5", "2a", " 2", "1234567890", null, 2]) {
+      expect(validarCategoria({ nombre: "Bache", areaId })).toEqual({
+        ok: false,
+        errores: { areaId: "Elegí el área que atiende la categoría." },
+      });
+    }
+  });
+
+  it("si faltan las dos cosas, avisa las dos", () => {
+    expect(validarCategoria({ nombre: "", areaId: "" })).toEqual({
+      ok: false,
+      errores: { nombre: "Escribí el nombre de la categoría.", areaId: "Elegí el área que atiende la categoría." },
+    });
   });
 });

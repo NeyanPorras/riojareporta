@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, ne } from "drizzle-orm";
+import { and, asc, count, desc, eq, ne, or } from "drizzle-orm";
 import { db } from "@/shared/db";
 import { adhesion, area, categoria, reclamo, type EstadoReclamo } from "@/shared/db/schema";
 import type { FiltroDeLaBandeja } from "./rules";
@@ -74,4 +74,60 @@ export async function obtenerCategoriasDeLaBandeja(areaId: number | undefined): 
     .from(categoria)
     .where(areaId === undefined ? undefined : eq(categoria.areaId, areaId))
     .orderBy(asc(categoria.nombre), asc(categoria.id));
+}
+
+/** Una fila de la tabla de categorías de la pantalla 10, Administración (G8). */
+export type CategoriaParaAdministrar = {
+  id: number;
+  nombre: string;
+  areaId: number;
+  /** El área que la atiende. */
+  area: string;
+  activa: boolean;
+};
+
+const columnasDeCategoria = {
+  id: categoria.id,
+  nombre: categoria.nombre,
+  areaId: categoria.areaId,
+  area: area.nombre,
+  activa: categoria.activa,
+};
+
+/**
+ * Todas las categorías, activas o dadas de baja, con el área que las atiende, en el orden en que
+ * se crearon (el mismo del paso 1 del nuevo reclamo). Las dadas de baja siguen en la tabla para
+ * poder darlas de alta otra vez.
+ */
+export async function obtenerCategoriasParaAdministrar(): Promise<CategoriaParaAdministrar[]> {
+  return db
+    .select(columnasDeCategoria)
+    .from(categoria)
+    .innerJoin(area, eq(area.id, categoria.areaId))
+    .orderBy(asc(categoria.id));
+}
+
+/** Una categoría, para el formulario de edición. `undefined` si no existe. */
+export async function obtenerCategoria(id: number): Promise<CategoriaParaAdministrar | undefined> {
+  const [encontrada] = await db
+    .select(columnasDeCategoria)
+    .from(categoria)
+    .innerJoin(area, eq(area.id, categoria.areaId))
+    .where(eq(categoria.id, id));
+  return encontrada;
+}
+
+/** Un área que se puede elegir para atender una categoría. */
+export type AreaParaElegir = { id: number; nombre: string };
+
+/**
+ * Áreas que se ofrecen en el formulario de una categoría: las activas, por nombre. Al editar,
+ * también la que ya atiende la categoría aunque esté dada de baja (G9), para no cambiarla sin querer.
+ */
+export async function obtenerAreasParaElegir(areaActualId?: number): Promise<AreaParaElegir[]> {
+  return db
+    .select({ id: area.id, nombre: area.nombre })
+    .from(area)
+    .where(areaActualId === undefined ? eq(area.activa, true) : or(eq(area.activa, true), eq(area.id, areaActualId)))
+    .orderBy(asc(area.nombre));
 }

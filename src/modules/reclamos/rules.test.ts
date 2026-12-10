@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { ESTADOS_RECLAMO } from "@/shared/db/schema";
 import {
+  ESTADO_INICIAL,
+  esRutaDeFotoDeReclamo,
   MAX_FOTOS,
+  mensajeSinUbicacion,
+  rutaDeFotoNueva,
   puedeAnular,
   TAMANO_MAXIMO_FOTO,
   TIPOS_FOTO_PERMITIDOS,
@@ -99,5 +103,55 @@ describe("puedeAnular", () => {
 
   it("Recibido es el único estado que se puede anular", () => {
     expect(ESTADOS_RECLAMO.filter(puedeAnular)).toEqual(["recibido"]);
+  });
+});
+
+describe("rutaDeFotoNueva y esRutaDeFotoDeReclamo", () => {
+  const UUID = "0b9f6a52-3c1d-4e8f-9a7b-2c4d6e8f0a1b";
+
+  it.each([
+    ["image/jpeg", "jpg"],
+    ["image/png", "png"],
+    ["image/webp", "webp"],
+  ] as const)("una foto %s se guarda como reclamos/<uuid>.%s", (tipo, extension) => {
+    const ruta = rutaDeFotoNueva(UUID, tipo);
+
+    expect(ruta).toBe(`reclamos/${UUID}.${extension}`);
+    expect(esRutaDeFotoDeReclamo(ruta)).toBe(true);
+  });
+
+  it.each([
+    ["de otra carpeta", `pruebas/${UUID}.jpg`],
+    ["con subcarpetas", `reclamos/otra/${UUID}.jpg`],
+    ["que sale de la carpeta", `reclamos/../${UUID}.jpg`],
+    ["sin un UUID como nombre", "reclamos/foto.jpg"],
+    ["con otra extensión", `reclamos/${UUID}.gif`],
+    ["con algo después de la extensión", `reclamos/${UUID}.jpg.html`],
+    ["con mayúsculas en el nombre", `reclamos/${UUID.toUpperCase()}.jpg`],
+  ])("no acepta una ruta %s", (_, ruta) => {
+    expect(esRutaDeFotoDeReclamo(ruta)).toBe(false);
+  });
+});
+
+describe("ESTADO_INICIAL", () => {
+  it("todo reclamo empieza en Recibido, que es el único estado en que se puede anular", () => {
+    expect(ESTADO_INICIAL).toBe("recibido");
+    expect(puedeAnular(ESTADO_INICIAL)).toBe(true);
+  });
+});
+
+describe("mensajeSinUbicacion", () => {
+  it("si el vecino no dio permiso, se lo dice y le pide marcarla a mano", () => {
+    expect(mensajeSinUbicacion(1)).toBe(
+      "No tenemos permiso para usar tu ubicación. Tocá el mapa donde está el problema.",
+    );
+  });
+
+  it.each([
+    ["el GPS no encontró la ubicación", 2],
+    ["el GPS tardó demasiado", 3],
+    ["el navegador no tiene geolocalización", undefined],
+  ])("si %s, le pide marcarla a mano", (_, codigo) => {
+    expect(mensajeSinUbicacion(codigo)).toBe("No se pudo obtener tu ubicación. Tocá el mapa donde está el problema.");
   });
 });

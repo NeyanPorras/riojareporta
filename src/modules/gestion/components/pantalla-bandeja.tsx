@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { requerirRolEnPantalla } from "@/modules/auth";
+import { buttonVariants } from "@/shared/ui/button";
 import { NOMBRE_DEL_ESTADO } from "@/shared/ui/nombre-del-estado";
 import { cn } from "@/shared/ui/utils";
 import {
@@ -14,6 +15,7 @@ import {
   ESTADOS_DE_LA_BANDEJA,
   fechaDeLaBandeja,
   filtroDeLaBandeja,
+  RUTA_CATEGORIAS,
 } from "../rules";
 import { FiltrosDeLaBandeja } from "./filtros-de-la-bandeja";
 
@@ -44,11 +46,19 @@ export async function PantallaBandeja({
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-5xl flex-col gap-4 px-6 py-6">
-      <header className="flex flex-col gap-1">
-        <h1 id="titulo-bandeja" className="text-2xl font-semibold">
-          {areaId === undefined ? "Reclamos de todas las áreas" : "Reclamos del área"}
-        </h1>
-        {nombreDelArea && <p className="text-sm text-muted-foreground">Área: {nombreDelArea}</p>}
+      <header className="flex items-start justify-between gap-4">
+        <div className="flex flex-col gap-1">
+          <h1 id="titulo-bandeja" className="text-2xl font-semibold">
+            {areaId === undefined ? "Reclamos de todas las áreas" : "Reclamos del área"}
+          </h1>
+          {nombreDelArea && <p className="text-sm text-muted-foreground">Área: {nombreDelArea}</p>}
+        </div>
+        {/* Administración (pantalla 10) es solo para administradores. */}
+        {usuario.rol === "administrador" && (
+          <Link href={RUTA_CATEGORIAS} className={buttonVariants({ variant: "ghost" })}>
+            Administración
+          </Link>
+        )}
       </header>
       <FiltrosDeLaBandeja estados={ESTADOS_DE_LA_BANDEJA} categorias={categorias} filtro={filtro} />
       {reclamos.length === 0 ? (
