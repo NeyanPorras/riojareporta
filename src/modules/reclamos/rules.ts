@@ -80,6 +80,23 @@ export function validarFotos(fotos: readonly FotoAValidar[]): ResultadoValidacio
   return { ok: true };
 }
 
+/** Ubicación de un reclamo, como la elige el vecino en el paso 3 del nuevo reclamo (R7). */
+export type UbicacionDelReclamo = { latitud: number; longitud: number };
+
+/** Códigos de error de la geolocalización del navegador (`GeolocationPositionError.code`). */
+const PERMISO_DENEGADO = 1;
+
+/**
+ * Qué decirle al vecino si no se pudo tomar su ubicación por GPS. Recibe el código del error del
+ * navegador; sin código, el navegador no tiene geolocalización. En todos los casos puede marcarla a mano.
+ */
+export function mensajeSinUbicacion(codigo?: number): string {
+  if (codigo === PERMISO_DENEGADO) {
+    return "No tenemos permiso para usar tu ubicación. Tocá el mapa donde está el problema.";
+  }
+  return "No se pudo obtener tu ubicación. Tocá el mapa donde está el problema.";
+}
+
 /** Único estado en el que el vecino puede anular su reclamo. */
 export const ESTADO_ANULABLE: EstadoReclamo = "recibido";
 

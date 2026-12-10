@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { ESTADOS_RECLAMO } from "@/shared/db/schema";
 import {
   MAX_FOTOS,
+  mensajeSinUbicacion,
   puedeAnular,
   TAMANO_MAXIMO_FOTO,
   TIPOS_FOTO_PERMITIDOS,
@@ -99,5 +100,21 @@ describe("puedeAnular", () => {
 
   it("Recibido es el único estado que se puede anular", () => {
     expect(ESTADOS_RECLAMO.filter(puedeAnular)).toEqual(["recibido"]);
+  });
+});
+
+describe("mensajeSinUbicacion", () => {
+  it("si el vecino no dio permiso, se lo dice y le pide marcarla a mano", () => {
+    expect(mensajeSinUbicacion(1)).toBe(
+      "No tenemos permiso para usar tu ubicación. Tocá el mapa donde está el problema.",
+    );
+  });
+
+  it.each([
+    ["el GPS no encontró la ubicación", 2],
+    ["el GPS tardó demasiado", 3],
+    ["el navegador no tiene geolocalización", undefined],
+  ])("si %s, le pide marcarla a mano", (_, codigo) => {
+    expect(mensajeSinUbicacion(codigo)).toBe("No se pudo obtener tu ubicación. Tocá el mapa donde está el problema.");
   });
 });

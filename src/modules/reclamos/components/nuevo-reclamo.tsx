@@ -5,6 +5,8 @@ import { useState } from "react";
 import { Button } from "@/shared/ui/button";
 import { cn } from "@/shared/ui/utils";
 import type { CategoriaParaReclamar } from "../queries";
+import type { UbicacionDelReclamo } from "../rules";
+import { PasoUbicacion } from "./paso-ubicacion";
 
 // Pantalla 4, Nuevo reclamo, en 5 pasos (docs/pantallas.md). Es una sola página: los datos que el
 // vecino va cargando quedan en memoria (`BorradorReclamo`) hasta el envío final (R8), y cada paso
@@ -14,7 +16,7 @@ import type { CategoriaParaReclamar } from "../queries";
 const PASOS = ["Categoría", "Fotos", "Ubicación", "Descripción", "Confirmar"] as const;
 
 /** Lo que el vecino lleva cargado. Cada paso agrega su dato. */
-export type BorradorReclamo = { categoriaId?: number };
+export type BorradorReclamo = { categoriaId?: number; ubicacion?: UbicacionDelReclamo };
 
 export function NuevoReclamo({ categorias }: { categorias: CategoriaParaReclamar[] }) {
   const [paso, setPaso] = useState(1);
@@ -55,12 +57,20 @@ export function NuevoReclamo({ categorias }: { categorias: CategoriaParaReclamar
           categorias={categorias}
           elegida={borrador.categoriaId}
           alElegir={(categoriaId) => {
-            setBorrador({ ...borrador, categoriaId });
+            setBorrador((anterior) => ({ ...anterior, categoriaId }));
             setPaso(2);
           }}
         />
       )}
-      {paso === 2 && <PasoPendiente titulo="Fotos (mínimo 1, máximo 3)" />}
+      {paso === 2 && <PasoPendiente titulo="Fotos (mínimo 1, máximo 3)" alSeguir={() => setPaso(3)} />}
+      {paso === 3 && (
+        <PasoUbicacion
+          ubicacion={borrador.ubicacion}
+          alCambiar={(ubicacion) => setBorrador((anterior) => ({ ...anterior, ubicacion }))}
+          alSeguir={() => setPaso(4)}
+        />
+      )}
+      {paso === 4 && <PasoPendiente titulo="Descripción" />}
     </main>
   );
 }
@@ -94,12 +104,18 @@ function PasoCategoria({
   );
 }
 
-// Lugar del paso que todavía no está hecho. Lo reemplaza la tarea de cada paso (R6, R7 y R8).
-function PasoPendiente({ titulo }: { titulo: string }) {
+// Lugar del paso que todavía no está hecho. Lo reemplaza la tarea de cada paso (R6 y R8).
+// `alSeguir` deja pasar al paso siguiente mientras tanto, para poder llegar a los que ya están hechos.
+function PasoPendiente({ titulo, alSeguir }: { titulo: string; alSeguir?: () => void }) {
   return (
     <section className="flex flex-col gap-3">
       <h2 className="font-semibold">{titulo}</h2>
       <p className="text-sm text-muted-foreground">Este paso todavía está en desarrollo.</p>
+      {alSeguir && (
+        <Button className="h-12 w-full text-base" onClick={alSeguir}>
+          Siguiente
+        </Button>
+      )}
     </section>
   );
 }
