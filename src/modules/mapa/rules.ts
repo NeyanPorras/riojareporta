@@ -1,5 +1,6 @@
 // Reglas de negocio del módulo `mapa`: funciones puras, sin base de datos ni pantalla.
 
+import type { EstadoReclamo } from "@/shared/db/schema";
 import type { MarcadorDelMapa } from "@/shared/ui/mapa";
 import { NOMBRE_DEL_ESTADO } from "@/shared/ui/nombre-del-estado";
 import type { ReclamoDelMapa } from "./queries";

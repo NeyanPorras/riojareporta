@@ -1,6 +1,6 @@
 // Módulo `mapa`: mapa público, adhesiones y aviso de reclamos cercanos.
 // Los demás módulos solo importan lo que se exporta acá, nunca sus archivos internos.
-export { adherirAReclamo, type ResultadoDeAccion } from "./actions";
+export { adherirAReclamo, type ResultadoAdhesion } from "./actions";
 export { PantallaMapa } from "./components/pantalla-mapa";
 export { obtenerReclamosDelMapa, type ReclamoDelMapa } from "./queries";
 export { direccionDelDetalle, marcadorDeReclamo, NOMBRE_DEL_ESTADO } from "./rules";

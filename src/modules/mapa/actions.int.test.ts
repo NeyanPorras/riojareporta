@@ -98,12 +98,25 @@ describe("adherirAReclamo", () => {
     expect(revalidatePath).toHaveBeenCalledWith(`/reclamos/${id}`);
   });
 
+  it("la adhesión de otro vecino no le impide adherir", async () => {
+    const id = await crearReclamo();
+    await ingresarComo("vecino");
+    await adherirAReclamo(id);
+    await db
+      .insert(usuario)
+      .values({ id: "segunda", nombre: "Segunda vecina", email: "segunda@ejemplo.com", rol: "vecino" });
+    await entrarConLaSesionDe("segunda");
+
+    expect(await adherirAReclamo(id)).toStrictEqual({ ok: true });
+    expect(await adhesionesDe(id)).toHaveLength(2);
+  });
+
   it("rechaza una segunda adhesión del mismo vecino, y sigue habiendo una sola", async () => {
     const id = await crearReclamo();
     const vecino = await ingresarComo("vecino");
     await adherirAReclamo(id);
 
-    expect(await adherirAReclamo(id)).toStrictEqual({ ok: false, error: "Ya adheriste a este reclamo." });
+    expect(await adherirAReclamo(id)).toStrictEqual({ ok: false, mensaje: "Ya adheriste a este reclamo." });
 
     expect(await adhesionesDe(id)).toStrictEqual([{ usuarioId: vecino }]);
   });
@@ -119,7 +132,7 @@ describe("adherirAReclamo", () => {
       yaAdhirio: false,
     });
 
-    expect(await adherirAReclamo(id)).toStrictEqual({ ok: false, error: "Ya adheriste a este reclamo." });
+    expect(await adherirAReclamo(id)).toStrictEqual({ ok: false, mensaje: "Ya adheriste a este reclamo." });
 
     expect(await adhesionesDe(id)).toStrictEqual([{ usuarioId: vecino }]);
   });
@@ -129,7 +142,7 @@ describe("adherirAReclamo", () => {
     await db.update(usuario).set({ rol: "vecino" }).where(eq(usuario.id, autora));
     await entrarConLaSesionDe(autora);
 
-    expect(await adherirAReclamo(id)).toStrictEqual({ ok: false, error: "No podés adherir a tu propio reclamo." });
+    expect(await adherirAReclamo(id)).toStrictEqual({ ok: false, mensaje: "No podés adherir a tu propio reclamo." });
     expect(await adhesionesDe(id)).toStrictEqual([]);
   });
 
@@ -139,7 +152,7 @@ describe("adherirAReclamo", () => {
 
     expect(await adherirAReclamo(id)).toStrictEqual({
       ok: false,
-      error: "Solo se puede adherir a un reclamo recibido o en proceso.",
+      mensaje: "Solo se puede adherir a un reclamo recibido o en proceso.",
     });
     expect(await adhesionesDe(id)).toStrictEqual([]);
     expect(revalidatePath).not.toHaveBeenCalled();
@@ -149,7 +162,7 @@ describe("adherirAReclamo", () => {
     await ingresarComo("vecino");
 
     for (const id of [999, 0, -1, 1.5, Number.NaN]) {
-      expect(await adherirAReclamo(id)).toStrictEqual({ ok: false, error: "Ese reclamo no existe." });
+      expect(await adherirAReclamo(id)).toStrictEqual({ ok: false, mensaje: "Ese reclamo no existe." });
     }
   });
 
