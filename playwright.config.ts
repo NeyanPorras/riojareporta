@@ -32,5 +32,16 @@ export default defineConfig({
     url: direccion,
     reuseExistingServer: !enCI,
     timeout: 120_000,
+    // Almacenamiento de fotos de prueba: el servidor firma las URLs de subida con estos valores, sin
+    // conectarse a nada, y los tests interceptan el PUT (e2e/nuevo-reclamo.spec.ts). Así nunca se sube
+    // nada al bucket real ni hacen falta sus claves en GitHub Actions.
+    env: {
+      STORAGE_ENDPOINT: "https://almacenamiento.e2e.test/storage/v1/s3",
+      STORAGE_REGION: "us-east-1",
+      STORAGE_ACCESS_KEY_ID: "clave-de-prueba",
+      STORAGE_SECRET_ACCESS_KEY: "secreto-de-prueba",
+      STORAGE_BUCKET: "fotos",
+      STORAGE_PUBLIC_URL: "https://almacenamiento.e2e.test/storage/v1/object/public/fotos",
+    },
   },
 });
