@@ -51,3 +51,14 @@ export function mensajeDeErrorDeIngreso(error: string | string[] | undefined): s
   if (!codigo) return null;
   return MENSAJES_DE_GOOGLE[codigo] ?? MENSAJE_GENERAL_DE_GOOGLE;
 }
+
+/**
+ * Letra que muestra el círculo de la pantalla de perfil en lugar de la foto: la primera del nombre,
+ * en mayúscula. Si el nombre está vacío, usa la del correo; si tampoco hay, un signo de pregunta.
+ */
+export function inicialDelUsuario(nombre: string | null | undefined, email: string | null | undefined): string {
+  const texto = nombre?.trim() || email?.trim() || "";
+  // `Array.from` toma la letra entera aunque ocupe dos posiciones, como algunos emojis.
+  const [inicial] = Array.from(texto);
+  return inicial ? inicial.toLocaleUpperCase("es-AR") : "?";
+}

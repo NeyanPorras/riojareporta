@@ -1,11 +1,17 @@
-// Test de integración de la consulta de la bandeja del área (G2), contra la base de tests real
-// (`npm run test:int`).
+// Tests de integración de las consultas del módulo: la bandeja del área (G2) y la administración
+// de categorías (G8), contra la base de tests real (`npm run test:int`).
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { db } from "@/shared/db";
 import { adhesion, area, categoria, ESTADOS_RECLAMO, reclamo, usuario, type EstadoReclamo } from "@/shared/db/schema";
 import { limpiarBase } from "@/shared/db/tests/limpiar-base";
-import { obtenerBandejaDelArea } from "./queries";
+import {
+  obtenerAreasParaElegir,
+  obtenerBandejaDelArea,
+  obtenerCategoria,
+  obtenerCategoriasParaAdministrar,
+  obtenerNombreDelArea,
+} from "./queries";
 
 let electromecanica: number;
 let vial: number;
@@ -72,6 +78,7 @@ describe("obtenerBandejaDelArea", () => {
         id,
         categoriaId: alumbrado,
         categoria: "Alumbrado",
+        area: "Electromecánica",
         direccion: "Av. Ortiz de Ocampo y Bolívar",
         creadoEn,
         adhesiones: 2,
@@ -135,9 +142,79 @@ describe("obtenerBandejaDelArea", () => {
     expect((await obtenerBandejaDelArea(operador.areaId)).map((r) => r.id)).toEqual([id]);
   });
 
+  it("sin área, como la del administrador, trae los reclamos de todas las áreas, con el área de cada uno", async () => {
+    const luminaria = await crearReclamo({ categoriaId: alumbrado });
+    const pozo = await crearReclamo({ categoriaId: bache });
+    await adherir(pozo, 1);
+    await crearReclamo({ categoriaId: bache, estado: "anulado" });
+
+    expect((await obtenerBandejaDelArea(undefined)).map((r) => [r.id, r.area])).toEqual([
+      [pozo, "Mantenimiento vial"],
+      [luminaria, "Electromecánica"],
+    ]);
+  });
+
   it("un área sin reclamos tiene la bandeja vacía", async () => {
     await crearReclamo({ categoriaId: bache });
 
     expect(await obtenerBandejaDelArea(operador.areaId)).toEqual([]);
+  });
+});
+
+describe("obtenerNombreDelArea", () => {
+  it("devuelve el nombre del área", async () => {
+    expect(await obtenerNombreDelArea(operador.areaId)).toBe("Electromecánica");
+  });
+
+  it("si el área no existe, no devuelve nada", async () => {
+    expect(await obtenerNombreDelArea(999_999)).toBeUndefined();
+  });
+});
+
+describe("obtenerCategoriasParaAdministrar", () => {
+  it("trae todas, también las dadas de baja, con el área que las atiende, en el orden en que se crearon", async () => {
+    await db.update(categoria).set({ activa: false }).where(eq(categoria.id, semaforo));
+
+    expect(await obtenerCategoriasParaAdministrar()).toStrictEqual([
+      { id: alumbrado, nombre: "Alumbrado", areaId: electromecanica, area: "Electromecánica", activa: true },
+      { id: semaforo, nombre: "Semáforo", areaId: electromecanica, area: "Electromecánica", activa: false },
+      { id: bache, nombre: "Bache", areaId: vial, area: "Mantenimiento vial", activa: true },
+    ]);
+  });
+});
+
+describe("obtenerCategoria", () => {
+  it("trae una categoría, y undefined si no existe", async () => {
+    expect(await obtenerCategoria(bache)).toStrictEqual({
+      id: bache,
+      nombre: "Bache",
+      areaId: vial,
+      area: "Mantenimiento vial",
+      activa: true,
+    });
+    expect(await obtenerCategoria(999)).toBeUndefined();
+  });
+});
+
+describe("obtenerAreasParaElegir", () => {
+  it("trae las áreas activas ordenadas por nombre", async () => {
+    const [{ id: ambiente }] = await db.insert(area).values({ nombre: "Ambiente" }).returning({ id: area.id });
+    await db.insert(area).values({ nombre: "Arbolado", activa: false });
+
+    expect(await obtenerAreasParaElegir()).toStrictEqual([
+      { id: ambiente, nombre: "Ambiente" },
+      { id: electromecanica, nombre: "Electromecánica" },
+      { id: vial, nombre: "Mantenimiento vial" },
+    ]);
+  });
+
+  it("al editar, también trae la que ya atiende la categoría aunque esté dada de baja", async () => {
+    await db.update(area).set({ activa: false }).where(eq(area.id, vial));
+
+    expect(await obtenerAreasParaElegir()).toStrictEqual([{ id: electromecanica, nombre: "Electromecánica" }]);
+    expect(await obtenerAreasParaElegir(vial)).toStrictEqual([
+      { id: electromecanica, nombre: "Electromecánica" },
+      { id: vial, nombre: "Mantenimiento vial" },
+    ]);
   });
 });

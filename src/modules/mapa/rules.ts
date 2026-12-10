@@ -1,21 +1,36 @@
 // Reglas de negocio del módulo `mapa`: funciones puras, sin base de datos ni pantalla.
 
-import type { EstadoReclamo } from "@/shared/db/schema";
 import type { MarcadorDelMapa } from "@/shared/ui/mapa";
+import { NOMBRE_DEL_ESTADO } from "@/shared/ui/nombre-del-estado";
 import type { ReclamoDelMapa } from "./queries";
 
-/** Cómo se muestra cada estado al vecino. */
-export const NOMBRE_DEL_ESTADO: Record<EstadoReclamo, string> = {
-  recibido: "Recibido",
-  en_proceso: "En proceso",
-  resuelto: "Resuelto",
-  rechazado: "Rechazado",
-  anulado: "Anulado",
-};
+// Los nombres de los estados están en `shared`, porque también los usa la gestión. Se siguen
+// exportando desde acá para no cambiar lo que ya importa el módulo.
+export { NOMBRE_DEL_ESTADO };
 
 /** Dirección de la pantalla 3, Detalle de reclamo (M5). */
 export function direccionDelDetalle(id: number): string {
   return `/reclamos/${id}`;
+}
+
+// El número más grande que entra en una columna `integer` de PostgreSQL, como el id de un reclamo.
+const MAYOR_ID = 2_147_483_647;
+
+/**
+ * El número de reclamo de la dirección del detalle (`/reclamos/12`), o `undefined` si no es un
+ * número de reclamo posible. Así una dirección mal escrita muestra "no encontrado" en lugar de
+ * un error de la base.
+ */
+export function idDelDetalle(valor: string): number | undefined {
+  if (!/^\d+$/.test(valor)) return undefined;
+  const id = Number(valor);
+  return id >= 1 && id <= MAYOR_ID ? id : undefined;
+}
+
+/** La cantidad de adhesiones como se lee en el detalle: "3 vecinos adhirieron". */
+export function textoDeAdhesiones(cantidad: number): string {
+  if (cantidad === 0) return "Todavía nadie adhirió";
+  return cantidad === 1 ? "1 vecino adhirió" : `${cantidad} vecinos adhirieron`;
 }
 
 /**

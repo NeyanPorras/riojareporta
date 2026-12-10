@@ -5,9 +5,11 @@ import {
   categoriaDelFiltro,
   direccionDelDetalle,
   direccionDelFiltro,
+  idDelDetalle,
   marcadorDeReclamo,
   motivoParaNoAdherir,
   NOMBRE_DEL_ESTADO,
+  textoDeAdhesiones,
 } from "./rules";
 
 describe("marcadorDeReclamo", () => {
@@ -36,6 +38,27 @@ describe("marcadorDeReclamo", () => {
 describe("NOMBRE_DEL_ESTADO", () => {
   it("tiene un nombre para cada estado", () => {
     for (const estado of ESTADOS_RECLAMO) expect(NOMBRE_DEL_ESTADO[estado]).toMatch(/^[A-Z]/);
+  });
+});
+
+describe("idDelDetalle", () => {
+  it("lee el número de reclamo de la dirección", () => {
+    expect(idDelDetalle("12")).toBe(12);
+    expect(idDelDetalle("2147483647")).toBe(2_147_483_647);
+  });
+
+  it("no acepta lo que no puede ser un número de reclamo", () => {
+    for (const valor of ["", "abc", "12a", "-3", "1.5", " 12", "0", "1e3", "2147483648", "99999999999999999999"]) {
+      expect(idDelDetalle(valor), valor).toBeUndefined();
+    }
+  });
+});
+
+describe("textoDeAdhesiones", () => {
+  it("dice cuántos vecinos adhirieron, en singular o plural", () => {
+    expect(textoDeAdhesiones(0)).toBe("Todavía nadie adhirió");
+    expect(textoDeAdhesiones(1)).toBe("1 vecino adhirió");
+    expect(textoDeAdhesiones(3)).toBe("3 vecinos adhirieron");
   });
 });
 

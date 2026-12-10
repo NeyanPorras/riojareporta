@@ -1,12 +1,14 @@
-import { and, asc, count, desc, eq, ne } from "drizzle-orm";
+import { and, asc, count, desc, eq, ne, or } from "drizzle-orm";
 import { db } from "@/shared/db";
-import { adhesion, categoria, reclamo, type EstadoReclamo } from "@/shared/db/schema";
+import { adhesion, area, categoria, reclamo, type EstadoReclamo } from "@/shared/db/schema";
 
-/** Una fila de la bandeja del área (pantalla 8): lo que muestra la tabla del wireframe. */
+/** Una fila de la bandeja (pantalla 8): lo que muestra la tabla del wireframe. */
 export type ReclamoDeLaBandeja = {
   id: number;
   categoriaId: number;
   categoria: string;
+  /** El área que atiende la categoría: la bandeja del administrador muestra todas. */
+  area: string;
   direccion: string | null;
   creadoEn: Date;
   adhesiones: number;
@@ -14,18 +16,21 @@ export type ReclamoDeLaBandeja = {
 };
 
 /**
- * Reclamos de un área para su bandeja: los de las categorías que atiende el área, sin los que su
- * vecino anuló. Primero los que tienen más adhesiones; si empatan, el más antiguo primero, porque
- * es el que lleva más tiempo esperando.
- * `areaId` es el área del operador: la pantalla la toma de su sesión (G3).
+ * Reclamos de la bandeja, sin los que su vecino anuló. Con un `areaId`, solo los de las categorías
+ * que atiende esa área: es la bandeja del operador. Con `undefined`, los de todas las áreas: es la
+ * bandeja del administrador, que no tiene área. Se pide explícito, para que olvidarse del área no
+ * muestre todo por error.
+ * Primero los que tienen más adhesiones; si empatan, el más antiguo primero, porque es el que lleva
+ * más tiempo esperando.
  */
-export async function obtenerBandejaDelArea(areaId: number): Promise<ReclamoDeLaBandeja[]> {
+export async function obtenerBandejaDelArea(areaId: number | undefined): Promise<ReclamoDeLaBandeja[]> {
   const adhesiones = count(adhesion.id);
   return db
     .select({
       id: reclamo.id,
       categoriaId: reclamo.categoriaId,
       categoria: categoria.nombre,
+      area: area.nombre,
       direccion: reclamo.direccion,
       creadoEn: reclamo.creadoEn,
       adhesiones,
@@ -33,8 +38,71 @@ export async function obtenerBandejaDelArea(areaId: number): Promise<ReclamoDeLa
     })
     .from(reclamo)
     .innerJoin(categoria, eq(reclamo.categoriaId, categoria.id))
+    .innerJoin(area, eq(categoria.areaId, area.id))
     .leftJoin(adhesion, eq(adhesion.reclamoId, reclamo.id))
-    .where(and(eq(categoria.areaId, areaId), ne(reclamo.estado, "anulado")))
-    .groupBy(reclamo.id, categoria.nombre)
+    .where(and(areaId === undefined ? undefined : eq(categoria.areaId, areaId), ne(reclamo.estado, "anulado")))
+    .groupBy(reclamo.id, categoria.nombre, area.nombre)
     .orderBy(desc(adhesiones), asc(reclamo.creadoEn), asc(reclamo.id));
+}
+
+/** Nombre de un área, para mostrarle al operador de qué área es su bandeja. */
+export async function obtenerNombreDelArea(areaId: number): Promise<string | undefined> {
+  const [fila] = await db.select({ nombre: area.nombre }).from(area).where(eq(area.id, areaId));
+  return fila?.nombre;
+}
+
+/** Una fila de la tabla de categorías de la pantalla 10, Administración (G8). */
+export type CategoriaParaAdministrar = {
+  id: number;
+  nombre: string;
+  areaId: number;
+  /** El área que la atiende. */
+  area: string;
+  activa: boolean;
+};
+
+const columnasDeCategoria = {
+  id: categoria.id,
+  nombre: categoria.nombre,
+  areaId: categoria.areaId,
+  area: area.nombre,
+  activa: categoria.activa,
+};
+
+/**
+ * Todas las categorías, activas o dadas de baja, con el área que las atiende, en el orden en que
+ * se crearon (el mismo del paso 1 del nuevo reclamo). Las dadas de baja siguen en la tabla para
+ * poder darlas de alta otra vez.
+ */
+export async function obtenerCategoriasParaAdministrar(): Promise<CategoriaParaAdministrar[]> {
+  return db
+    .select(columnasDeCategoria)
+    .from(categoria)
+    .innerJoin(area, eq(area.id, categoria.areaId))
+    .orderBy(asc(categoria.id));
+}
+
+/** Una categoría, para el formulario de edición. `undefined` si no existe. */
+export async function obtenerCategoria(id: number): Promise<CategoriaParaAdministrar | undefined> {
+  const [encontrada] = await db
+    .select(columnasDeCategoria)
+    .from(categoria)
+    .innerJoin(area, eq(area.id, categoria.areaId))
+    .where(eq(categoria.id, id));
+  return encontrada;
+}
+
+/** Un área que se puede elegir para atender una categoría. */
+export type AreaParaElegir = { id: number; nombre: string };
+
+/**
+ * Áreas que se ofrecen en el formulario de una categoría: las activas, por nombre. Al editar,
+ * también la que ya atiende la categoría aunque esté dada de baja (G9), para no cambiarla sin querer.
+ */
+export async function obtenerAreasParaElegir(areaActualId?: number): Promise<AreaParaElegir[]> {
+  return db
+    .select({ id: area.id, nombre: area.nombre })
+    .from(area)
+    .where(areaActualId === undefined ? eq(area.activa, true) : or(eq(area.activa, true), eq(area.id, areaActualId)))
+    .orderBy(asc(area.nombre));
 }

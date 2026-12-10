@@ -28,8 +28,8 @@ function ubicaciones(fila: number) {
 async function main() {
   const { db } = await import("@/shared/db");
   const { cargarDatosIniciales } = await import("@/shared/db/datos-iniciales");
-  const { categoria, reclamo, usuario } = await import("@/shared/db/schema");
-  const { and, asc, eq, exists, ne, not } = await import("drizzle-orm");
+  const { adhesion, categoria, reclamo, reclamoFoto, usuario } = await import("@/shared/db/schema");
+  const { and, asc, eq, exists, inArray, ne, not } = await import("drizzle-orm");
   const [accion, argumento] = process.argv.slice(2);
   try {
     if (accion === "crear") {
@@ -38,17 +38,38 @@ async function main() {
       const categorias = await db.select({ id: categoria.id, nombre: categoria.nombre }).from(categoria);
       const idDe = (nombre: string) => categorias.find((c) => c.nombre === nombre)!.id;
       const id = `e2e-mapa-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-      await db.insert(usuario).values({ id, nombre: "Vecina del mapa", email: `${id}@ejemplo.com` });
+      // El segundo vecino adhiere al reclamo recibido, para el detalle (M5): nadie adhiere a su propio reclamo.
+      const vecino = `${id}-adhiere`;
+      await db.insert(usuario).values([
+        { id, nombre: "Vecina del mapa", email: `${id}@ejemplo.com` },
+        { id: vecino, nombre: "Vecino que adhiere", email: `${vecino}@ejemplo.com` },
+      ]);
       const creados = await db
         .insert(reclamo)
         .values([
-          { usuarioId: id, categoriaId: idDe("Bache"), ubicacion: ubicacion[0], estado: "recibido" },
+          {
+            usuarioId: id,
+            categoriaId: idDe("Bache"),
+            ubicacion: ubicacion[0],
+            estado: "recibido",
+            direccion: "San Nicolás de Bari 500",
+          },
           { usuarioId: id, categoriaId: idDe("Bache"), ubicacion: ubicacion[1], estado: "en_proceso" },
           { usuarioId: id, categoriaId: idDe("Bache"), ubicacion: ubicacion[2], estado: "anulado" },
           // Para el filtro por categoría (M4).
           { usuarioId: id, categoriaId: idDe("Alumbrado"), ubicacion: ubicacion[3], estado: "resuelto" },
         ])
         .returning({ id: reclamo.id, estado: reclamo.estado });
+      // El reclamo recibido tiene dos fotos y una adhesión, para el detalle (M5). Los enlaces son de un
+      // almacenamiento de prueba que `detalle-reclamo.spec.ts` intercepta.
+      const recibido = creados.find((r) => r.estado === "recibido")!.id;
+      await db.insert(reclamoFoto).values(
+        ["primera", "segunda"].map((nombre) => ({
+          reclamoId: recibido,
+          url: `https://almacenamiento.e2e.test/fotos/${nombre}.jpg`,
+        })),
+      );
+      await db.insert(adhesion).values({ reclamoId: recibido, usuarioId: vecino });
       // Una categoría activa sin reclamos en el mapa, para probar el aviso de mapa vacío. No se crea
       // una aparte porque aparecería en el paso 1 del nuevo reclamo, que se prueba en paralelo.
       // Bache y Alumbrado ya tienen los reclamos de arriba; ningún test crea de las otras.
@@ -73,9 +94,9 @@ async function main() {
       console.log(JSON.stringify({ usuarioId: id, reclamos: creados, categoriaVacia }));
     } else if (accion === "borrar" && argumento) {
       const usuarioId = argumento;
-      // El historial y las fotos se borran con el reclamo (`on delete cascade`).
+      // El historial, las fotos y las adhesiones se borran con el reclamo (`on delete cascade`).
       await db.delete(reclamo).where(eq(reclamo.usuarioId, usuarioId));
-      await db.delete(usuario).where(eq(usuario.id, usuarioId));
+      await db.delete(usuario).where(inArray(usuario.id, [usuarioId, `${usuarioId}-adhiere`]));
     } else {
       throw new Error("Uso: reclamos-de-prueba.ts crear <fila> | borrar <usuarioId>");
     }
