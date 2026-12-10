@@ -111,6 +111,28 @@ test.describe("filtros de la bandeja, con la sesión de un operador", () => {
     await expect(fila(page, conAdhesiones)).toBeVisible();
   });
 
+  test("al elegir un estado, el foco sigue en el selector, así se puede seguir con el teclado", async ({ page }) => {
+    await page.goto("/bandeja");
+    const estado = page.getByLabel("Estado");
+
+    // Como con el teclado: el selector tiene el foco y cambia su valor sin que el foco se mueva.
+    // (Las flechas sobre un selector cerrado no cambian el valor en el navegador sin ventana de los tests.)
+    // Se espera a que se vea: mientras carga, Next.js mueve la pantalla a su lugar y el foco se perdería.
+    await expect(estado).toBeVisible();
+    await estado.focus();
+    await estado.selectOption("recibido");
+
+    await expect(page).toHaveURL(/\/bandeja\?estado=recibido$/);
+    await expect(estado).toBeFocused();
+    await expect(estado).toHaveValue("recibido");
+
+    await estado.selectOption("en_proceso");
+
+    await expect(page).toHaveURL(/\/bandeja\?estado=en_proceso$/);
+    await expect(estado).toBeFocused();
+    await expect(fila(page, datos.reclamos.sinAdhesiones)).toBeVisible();
+  });
+
   test("una categoría de otra área en la dirección se ignora: no muestra sus reclamos", async ({ page }) => {
     await page.goto(`/bandeja?categoria=${datos.categorias.alumbrado}`);
 

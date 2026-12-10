@@ -1,6 +1,7 @@
 "use client";
 
 import { usePathname, useRouter } from "next/navigation";
+import { useState } from "react";
 import type { EstadoReclamo } from "@/shared/db/schema";
 import { NOMBRE_DEL_ESTADO } from "@/shared/ui/nombre-del-estado";
 import type { FiltroDeLaBandeja } from "../rules";
@@ -10,6 +11,9 @@ import type { FiltroDeLaBandeja } from "../rules";
  * "Categoría: Todas ▾". Al elegir una opción, la guarda en la dirección (`?estado=` y `?categoria=`)
  * y la pantalla vuelve a pedir la tabla al servidor. Así el filtro sobrevive a recargar la página y
  * a volver desde la gestión de un reclamo.
+ *
+ * Los selectores se manejan con estado propio y no se vuelven a crear al filtrar: así el que tiene
+ * el foco lo conserva, y con el teclado se puede seguir recorriendo las opciones.
  */
 export function FiltrosDeLaBandeja({
   estados,
@@ -22,31 +26,34 @@ export function FiltrosDeLaBandeja({
 }) {
   const router = useRouter();
   const ruta = usePathname();
+  const [elegido, setElegido] = useState(filtro);
 
-  function alCambiar(formulario: HTMLFormElement) {
+  // Si la dirección cambia por otro camino, por ejemplo con "Atrás", los selectores toman el filtro
+  // nuevo. Se compara con el filtro anterior al dibujar, como recomienda React, sin `useEffect`.
+  const [filtroAnterior, setFiltroAnterior] = useState(filtro);
+  if (filtroAnterior.estado !== filtro.estado || filtroAnterior.categoriaId !== filtro.categoriaId) {
+    setFiltroAnterior(filtro);
+    setElegido(filtro);
+  }
+
+  function elegir(nuevo: FiltroDeLaBandeja) {
+    setElegido(nuevo);
     const parametros = new URLSearchParams();
-    for (const [nombre, valor] of new FormData(formulario)) {
-      // "Todos" y "Todas" no van en la dirección.
-      if (typeof valor === "string" && valor !== "") parametros.set(nombre, valor);
-    }
+    // "Todos" y "Todas" no van en la dirección.
+    if (nuevo.estado) parametros.set("estado", nuevo.estado);
+    if (nuevo.categoriaId !== undefined) parametros.set("categoria", String(nuevo.categoriaId));
     const consulta = parametros.toString();
     // `replace`: cambiar un filtro no suma una página para "Atrás".
     router.replace(consulta ? `${ruta}?${consulta}` : ruta, { scroll: false });
   }
 
   return (
-    <form
-      // Al volver con "Atrás", la dirección cambia y los selectores se arman de nuevo con el filtro.
-      key={`${filtro.estado ?? ""}-${filtro.categoriaId ?? ""}`}
-      aria-label="Filtros de la bandeja"
-      className="flex flex-wrap gap-3"
-      onChange={(evento) => alCambiar(evento.currentTarget)}
-      onSubmit={(evento) => {
-        evento.preventDefault();
-        alCambiar(evento.currentTarget);
-      }}
-    >
-      <Selector etiqueta="Estado" nombre="estado" valor={filtro.estado}>
+    <form aria-label="Filtros de la bandeja" className="flex flex-wrap gap-3" onSubmit={(evento) => evento.preventDefault()}>
+      <Selector
+        etiqueta="Estado"
+        valor={elegido.estado ?? ""}
+        alCambiar={(valor) => elegir({ ...elegido, estado: estados.find((estado) => estado === valor) })}
+      >
         <option value="">Todos</option>
         {estados.map((estado) => (
           <option key={estado} value={estado}>
@@ -54,7 +61,11 @@ export function FiltrosDeLaBandeja({
           </option>
         ))}
       </Selector>
-      <Selector etiqueta="Categoría" nombre="categoria" valor={filtro.categoriaId}>
+      <Selector
+        etiqueta="Categoría"
+        valor={elegido.categoriaId === undefined ? "" : String(elegido.categoriaId)}
+        alCambiar={(valor) => elegir({ ...elegido, categoriaId: valor === "" ? undefined : Number(valor) })}
+      >
         <option value="">Todas</option>
         {categorias.map((categoria) => (
           <option key={categoria.id} value={categoria.id}>
@@ -68,21 +79,21 @@ export function FiltrosDeLaBandeja({
 
 function Selector({
   etiqueta,
-  nombre,
   valor,
+  alCambiar,
   children,
 }: {
   etiqueta: string;
-  nombre: string;
-  valor: string | number | undefined;
+  valor: string;
+  alCambiar: (valor: string) => void;
   children: React.ReactNode;
 }) {
   return (
     <label className="flex items-center gap-2 text-sm font-medium">
       {etiqueta}:
       <select
-        name={nombre}
-        defaultValue={valor ?? ""}
+        value={valor}
+        onChange={(evento) => alCambiar(evento.target.value)}
         className="h-9 rounded-lg border border-input bg-background px-2 text-sm font-normal outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
       >
         {children}
