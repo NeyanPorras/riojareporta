@@ -28,3 +28,4 @@
 - El aviso de reclamo cercano aparece en el paso 3 del nuevo reclamo, cuando ya se conoce la ubicación, para que el vecino pueda adherir en lugar de duplicar.
 - Administración es una sola pantalla con tres secciones.
 - El ingreso es el mismo para todos: según el rol, el usuario entra al mapa (vecino) o a la bandeja (operador o administrador).
+- El administrador no tiene área: su bandeja muestra los reclamos de todas las áreas, con una columna Área. El operador ve solo los de su área (tarea G3).
