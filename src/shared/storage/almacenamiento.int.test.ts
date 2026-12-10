@@ -1,5 +1,6 @@
 // Prueba contra el bucket real de Supabase Storage (`npm run test:int`): sube una foto con la URL
-// firmada y comprueba que se ve por su enlace, y que el bucket rechaza otro tipo y las fotos grandes.
+// firmada y comprueba que se ve por su enlace y que se leen su tipo y su tamaño, y que el bucket
+// rechaza otro tipo y las fotos grandes.
 // Necesita las variables `STORAGE_*` (ver README, «Fotos en Supabase Storage»). Sin ellas, se saltea:
 // GitHub Actions no tiene las claves del bucket.
 import { randomUUID } from "node:crypto";
@@ -51,6 +52,15 @@ describe.skipIf(!configurado)("subida a Supabase Storage", () => {
     const descarga = await fetch(enlace);
     expect(descarga.status).toBe(200);
     expect(Buffer.from(await descarga.arrayBuffer())).toEqual(FOTO_DE_PRUEBA);
+  });
+
+  it("lee el tipo y el tamaño de una foto subida, y null si la ruta no tiene ninguna", async () => {
+    const ruta = nuevaRuta("png");
+    const { url } = await almacenamiento.crearUrlDeSubida({ ruta, tipo: "image/png" });
+    expect((await subir(url, "image/png", FOTO_DE_PRUEBA)).ok).toBe(true);
+
+    expect(await almacenamiento.leerFoto(ruta)).toEqual({ type: "image/png", size: FOTO_DE_PRUEBA.length });
+    expect(await almacenamiento.leerFoto(`pruebas/${randomUUID()}.png`)).toBeNull();
   });
 
   it("no deja subir otro tipo con una URL firmada para PNG", async () => {

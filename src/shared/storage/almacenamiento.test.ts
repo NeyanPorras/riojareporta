@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import { HeadObjectCommand, NotFound, S3Client } from "@aws-sdk/client-s3";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { crearAlmacenamiento, leerConfiguracion, MINUTOS_PARA_SUBIR } from "./almacenamiento";
 
 // Firmar una URL es un cálculo local: estos tests no se conectan a Supabase.
@@ -70,5 +71,50 @@ describe("leerConfiguracion", () => {
     expect(() => leerConfiguracion({ ...variables, STORAGE_BUCKET: "" })).toThrow(
       "Falta la variable STORAGE_BUCKET para subir fotos (ver README, «Fotos en Supabase Storage»).",
     );
+  });
+});
+
+describe("rutaDeEnlace", () => {
+  const { rutaDeEnlace } = crearAlmacenamiento(config);
+
+  it("devuelve la ruta de un enlace de este bucket", () => {
+    expect(rutaDeEnlace(`${config.urlPublica}/reclamos/foto.jpg`)).toBe("reclamos/foto.jpg");
+  });
+
+  it.each([
+    ["de otro sitio", "https://otro-sitio.com/reclamos/foto.jpg"],
+    ["de otro bucket del mismo proyecto", "https://proyecto.supabase.co/storage/v1/object/public/otro/reclamos/foto.jpg"],
+    ["que empieza igual pero sigue de otra forma", `${config.urlPublica}-copia/reclamos/foto.jpg`],
+    ["sin ruta", `${config.urlPublica}/`],
+  ])("no acepta un enlace %s", (_, enlace) => {
+    expect(rutaDeEnlace(enlace)).toBeNull();
+  });
+});
+
+describe("leerFoto", () => {
+  // Se reemplaza el pedido al almacenamiento: el test revisa qué se le pide y cómo se lee la respuesta.
+  // Contra el bucket real lo prueba `almacenamiento.int.test.ts`.
+  const enviar = vi.spyOn(S3Client.prototype, "send");
+  afterEach(() => enviar.mockReset());
+
+  it("pide los datos de la foto sin descargarla y devuelve su tipo y su tamaño", async () => {
+    enviar.mockResolvedValue({ ContentType: "image/jpeg", ContentLength: 123_456 } as never);
+
+    expect(await crearAlmacenamiento(config).leerFoto("reclamos/foto.jpg")).toEqual({ type: "image/jpeg", size: 123_456 });
+    const [comando] = enviar.mock.calls[0];
+    expect(comando).toBeInstanceOf(HeadObjectCommand);
+    expect(comando.input).toEqual({ Bucket: "fotos", Key: "reclamos/foto.jpg" });
+  });
+
+  it("si no hay ninguna foto en esa ruta, devuelve null", async () => {
+    enviar.mockRejectedValue(new NotFound({ message: "Not Found", $metadata: {} }) as never);
+
+    expect(await crearAlmacenamiento(config).leerFoto("reclamos/no-existe.jpg")).toBeNull();
+  });
+
+  it("si el almacenamiento falla por otro motivo, lanza el error", async () => {
+    enviar.mockRejectedValue(new Error("sin conexión") as never);
+
+    await expect(crearAlmacenamiento(config).leerFoto("reclamos/foto.jpg")).rejects.toThrow("sin conexión");
   });
 });
