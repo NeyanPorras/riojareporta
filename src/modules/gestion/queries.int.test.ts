@@ -1,0 +1,143 @@
+// Test de integración de la consulta de la bandeja del área (G2), contra la base de tests real
+// (`npm run test:int`).
+import { eq } from "drizzle-orm";
+import { beforeEach, describe, expect, it } from "vitest";
+import { db } from "@/shared/db";
+import { adhesion, area, categoria, ESTADOS_RECLAMO, reclamo, usuario, type EstadoReclamo } from "@/shared/db/schema";
+import { limpiarBase } from "@/shared/db/tests/limpiar-base";
+import { obtenerBandejaDelArea } from "./queries";
+
+let electromecanica: number;
+let vial: number;
+let alumbrado: number;
+let semaforo: number;
+let bache: number;
+let vecina: string;
+let operador: { areaId: number };
+
+const PLAZA = { x: -66.8558, y: -29.4131 };
+
+beforeEach(async () => {
+  await limpiarBase();
+  [{ id: electromecanica }, { id: vial }] = await db
+    .insert(area)
+    .values([{ nombre: "Electromecánica" }, { nombre: "Mantenimiento vial" }])
+    .returning({ id: area.id });
+  // Electromecánica atiende dos categorías: la bandeja tiene que traer las dos.
+  [{ id: alumbrado }, { id: semaforo }, { id: bache }] = await db
+    .insert(categoria)
+    .values([
+      { nombre: "Alumbrado", areaId: electromecanica },
+      { nombre: "Semáforo", areaId: electromecanica },
+      { nombre: "Bache", areaId: vial },
+    ])
+    .returning({ id: categoria.id });
+  [{ id: vecina }] = await db
+    .insert(usuario)
+    .values({ id: "vecina", nombre: "Vecina de La Rioja", email: "vecina@ejemplo.com" })
+    .returning({ id: usuario.id });
+  const [fila] = await db
+    .insert(usuario)
+    .values({ id: "operador", nombre: "Operador", email: "operador@ejemplo.com", rol: "operador", areaId: electromecanica })
+    .returning({ areaId: usuario.areaId });
+  operador = { areaId: fila.areaId! };
+});
+
+function crearReclamo(datos: { categoriaId: number; estado?: EstadoReclamo; creadoEn?: Date; direccion?: string }) {
+  return db
+    .insert(reclamo)
+    .values({ usuarioId: vecina, ubicacion: PLAZA, descripcion: "Descripción", ...datos })
+    .returning({ id: reclamo.id })
+    .then(([fila]) => fila.id);
+}
+
+// Suma `cantidad` adhesiones de vecinos distintos (la base no admite dos del mismo vecino).
+async function adherir(reclamoId: number, cantidad: number) {
+  for (let i = 0; i < cantidad; i++) {
+    const id = `adherente-${reclamoId}-${i}`;
+    await db.insert(usuario).values({ id, nombre: "Vecino", email: `${id}@ejemplo.com` });
+    await db.insert(adhesion).values({ reclamoId, usuarioId: id });
+  }
+}
+
+describe("obtenerBandejaDelArea", () => {
+  it("devuelve cada reclamo con los datos de la tabla de la bandeja, y nada más", async () => {
+    const creadoEn = new Date("2026-03-12T10:00:00Z");
+    const id = await crearReclamo({ categoriaId: alumbrado, creadoEn, direccion: "Av. Ortiz de Ocampo y Bolívar" });
+    await adherir(id, 2);
+
+    // `toStrictEqual` falla si aparece cualquier otro dato, por ejemplo quién hizo el reclamo.
+    expect(await obtenerBandejaDelArea(operador.areaId)).toStrictEqual([
+      {
+        id,
+        categoriaId: alumbrado,
+        categoria: "Alumbrado",
+        direccion: "Av. Ortiz de Ocampo y Bolívar",
+        creadoEn,
+        adhesiones: 2,
+        estado: "recibido",
+      },
+    ]);
+  });
+
+  it("un operador recibe solo los reclamos de las categorías de su área", async () => {
+    const luminaria = await crearReclamo({ categoriaId: alumbrado });
+    const semaforoRoto = await crearReclamo({ categoriaId: semaforo });
+    const pozo = await crearReclamo({ categoriaId: bache });
+
+    expect((await obtenerBandejaDelArea(operador.areaId)).map((r) => r.id)).toEqual([luminaria, semaforoRoto]);
+    expect((await obtenerBandejaDelArea(vial)).map((r) => r.id)).toEqual([pozo]);
+  });
+
+  it("ordena de mayor a menor cantidad de adhesiones y cuenta cero si no tiene", async () => {
+    const [pocas, ninguna, muchas] = [
+      await crearReclamo({ categoriaId: alumbrado }),
+      await crearReclamo({ categoriaId: semaforo }),
+      await crearReclamo({ categoriaId: alumbrado }),
+    ];
+    await adherir(pocas, 1);
+    await adherir(muchas, 3);
+    // Las adhesiones de un reclamo de otra área no se suman a ninguno de estos.
+    await adherir(await crearReclamo({ categoriaId: bache }), 5);
+
+    const bandeja = await obtenerBandejaDelArea(operador.areaId);
+
+    expect(bandeja.map((r) => [r.id, r.adhesiones])).toEqual([
+      [muchas, 3],
+      [pocas, 1],
+      [ninguna, 0],
+    ]);
+  });
+
+  it("si empatan en adhesiones, va primero el más antiguo", async () => {
+    const nuevo = await crearReclamo({ categoriaId: alumbrado, creadoEn: new Date("2026-03-12T10:00:00Z") });
+    const viejo = await crearReclamo({ categoriaId: alumbrado, creadoEn: new Date("2026-03-01T10:00:00Z") });
+    await adherir(nuevo, 2);
+    await adherir(viejo, 2);
+
+    expect((await obtenerBandejaDelArea(operador.areaId)).map((r) => r.id)).toEqual([viejo, nuevo]);
+  });
+
+  it("muestra los reclamos en todos los estados menos anulado", async () => {
+    for (const estado of ESTADOS_RECLAMO) await crearReclamo({ categoriaId: alumbrado, estado });
+
+    const estados = (await obtenerBandejaDelArea(operador.areaId)).map((r) => r.estado);
+
+    expect(estados).toEqual(["recibido", "en_proceso", "resuelto", "rechazado"]);
+  });
+
+  it("muestra los reclamos de una categoría desactivada, porque siguen pendientes", async () => {
+    // Desactivar una categoría (pantalla 10) evita reclamos nuevos, pero los que ya existen siguen
+    // esperando respuesta. La consulta de categorías de `reclamos` sí filtra por `activa`: esta no.
+    const id = await crearReclamo({ categoriaId: semaforo });
+    await db.update(categoria).set({ activa: false }).where(eq(categoria.id, semaforo));
+
+    expect((await obtenerBandejaDelArea(operador.areaId)).map((r) => r.id)).toEqual([id]);
+  });
+
+  it("un área sin reclamos tiene la bandeja vacía", async () => {
+    await crearReclamo({ categoriaId: bache });
+
+    expect(await obtenerBandejaDelArea(operador.areaId)).toEqual([]);
+  });
+});
