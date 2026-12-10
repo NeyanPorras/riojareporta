@@ -9,6 +9,7 @@ import {
   obtenerAreasParaElegir,
   obtenerBandejaDelArea,
   obtenerCategoria,
+  obtenerCategoriasDeLaBandeja,
   obtenerCategoriasParaAdministrar,
   obtenerNombreDelArea,
 } from "./queries";
@@ -158,6 +159,74 @@ describe("obtenerBandejaDelArea", () => {
     await crearReclamo({ categoriaId: bache });
 
     expect(await obtenerBandejaDelArea(operador.areaId)).toEqual([]);
+  });
+});
+
+describe("obtenerBandejaDelArea con filtros (G4)", () => {
+  it("con un estado, trae solo los reclamos en ese estado", async () => {
+    const recibido = await crearReclamo({ categoriaId: alumbrado });
+    const enProceso = await crearReclamo({ categoriaId: alumbrado, estado: "en_proceso" });
+    await crearReclamo({ categoriaId: semaforo, estado: "resuelto" });
+
+    expect((await obtenerBandejaDelArea(operador.areaId, { estado: "en_proceso" })).map((r) => r.id)).toStrictEqual([enProceso]);
+    expect((await obtenerBandejaDelArea(operador.areaId, { estado: "recibido" })).map((r) => r.id)).toStrictEqual([recibido]);
+  });
+
+  it("con una categoría, trae solo los reclamos de esa categoría", async () => {
+    const deAlumbrado = await crearReclamo({ categoriaId: alumbrado });
+    await crearReclamo({ categoriaId: semaforo });
+
+    expect((await obtenerBandejaDelArea(operador.areaId, { categoriaId: alumbrado })).map((r) => r.id)).toStrictEqual([
+      deAlumbrado,
+    ]);
+  });
+
+  it("con los dos filtros, trae los que cumplen los dos", async () => {
+    const buscado = await crearReclamo({ categoriaId: alumbrado, estado: "en_proceso" });
+    await crearReclamo({ categoriaId: alumbrado });
+    await crearReclamo({ categoriaId: semaforo, estado: "en_proceso" });
+
+    const filtrados = await obtenerBandejaDelArea(operador.areaId, { estado: "en_proceso", categoriaId: alumbrado });
+
+    expect(filtrados.map((r) => r.id)).toStrictEqual([buscado]);
+  });
+
+  it("una categoría de otra área no muestra sus reclamos en la bandeja del operador", async () => {
+    await crearReclamo({ categoriaId: bache });
+
+    expect(await obtenerBandejaDelArea(operador.areaId, { categoriaId: bache })).toStrictEqual([]);
+  });
+
+  it("filtrar por anulado no trae nada: los anulados nunca aparecen en la bandeja", async () => {
+    await crearReclamo({ categoriaId: alumbrado, estado: "anulado" });
+
+    expect(await obtenerBandejaDelArea(operador.areaId, { estado: "anulado" })).toStrictEqual([]);
+  });
+
+  it("sin área, como la del administrador, filtra entre todas las áreas", async () => {
+    const deBache = await crearReclamo({ categoriaId: bache });
+    await crearReclamo({ categoriaId: alumbrado });
+
+    expect((await obtenerBandejaDelArea(undefined, { categoriaId: bache })).map((r) => r.id)).toStrictEqual([deBache]);
+  });
+});
+
+describe("obtenerCategoriasDeLaBandeja", () => {
+  it("con un área, devuelve sus categorías por nombre, también las dadas de baja", async () => {
+    await db.update(categoria).set({ activa: false }).where(eq(categoria.id, semaforo));
+
+    expect(await obtenerCategoriasDeLaBandeja(operador.areaId)).toStrictEqual([
+      { id: alumbrado, nombre: "Alumbrado" },
+      { id: semaforo, nombre: "Semáforo" },
+    ]);
+  });
+
+  it("sin área, como la del administrador, devuelve las de todas las áreas", async () => {
+    expect(await obtenerCategoriasDeLaBandeja(undefined)).toStrictEqual([
+      { id: alumbrado, nombre: "Alumbrado" },
+      { id: bache, nombre: "Bache" },
+      { id: semaforo, nombre: "Semáforo" },
+    ]);
   });
 });
 

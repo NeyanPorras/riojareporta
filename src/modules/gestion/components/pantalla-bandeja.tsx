@@ -3,8 +3,21 @@ import { requerirRolEnPantalla } from "@/modules/auth";
 import { buttonVariants } from "@/shared/ui/button";
 import { NOMBRE_DEL_ESTADO } from "@/shared/ui/nombre-del-estado";
 import { cn } from "@/shared/ui/utils";
-import { obtenerBandejaDelArea, obtenerNombreDelArea, type ReclamoDeLaBandeja } from "../queries";
-import { direccionDeLaGestion, fechaDeLaBandeja, RUTA_CATEGORIAS } from "../rules";
+import {
+  obtenerBandejaDelArea,
+  obtenerCategoriasDeLaBandeja,
+  obtenerNombreDelArea,
+  type ReclamoDeLaBandeja,
+} from "../queries";
+import {
+  avisoDeBandejaVacia,
+  direccionDeLaGestion,
+  ESTADOS_DE_LA_BANDEJA,
+  fechaDeLaBandeja,
+  filtroDeLaBandeja,
+  RUTA_CATEGORIAS,
+} from "../rules";
+import { FiltrosDeLaBandeja } from "./filtros-de-la-bandeja";
 
 /**
  * Pantalla 8, Bandeja (docs/wireframes): la pantalla principal de operadores y administradores,
@@ -12,16 +25,24 @@ import { direccionDeLaGestion, fechaDeLaBandeja, RUTA_CATEGORIAS } from "../rule
  * tocar una fila abre su gestión (pantalla 9, G6).
  * - El operador ve los reclamos de su área.
  * - El administrador no tiene área: ve los de todas, con una columna que dice de qué área es cada uno.
+ * Se filtra por estado y por categoría (G4): los filtros llegan en `parametros`, los de la dirección.
  * Solo la pueden abrir operadores y administradores: un vecino vuelve al mapa, su pantalla principal.
  */
-export async function PantallaBandeja() {
+export async function PantallaBandeja({
+  parametros,
+}: {
+  parametros: Promise<{ estado?: string | string[]; categoria?: string | string[] }>;
+}) {
   const usuario = await requerirRolEnPantalla("operador", "administrador");
   // Todo operador tiene un área: la base no admite uno sin área (ver docs/arquitectura.md).
   const areaId = usuario.rol === "operador" ? (usuario.areaId as number) : undefined;
-  const [reclamos, nombreDelArea] = await Promise.all([
-    obtenerBandejaDelArea(areaId),
+  const [categorias, nombreDelArea] = await Promise.all([
+    obtenerCategoriasDeLaBandeja(areaId),
     areaId === undefined ? undefined : obtenerNombreDelArea(areaId),
   ]);
+  // Solo se aceptan las categorías de la bandeja: una de otra área en la dirección se ignora.
+  const filtro = filtroDeLaBandeja(await parametros, categorias);
+  const reclamos = await obtenerBandejaDelArea(areaId, filtro);
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-5xl flex-col gap-4 px-6 py-6">
@@ -39,8 +60,9 @@ export async function PantallaBandeja() {
           </Link>
         )}
       </header>
+      <FiltrosDeLaBandeja estados={ESTADOS_DE_LA_BANDEJA} categorias={categorias} filtro={filtro} />
       {reclamos.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No hay reclamos en la bandeja.</p>
+        <p className="text-sm text-muted-foreground">{avisoDeBandejaVacia(filtro)}</p>
       ) : (
         <TablaDeReclamos reclamos={reclamos} mostrarArea={areaId === undefined} />
       )}

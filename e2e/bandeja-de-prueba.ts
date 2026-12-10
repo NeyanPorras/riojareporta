@@ -5,8 +5,8 @@
 //   node --import tsx e2e/bandeja-de-prueba.ts borrar <usuarioId>
 //
 // El operador de `preparar-base.ts` es del primer área, Mantenimiento vial, que atiende Bache.
-// Se crean dos reclamos de Bache (uno con 2 adhesiones y dirección, otro sin nada), uno de Bache
-// anulado y uno de Alumbrado, que es de otra área. Usa la base de DATABASE_URL: por eso borra al terminar.
+// Se crean dos reclamos de Bache (uno recibido, con 2 adhesiones y dirección; otro en proceso, sin
+// nada), uno de Bache anulado y uno de Alumbrado, que es de otra área. Usa la base de DATABASE_URL: por eso borra al terminar.
 import { loadEnvConfig } from "@next/env";
 
 loadEnvConfig(process.cwd());
@@ -33,7 +33,7 @@ async function main() {
         .insert(reclamo)
         .values([
           { usuarioId: id, categoriaId: idDe("Bache"), ubicacion: PLAZA, direccion: `Av. de prueba ${id}` },
-          { usuarioId: id, categoriaId: idDe("Bache"), ubicacion: PLAZA },
+          { usuarioId: id, categoriaId: idDe("Bache"), ubicacion: PLAZA, estado: "en_proceso" },
           { usuarioId: id, categoriaId: idDe("Bache"), ubicacion: PLAZA, estado: "anulado" },
           { usuarioId: id, categoriaId: idDe("Alumbrado"), ubicacion: PLAZA },
         ])
@@ -51,6 +51,8 @@ async function main() {
             anulado: anulado.id,
             deOtraArea: deOtraArea.id,
           },
+          // Para los filtros por categoría (G4).
+          categorias: { bache: idDe("Bache"), alumbrado: idDe("Alumbrado") },
         }),
       );
     } else if (accion === "borrar" && usuarioId) {
