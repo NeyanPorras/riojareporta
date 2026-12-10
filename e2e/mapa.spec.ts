@@ -60,6 +60,7 @@ test("tocar un pin abre el detalle del reclamo", async ({ page }) => {
   await pin(page, id).click();
 
   await expect(page).toHaveURL(new RegExp(`/reclamos/${id}$`));
+  await expect(page.getByRole("heading", { level: 1, name: `Reclamo ${id}` })).toBeVisible();
 });
 
 test("un pin también se abre con el teclado", async ({ page }) => {
