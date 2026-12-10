@@ -51,3 +51,38 @@ const FORMATO_FECHA = new Intl.DateTimeFormat("es-AR", {
 export function fechaDeLaBandeja(fecha: Date): string {
   return FORMATO_FECHA.format(fecha);
 }
+
+/** Largo máximo del nombre de una categoría: entra en un botón del paso 1 del nuevo reclamo. */
+export const LARGO_MAXIMO_DEL_NOMBRE = 40;
+
+/** Lo que escribió el administrador en el formulario de una categoría (G8), tal como llega. */
+export type DatosDeCategoria = { nombre: unknown; areaId: unknown };
+
+export type ErroresDeCategoria = { nombre?: string; areaId?: string };
+
+export type CategoriaValidada =
+  | { ok: true; nombre: string; areaId: number }
+  | { ok: false; errores: ErroresDeCategoria };
+
+/**
+ * Revisa el formulario de alta o edición de una categoría (pantalla 10, G8). El nombre se guarda
+ * sin espacios de más, y el área tiene que ser un número de área. Que el área exista y esté activa,
+ * y que no haya otra categoría con el mismo nombre, lo controla la acción contra la base.
+ */
+export function validarCategoria({ nombre, areaId }: DatosDeCategoria): CategoriaValidada {
+  const errores: ErroresDeCategoria = {};
+  const nombreLimpio = typeof nombre === "string" ? nombre.trim().replace(/\s+/g, " ") : "";
+  if (!nombreLimpio) errores.nombre = "Escribí el nombre de la categoría.";
+  else if (nombreLimpio.length > LARGO_MAXIMO_DEL_NOMBRE)
+    errores.nombre = `El nombre puede tener hasta ${LARGO_MAXIMO_DEL_NOMBRE} caracteres.`;
+
+  // Hasta 9 cifras: así siempre entra en la columna `integer` de la base.
+  const area = typeof areaId === "string" && /^[1-9]\d{0,8}$/.test(areaId) ? Number(areaId) : null;
+  if (area === null) errores.areaId = "Elegí el área que atiende la categoría.";
+
+  if (errores.nombre || area === null) return { ok: false, errores };
+  return { ok: true, nombre: nombreLimpio, areaId: area };
+}
+
+/** Dirección de la sección Categorías de la pantalla 10, Administración. */
+export const RUTA_CATEGORIAS = "/administracion/categorias";
