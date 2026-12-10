@@ -20,9 +20,10 @@ vi.mock("next/headers", () => ({
 }));
 
 let redirigirSegunRol: typeof import("./redirigir-segun-rol").redirigirSegunRol;
+let requerirRolEnPantalla: typeof import("./redirigir-segun-rol").requerirRolEnPantalla;
 let auth: typeof import("@/shared/auth").auth;
 beforeAll(async () => {
-  ({ redirigirSegunRol } = await import("./redirigir-segun-rol"));
+  ({ redirigirSegunRol, requerirRolEnPantalla } = await import("./redirigir-segun-rol"));
   ({ auth } = await import("@/shared/auth"));
 });
 
@@ -82,5 +83,35 @@ describe("redirigirSegunRol", () => {
     await db.update(usuario).set({ rol: "operador", areaId }).where(eq(usuario.id, id));
 
     await expect(redirigirSegunRol()).rejects.toEqual(redireccionA("/bandeja"));
+  });
+});
+
+describe("requerirRolEnPantalla", () => {
+  it("un operador abre una pantalla de operador o administrador y recibe su usuario", async () => {
+    const { id } = await ingresarComo("operador");
+
+    await expect(requerirRolEnPantalla("operador", "administrador")).resolves.toMatchObject({ id, rol: "operador" });
+  });
+
+  it("un administrador abre una pantalla de operador o administrador", async () => {
+    const { id } = await ingresarComo("administrador");
+
+    await expect(requerirRolEnPantalla("operador", "administrador")).resolves.toMatchObject({ id, rol: "administrador" });
+  });
+
+  it("un vecino que abre una pantalla de operador vuelve al mapa, en lugar de ver un error", async () => {
+    await ingresarComo("vecino");
+
+    await expect(requerirRolEnPantalla("operador", "administrador")).rejects.toEqual(redireccionA("/"));
+  });
+
+  it("un operador que abre una pantalla de vecino vuelve a la bandeja", async () => {
+    await ingresarComo("operador");
+
+    await expect(requerirRolEnPantalla("vecino")).rejects.toEqual(redireccionA("/bandeja"));
+  });
+
+  it("sin sesión, va al ingreso", async () => {
+    await expect(requerirRolEnPantalla("operador", "administrador")).rejects.toEqual(redireccionA("/ingreso"));
   });
 });

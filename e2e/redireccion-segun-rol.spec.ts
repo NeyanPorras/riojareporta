@@ -14,6 +14,15 @@ test.describe("con la sesión de una vecina", () => {
     await expect(page).toHaveURL(/\/$/);
     await expect(page.getByRole("link", { name: "+ Nuevo reclamo" })).toBeVisible();
   });
+
+  // Por ejemplo, alguien que tenía la bandeja guardada y volvió a ser vecino: no ve un error.
+  test("si abre la bandeja, vuelve al mapa", async ({ page }) => {
+    await page.goto("/bandeja");
+
+    await expect(page).toHaveURL(/\/$/);
+    await expect(page.getByRole("link", { name: "+ Nuevo reclamo" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Reclamos del área" })).toHaveCount(0);
+  });
 });
 
 test.describe("con la sesión de un operador", () => {
