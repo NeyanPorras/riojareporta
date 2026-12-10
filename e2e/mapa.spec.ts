@@ -5,7 +5,11 @@ import { ESTILO_MAPA } from "@/shared/ui/mapa-config";
 // Pantalla 2, Mapa (M3): cada reclamo aparece como un pin y tocarlo abre su detalle.
 // Los reclamos se crean en la base antes de los tests y se borran al final (ver `reclamos-de-prueba.ts`).
 
-type ReclamosDePrueba = { usuarioId: string; reclamos: { id: number; estado: string }[] };
+type ReclamosDePrueba = {
+  usuarioId: string;
+  reclamos: { id: number; estado: string }[];
+  categoriaVacia: { id: number; nombre: string } | null;
+};
 
 function reclamosDePrueba(...argumentos: string[]): string {
   // `node --import tsx` en lugar de `npx tsx`: así no hace falta una terminal, también en Windows.
@@ -72,4 +76,48 @@ test("el botón + Nuevo reclamo lleva al formulario", async ({ page }) => {
   await page.goto("/");
 
   await expect(page.getByRole("link", { name: "+ Nuevo reclamo" })).toHaveAttribute("href", "/reclamos/nuevo");
+});
+
+test("al elegir una categoría, solo quedan sus pines", async ({ page }) => {
+  await page.goto("/");
+  const filtro = page.getByRole("navigation", { name: "Filtrar por categoría" });
+  await expect(filtro.getByRole("link", { name: "Todos" })).toHaveAttribute("aria-current", "page");
+  await expect(pin(page, reclamo("resuelto"))).toBeVisible();
+
+  await filtro.getByRole("link", { name: "Alumbrado" }).click();
+
+  await expect(page).toHaveURL(/\/\?categoria=\d+$/);
+  await expect(filtro.getByRole("link", { name: "Alumbrado" })).toHaveAttribute("aria-current", "page");
+  await expect(pin(page, reclamo("resuelto"))).toBeVisible();
+  await expect(pin(page, reclamo("recibido"))).toHaveCount(0);
+  await expect(pin(page, reclamo("en_proceso"))).toHaveCount(0);
+  await expect(page.getByText(/^No hay reclamos/)).toHaveCount(0);
+
+  await filtro.getByRole("link", { name: "Todos" }).click();
+
+  await expect(page).toHaveURL(/\/$/);
+  await expect(pin(page, reclamo("recibido"))).toBeVisible();
+  await expect(pin(page, reclamo("resuelto"))).toBeVisible();
+});
+
+test("una categoría que no existe en la dirección muestra todos los reclamos", async ({ page }) => {
+  await page.goto("/?categoria=999999");
+
+  await expect(
+    page.getByRole("navigation", { name: "Filtrar por categoría" }).getByRole("link", { name: "Todos" }),
+  ).toHaveAttribute("aria-current", "page");
+  await expect(pin(page, reclamo("recibido"))).toBeVisible();
+});
+
+test("si la categoría elegida no tiene reclamos, lo avisa", async ({ page }) => {
+  // En CI siempre hay una (ver `reclamos-de-prueba.ts`); en una base de desarrollo con reclamos de
+  // todas las categorías, no hay cómo probarlo.
+  test.skip(!datos.categoriaVacia, "Todas las categorías tienen reclamos en esta base");
+  const { nombre } = datos.categoriaVacia!;
+  await page.goto("/");
+
+  await page.getByRole("navigation", { name: "Filtrar por categoría" }).getByRole("link", { name: nombre }).click();
+
+  await expect(page.getByRole("status")).toHaveText(`No hay reclamos de ${nombre}.`);
+  await expect(page.getByRole("link", { name: /^Reclamo \d+:/ })).toHaveCount(0);
 });
