@@ -6,6 +6,7 @@ import { LARGO_MINIMO_CONTRASENA } from "@/shared/auth/contrasena";
 import { Button } from "@/shared/ui/button";
 import { entrarConCorreo, registrarseConCorreo } from "../entrar-con-correo";
 import { entrarConGoogle } from "../entrar-con-google";
+import { RUTA_DESPUES_DE_ENTRAR } from "../rules";
 
 type Modo = "botones" | "entrar" | "registrarse";
 
@@ -47,8 +48,8 @@ export function OpcionesDeIngreso({ avisoDeGoogle }: { avisoDeGoogle?: ReactNode
         ? await registrarseConCorreo({ nombre: String(datos.get("nombre")), email, contrasena })
         : await entrarConCorreo({ email, contrasena });
     if (resultado.ok) {
-      // A dónde va cada rol lo decide A6; por ahora, al inicio.
-      router.push("/");
+      // El servidor lee el rol y lleva a cada uno a su pantalla principal (A6).
+      router.push(RUTA_DESPUES_DE_ENTRAR);
       router.refresh();
       return;
     }

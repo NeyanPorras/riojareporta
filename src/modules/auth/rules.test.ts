@@ -1,5 +1,33 @@
 import { describe, expect, it } from "vitest";
-import { mensajeDeErrorDeIngreso } from "./rules";
+import { ROLES } from "@/shared/db/schema";
+import { destinoSegunRol, mensajeDeErrorDeIngreso, RUTA_BANDEJA, RUTA_MAPA } from "./rules";
+
+describe("destinoSegunRol", () => {
+  it("un vecino va al mapa", () => {
+    expect(destinoSegunRol("vecino")).toBe("/");
+    expect(RUTA_MAPA).toBe("/");
+  });
+
+  it("un operador va a la bandeja", () => {
+    expect(destinoSegunRol("operador")).toBe("/bandeja");
+    expect(RUTA_BANDEJA).toBe("/bandeja");
+  });
+
+  it("un administrador también va a la bandeja", () => {
+    expect(destinoSegunRol("administrador")).toBe("/bandeja");
+  });
+
+  it("todos los roles tienen una pantalla de destino", () => {
+    for (const rol of ROLES) expect([RUTA_MAPA, RUTA_BANDEJA]).toContain(destinoSegunRol(rol));
+  });
+
+  it.each([undefined, null, "", "superusuario", "toString"])(
+    "con el rol %j, que no es uno conocido, va al mapa, la pantalla con menos permisos",
+    (rol) => {
+      expect(destinoSegunRol(rol)).toBe("/");
+    },
+  );
+});
 
 describe("mensajeDeErrorDeIngreso", () => {
   it("sin error no muestra nada", () => {
