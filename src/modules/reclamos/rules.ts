@@ -13,6 +13,37 @@ export const TIPOS_FOTO_PERMITIDOS = ["image/jpeg", "image/png", "image/webp"] a
 export type TipoFoto = (typeof TIPOS_FOTO_PERMITIDOS)[number];
 
 /**
+ * Extensión con la que se guarda cada tipo de foto en el almacenamiento. Al agregar un tipo a
+ * `TIPOS_FOTO_PERMITIDOS`, TypeScript obliga a darle una extensión acá.
+ */
+export const EXTENSION_POR_TIPO: Record<TipoFoto, string> = {
+  "image/jpeg": "jpg",
+  "image/png": "png",
+  "image/webp": "webp",
+};
+
+/**
+ * Ruta con la que se guarda una foto nueva: `reclamos/<uuid>.<extensión>`. El nombre lo arma el
+ * servidor, así nadie puede reemplazar una foto ajena, y no lleva el id del usuario, porque el
+ * enlace es público y no tiene que decir quién hizo el reclamo.
+ */
+export function rutaDeFotoNueva(uuid: string, tipo: TipoFoto): string {
+  return `reclamos/${uuid}.${EXTENSION_POR_TIPO[tipo]}`;
+}
+
+const RUTA_DE_FOTO = new RegExp(
+  `^reclamos/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\\.(${Object.values(EXTENSION_POR_TIPO).join("|")})$`,
+);
+
+/**
+ * Indica si una ruta tiene la forma de las que arma `rutaDeFotoNueva`. La acción que crea el
+ * reclamo (R4) la usa para no aceptar archivos que no subió un vecino con su URL de subida.
+ */
+export function esRutaDeFotoDeReclamo(ruta: string): boolean {
+  return RUTA_DE_FOTO.test(ruta);
+}
+
+/**
  * Cómo se le nombra cada tipo al vecino en los mensajes. Al agregar un tipo a
  * `TIPOS_FOTO_PERMITIDOS`, TypeScript obliga a darle un nombre acá.
  */
@@ -80,8 +111,8 @@ export function validarFotos(fotos: readonly FotoAValidar[]): ResultadoValidacio
   return { ok: true };
 }
 
-/** Ubicación de un reclamo, como la elige el vecino en el paso 3 del nuevo reclamo (R7). */
-export type UbicacionDelReclamo = { latitud: number; longitud: number };
+/** Estado con el que se crea todo reclamo: la Municipalidad todavía no empezó a trabajar en él. */
+export const ESTADO_INICIAL: EstadoReclamo = "recibido";
 
 /** Códigos de error de la geolocalización del navegador (`GeolocationPositionError.code`). */
 const PERMISO_DENEGADO = 1;

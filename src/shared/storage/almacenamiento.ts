@@ -1,4 +1,4 @@
-import { PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import { HeadObjectCommand, NotFound, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 
 // Subida de fotos a Supabase Storage por su protocolo compatible con S3 (ver docs/arquitectura.md, "Fotos").
@@ -24,6 +24,9 @@ export type UrlDeSubida = {
   /** Enlace público con el que se ve la foto una vez subida. */
   enlace: string;
 };
+
+/** Lo que el almacenamiento sabe de una foto ya subida: su tipo y su tamaño en bytes. */
+export type FotoGuardada = { type: string; size: number };
 
 type Variables = { [nombre: string]: string | undefined };
 
@@ -70,6 +73,29 @@ export function crearAlmacenamiento(config: ConfiguracionAlmacenamiento) {
         signableHeaders: new Set(["content-type"]),
       });
       return { url, enlace: `${config.urlPublica}/${ruta}` };
+    },
+
+    /**
+     * Devuelve la ruta de una foto a partir de su enlace público, o `null` si el enlace no es
+     * de este bucket. Sirve para no aceptar enlaces de otros sitios.
+     */
+    rutaDeEnlace(enlace: string): string | null {
+      const inicio = `${config.urlPublica}/`;
+      return enlace.startsWith(inicio) && enlace.length > inicio.length ? enlace.slice(inicio.length) : null;
+    },
+
+    /**
+     * Lee el tipo y el tamaño reales de la foto guardada en `ruta`, los que registró el almacenamiento
+     * al subirla, sin descargarla. Devuelve `null` si no hay ninguna foto en esa ruta.
+     */
+    async leerFoto(ruta: string): Promise<FotoGuardada | null> {
+      try {
+        const datos = await cliente.send(new HeadObjectCommand({ Bucket: config.bucket, Key: ruta }));
+        return { type: datos.ContentType ?? "", size: datos.ContentLength ?? 0 };
+      } catch (error) {
+        if (error instanceof NotFound) return null;
+        throw error;
+      }
     },
   };
 }

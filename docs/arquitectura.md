@@ -68,7 +68,7 @@ Next.js limita a 1 MB por defecto lo que recibe una Server Action, y una foto de
 3. El navegador sube la foto directo al almacenamiento.
 4. La Server Action que crea el reclamo recibe solo los enlaces de las fotos.
 
-Todas las comprobaciones de fotos pasan por una única función, `validarFotos`, del módulo `reclamos`. Hoy verifica cantidad (1 a 3), tipo y tamaño. **Mejora futura:** analizar el contenido de las imágenes con un modelo de moderación, modificando solo esa función.
+Todas las comprobaciones de fotos pasan por una única función, `validarFotos`, del módulo `reclamos`. Hoy verifica cantidad (1 a 3), tipo y tamaño. En el navegador sirve para avisarle al vecino; la que vale es la del servidor: `crearReclamo` lee del almacenamiento el tipo y el tamaño reales de cada foto y se los pasa a `validarFotos`. Además acepta solo enlaces de fotos subidas con la URL de subida (`reclamos/<uuid>.<extensión>`), que no estén repetidas ni ya publicadas en otro reclamo. **Mejora futura:** analizar el contenido de las imágenes con un modelo de moderación, modificando solo esa función.
 
 **Servicio:** Supabase Storage, plan gratuito (1 GB de almacenamiento, 50 MB por archivo). De Supabase se usa **solo el almacenamiento**: la base de datos sigue en PostgreSQL con Docker y el ingreso en Better Auth. Como es compatible con S3, cambiar de servicio más adelante es cambiar la configuración, no el código.
 

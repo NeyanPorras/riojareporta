@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { Button } from "@/shared/ui/button";
 import { Mapa } from "@/shared/ui/mapa";
 import type { PuntoDelMapa } from "@/shared/ui/punto-del-mapa";
-import { mensajeSinUbicacion, type UbicacionDelReclamo } from "../rules";
+import { mensajeSinUbicacion } from "../rules";
+import type { UbicacionDelReclamo } from "../schema";
 
 // Cuánto espera al GPS y cuán vieja puede ser una ubicación que el celular ya tenía.
 const OPCIONES_GPS: PositionOptions = { enableHighAccuracy: true, timeout: 15_000, maximumAge: 30_000 };

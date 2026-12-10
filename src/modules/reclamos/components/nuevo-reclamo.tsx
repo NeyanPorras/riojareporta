@@ -5,7 +5,7 @@ import { useState } from "react";
 import { Button } from "@/shared/ui/button";
 import { cn } from "@/shared/ui/utils";
 import type { CategoriaParaReclamar } from "../queries";
-import type { UbicacionDelReclamo } from "../rules";
+import type { UbicacionDelReclamo } from "../schema";
 import { PasoUbicacion } from "./paso-ubicacion";
 
 // Pantalla 4, Nuevo reclamo, en 5 pasos (docs/pantallas.md). Es una sola página: los datos que el
