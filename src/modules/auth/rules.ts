@@ -1,5 +1,39 @@
 // Reglas del módulo `auth`: funciones puras, sin base de datos ni pantalla.
 
+import type { Rol } from "@/shared/db/schema";
+
+/** Pantalla 2, Mapa: la pantalla principal del vecino. */
+export const RUTA_MAPA = "/";
+
+/** Pantalla 8, Bandeja del área: la pantalla principal de operadores y administradores. */
+export const RUTA_BANDEJA = "/bandeja";
+
+/**
+ * Ruta a la que vuelve el usuario después de entrar, con Google o con su correo. Ahí el servidor
+ * lee su rol y lo lleva a su pantalla principal (`destinoSegunRol`).
+ */
+export const RUTA_DESPUES_DE_ENTRAR = "/ingreso/continuar";
+
+/**
+ * Pantalla principal de cada rol (docs/wireframes, pantalla 1): el vecino va al mapa; el operador
+ * y el administrador, a la bandeja. El administrador entra a la bandeja y desde ahí pasa a
+ * Administración. Al agregar un rol a `ROLES`, TypeScript obliga a darle un destino acá.
+ */
+const DESTINO_POR_ROL: Record<Rol, string> = {
+  vecino: RUTA_MAPA,
+  operador: RUTA_BANDEJA,
+  administrador: RUTA_BANDEJA,
+};
+
+/**
+ * Pantalla a la que se lleva a cada usuario al entrar, según su rol. Recibe el rol tal como lo
+ * entrega la sesión: si faltara o no fuera uno conocido, lleva al mapa, la pantalla con menos
+ * permisos. La bandeja igual controla el rol por su cuenta.
+ */
+export function destinoSegunRol(rol: string | null | undefined): string {
+  return rol && Object.hasOwn(DESTINO_POR_ROL, rol) ? DESTINO_POR_ROL[rol as Rol] : RUTA_MAPA;
+}
+
 const MENSAJES_DE_GOOGLE: Record<string, string> = {
   // El correo ya está registrado con contraseña y sin verificar: Better Auth no une las cuentas (ver A3).
   account_not_linked: "Ese correo ya tiene una cuenta con contraseña. Entrá con tu correo electrónico.",

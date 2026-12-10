@@ -96,6 +96,7 @@ Un reclamo se considera cercano a otro si es de **la misma categoría** y está 
 - **Cambios de esquema con migraciones** generadas por Drizzle. Nadie modifica la base de datos a mano.
 - El esquema sigue el [diagrama entidad-relación](diagrama-entidad-relacion.png), con nombres en castellano: tablas y columnas en `snake_case` en la base (`creado_en`) y en `camelCase` en el código (`creadoEn`).
 - **Valores fijos con restricción en la base:** los roles (`vecino`, `operador`, `administrador`) y los estados del reclamo (`recibido`, `en_proceso`, `resuelto`, `rechazado`, `anulado`) se exportan como `ROLES` y `ESTADOS_RECLAMO` desde `shared/db/schema.ts`, y la base rechaza cualquier otro valor. Solo los operadores tienen área, y todo operador tiene una.
+- **Cambios de estado:** un operador puede pasar un reclamo de Recibido a En proceso, Resuelto o Rechazado, y de En proceso a Resuelto o Rechazado. Resuelto, Rechazado y Anulado son finales: un reclamo no se reabre, y si el problema vuelve se hace otro. Anular lo hace solo el vecino, mientras el reclamo está en Recibido. Las reglas son `puedeCambiarEstado` y `estadosSiguientes`, en `modules/gestion/rules.ts`, y la de anular es `puedeAnular` (tarea R2), en el módulo `reclamos`.
 - **Ubicación:** la columna `reclamo.ubicacion` es un punto PostGIS con SRID 4326 (coordenadas GPS), definido con el tipo `puntoGps` de `shared/db/punto-gps.ts`. En el código es `{ x: longitud, y: latitud }`. Tiene un índice espacial para la búsqueda de reclamos cercanos.
 - **Un vecino adhiere una sola vez:** además de la regla del módulo `mapa`, la base no admite dos adhesiones del mismo usuario al mismo reclamo.
 
@@ -130,10 +131,11 @@ El rol y el área se declaran como campos adicionales del usuario (`additionalFi
 - `shared/auth/` expone dos funciones que usan todos los módulos:
   - `requerirSesion()`: devuelve el usuario, con su rol y su área, o lo envía al ingreso (`/ingreso`).
   - `requerirRol(...roles)`: devuelve el usuario si tiene alguno de los roles indicados; si no, corta la acción con el error `AccesoDenegado`. Sin sesión, lo envía al ingreso.
+- **En las pantallas, `requerirRolEnPantalla(...roles)`**, del módulo `auth`: en una página, `AccesoDenegado` no lo atrapa nada y el usuario vería un error del servidor. Esta función, en cambio, lleva a quien no tiene el rol a la pantalla principal del suyo (el vecino al mapa; el operador y el administrador, a la bandeja). Sin sesión, también envía al ingreso. Las Server Actions siguen usando `requerirRol`.
 - **Cada acción lista todos los roles que la pueden usar.** El administrador no hereda los permisos del operador: una acción que pueden usar los dos se protege con `requerirRol("operador", "administrador")`.
 - El rol se lee de la base en cada pedido: si la Municipalidad le cambia el rol a alguien, el cambio vale enseguida, aunque tenga la sesión abierta.
 - **Cada Server Action verifica el rol en el servidor.** Ocultar un botón en la pantalla no alcanza: cualquiera puede llamar a la acción igual.
-- **`requerirSesion()` y `requerirRol()` no se llaman dentro de un `try/catch`.** Para enviar al ingreso, `redirect()` corta lanzando un error: un `catch` se lo tragaría y la acción seguiría sin sesión.
+- **`requerirSesion()`, `requerirRol()` y `requerirRolEnPantalla()` no se llaman dentro de un `try/catch`.** Para enviar al ingreso, `redirect()` corta lanzando un error: un `catch` se lo tragaría y la acción seguiría sin sesión.
 - **`@/shared/auth` solo se importa en el servidor**, porque usa `next/headers`. Los componentes del navegador (`"use client"`) usan `@/shared/auth/client`.
 
 ## 6. Pruebas
