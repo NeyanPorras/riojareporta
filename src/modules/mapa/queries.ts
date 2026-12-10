@@ -1,7 +1,8 @@
-import { and, asc, eq, ne } from "drizzle-orm";
+import { and, asc, eq, exists, ne } from "drizzle-orm";
 import { db } from "@/shared/db";
 import type { PuntoGps } from "@/shared/db/punto-gps";
-import { categoria, reclamo, type EstadoReclamo } from "@/shared/db/schema";
+import { adhesion, categoria, reclamo, type EstadoReclamo } from "@/shared/db/schema";
+import type { SituacionDeAdhesion } from "./rules";
 
 /**
  * Lo que necesita el mapa para dibujar un reclamo como pin (M3) y filtrarlo por categoría (M4).
@@ -37,4 +38,29 @@ export async function obtenerReclamosDelMapa(filtro: { categoriaId?: number } = 
       ),
     )
     .orderBy(asc(reclamo.id));
+}
+
+/**
+ * Lo que hace falta para decidir si un vecino puede adherir a un reclamo (M6): su estado, si el
+ * vecino lo hizo y si ya adhirió. `undefined` si el reclamo no existe.
+ */
+export async function obtenerSituacionDeAdhesion(
+  reclamoId: number,
+  usuarioId: string,
+): Promise<SituacionDeAdhesion | undefined> {
+  const [fila] = await db
+    .select({
+      estado: reclamo.estado,
+      autorId: reclamo.usuarioId,
+      yaAdhirio: exists(
+        db
+          .select()
+          .from(adhesion)
+          .where(and(eq(adhesion.reclamoId, reclamo.id), eq(adhesion.usuarioId, usuarioId))),
+      ).mapWith(Boolean),
+    })
+    .from(reclamo)
+    .where(eq(reclamo.id, reclamoId));
+  if (!fila) return undefined;
+  return { estado: fila.estado, esAutor: fila.autorId === usuarioId, yaAdhirio: fila.yaAdhirio };
 }
