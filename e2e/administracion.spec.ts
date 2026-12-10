@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { expect, test, type Page } from "@playwright/test";
 import { CATEGORIAS_INICIALES } from "@/shared/db/datos-iniciales";
+import { PREFIJO_DE_CATEGORIAS_DE_PRUEBA } from "./categorias-de-prueba-prefijo";
 import { ARCHIVO_SESION_ADMINISTRADOR, ARCHIVO_SESION_OPERADOR, ARCHIVO_SESION_VECINO } from "./sesiones";
 
 // Pantalla 10, Administración, sección Categorías (G8): un administrador las crea, edita y da de
@@ -12,7 +13,7 @@ import { ARCHIVO_SESION_ADMINISTRADOR, ARCHIVO_SESION_OPERADOR, ARCHIVO_SESION_V
 
 const CATEGORIAS = "/administracion/categorias";
 // Las categorías que crea este archivo empiezan así, y se borran al final (`categorias-de-prueba.ts`).
-const PREFIJO = `E2E ${Date.now()}`;
+const PREFIJO = `${PREFIJO_DE_CATEGORIAS_DE_PRUEBA}${Date.now()}`;
 
 test.afterAll(() => {
   execFileSync(process.execPath, ["--import", "tsx", "e2e/categorias-de-prueba.ts", "borrar", PREFIJO], {
