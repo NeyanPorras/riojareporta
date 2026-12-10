@@ -51,3 +51,6 @@ export const esquemaNuevoReclamo = z.object({
 
 /** Los datos de un reclamo nuevo tal como los manda la pantalla. */
 export type DatosNuevoReclamo = z.input<typeof esquemaNuevoReclamo>;
+
+/** Ubicación de un reclamo, como la elige el vecino en el paso 3 del nuevo reclamo (R7). */
+export type UbicacionDelReclamo = DatosNuevoReclamo["ubicacion"];

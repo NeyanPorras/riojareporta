@@ -4,6 +4,7 @@ import {
   ESTADO_INICIAL,
   esRutaDeFotoDeReclamo,
   MAX_FOTOS,
+  mensajeSinUbicacion,
   rutaDeFotoNueva,
   puedeAnular,
   TAMANO_MAXIMO_FOTO,
@@ -136,5 +137,21 @@ describe("ESTADO_INICIAL", () => {
   it("todo reclamo empieza en Recibido, que es el único estado en que se puede anular", () => {
     expect(ESTADO_INICIAL).toBe("recibido");
     expect(puedeAnular(ESTADO_INICIAL)).toBe(true);
+  });
+});
+
+describe("mensajeSinUbicacion", () => {
+  it("si el vecino no dio permiso, se lo dice y le pide marcarla a mano", () => {
+    expect(mensajeSinUbicacion(1)).toBe(
+      "No tenemos permiso para usar tu ubicación. Tocá el mapa donde está el problema.",
+    );
+  });
+
+  it.each([
+    ["el GPS no encontró la ubicación", 2],
+    ["el GPS tardó demasiado", 3],
+    ["el navegador no tiene geolocalización", undefined],
+  ])("si %s, le pide marcarla a mano", (_, codigo) => {
+    expect(mensajeSinUbicacion(codigo)).toBe("No se pudo obtener tu ubicación. Tocá el mapa donde está el problema.");
   });
 });

@@ -1,29 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
 import { CATEGORIAS_INICIALES } from "@/shared/db/datos-iniciales";
+import { foto, simularAlmacenamiento } from "./fotos-de-prueba";
 import { ARCHIVO_SESION_VECINO } from "./sesiones";
 
 // Pantalla 4, Nuevo reclamo (en pasos). R5: paso 1, elegir la categoría. R6: paso 2, las fotos.
-
-// PNG de 1 x 1 píxel: alcanza para que el navegador lo lea y lo comprima.
-const PNG = Buffer.from(
-  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=",
-  "base64",
-);
-const foto = (nombre: string) => ({ name: nombre, mimeType: "image/png", buffer: PNG });
-
-/**
- * Intercepta las subidas a las URLs firmadas (las reconoce por la firma), así el test no
- * sube nada al almacenamiento. Responde con `estado` y anota el tipo con que se subió cada foto.
- */
-async function simularAlmacenamiento(page: Page, estado = 200) {
-  const tipos: string[] = [];
-  await page.route(/X-Amz-Signature=/, async (ruta) => {
-    if (ruta.request().method() !== "PUT") return ruta.fallback();
-    tipos.push(ruta.request().headers()["content-type"]);
-    await ruta.fulfill({ status: estado, body: "" });
-  });
-  return tipos;
-}
 
 async function irAlPasoDeFotos(page: Page) {
   await page.goto("/reclamos/nuevo");
