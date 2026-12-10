@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname, useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import type { EstadoReclamo } from "@/shared/db/schema";
 import { NOMBRE_DEL_ESTADO } from "@/shared/ui/nombre-del-estado";
 import type { FiltroDeLaBandeja } from "../rules";
@@ -14,6 +14,9 @@ import type { FiltroDeLaBandeja } from "../rules";
  *
  * Los selectores se manejan con estado propio y no se vuelven a crear al filtrar: así el que tiene
  * el foco lo conserva, y con el teclado se puede seguir recorriendo las opciones.
+ *
+ * Mientras el servidor manda la tabla filtrada, al lado de los filtros dice "Cargando…": así no
+ * parece que la tabla anterior ya corresponde al filtro nuevo.
  */
 export function FiltrosDeLaBandeja({
   estados,
@@ -27,6 +30,7 @@ export function FiltrosDeLaBandeja({
   const router = useRouter();
   const ruta = usePathname();
   const [elegido, setElegido] = useState(filtro);
+  const [cargando, iniciarCarga] = useTransition();
 
   // Si la dirección cambia por otro camino, por ejemplo con "Atrás", los selectores toman el filtro
   // nuevo. Se compara con el filtro anterior al dibujar, como recomienda React, sin `useEffect`.
@@ -44,7 +48,7 @@ export function FiltrosDeLaBandeja({
     if (nuevo.categoriaId !== undefined) parametros.set("categoria", String(nuevo.categoriaId));
     const consulta = parametros.toString();
     // `replace`: cambiar un filtro no suma una página para "Atrás".
-    router.replace(consulta ? `${ruta}?${consulta}` : ruta, { scroll: false });
+    iniciarCarga(() => router.replace(consulta ? `${ruta}?${consulta}` : ruta, { scroll: false }));
   }
 
   return (
@@ -73,6 +77,9 @@ export function FiltrosDeLaBandeja({
           </option>
         ))}
       </Selector>
+      <p role="status" className="self-center text-sm text-muted-foreground">
+        {cargando ? "Cargando…" : ""}
+      </p>
     </form>
   );
 }
