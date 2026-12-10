@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ROLES } from "@/shared/db/schema";
-import { destinoSegunRol, mensajeDeErrorDeIngreso, RUTA_BANDEJA, RUTA_MAPA } from "./rules";
+import { destinoSegunRol, inicialDelUsuario, mensajeDeErrorDeIngreso, RUTA_BANDEJA, RUTA_MAPA } from "./rules";
 
 describe("destinoSegunRol", () => {
   it("un vecino va al mapa", () => {
@@ -56,5 +56,27 @@ describe("mensajeDeErrorDeIngreso", () => {
     expect(mensajeDeErrorDeIngreso(["access_denied", "account_not_linked"])).toBe(
       "Cancelaste el ingreso con Google. Podés intentar de nuevo.",
     );
+  });
+});
+
+describe("inicialDelUsuario", () => {
+  it("usa la primera letra del nombre, en mayúscula", () => {
+    expect(inicialDelUsuario("vecina de prueba", "vecina@ejemplo.com")).toBe("V");
+    expect(inicialDelUsuario("  ñandú", null)).toBe("Ñ");
+    expect(inicialDelUsuario("Ángela", null)).toBe("Á");
+  });
+
+  it("si el nombre está vacío, usa la del correo", () => {
+    expect(inicialDelUsuario("   ", "operador@ejemplo.com")).toBe("O");
+    expect(inicialDelUsuario(null, "operador@ejemplo.com")).toBe("O");
+  });
+
+  it("si no hay nombre ni correo, muestra un signo de pregunta", () => {
+    expect(inicialDelUsuario("", "")).toBe("?");
+    expect(inicialDelUsuario(undefined, undefined)).toBe("?");
+  });
+
+  it("no corta una letra que ocupa dos posiciones", () => {
+    expect(inicialDelUsuario("😀 Vecina", null)).toBe("😀");
   });
 });
