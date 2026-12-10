@@ -9,6 +9,7 @@ import { ARCHIVO_SESION_ADMINISTRADOR, ARCHIVO_SESION_OPERADOR } from "./sesione
 type Datos = {
   usuarioId: string;
   reclamos: { conAdhesiones: number; sinAdhesiones: number; anulado: number; deOtraArea: number };
+  categorias: { bache: number; alumbrado: number };
 };
 
 function bandejaDePrueba(...argumentos: string[]): string {
@@ -31,6 +32,9 @@ test.afterAll(() => {
 
 const fila = (page: Page, id: number) =>
   page.getByRole("row").filter({ has: page.getByRole("link", { name: `Reclamo ${id}`, exact: true }) });
+
+// Texto de la columna `columna` (contando desde 0) en todas las filas de la tabla.
+const columna = (page: Page, indice: number) => page.locator(`tbody tr td:nth-child(${indice + 1})`).allTextContents();
 
 // Números de reclamo en el orden en que aparecen en la tabla.
 const numerosEnLaTabla = async (page: Page) =>
@@ -83,6 +87,63 @@ test.describe("con la sesión de un operador", () => {
     await page.keyboard.press("Enter");
 
     await expect(page).toHaveURL(new RegExp(`/bandeja/${id}$`));
+  });
+});
+
+test.describe("filtros de la bandeja, con la sesión de un operador", () => {
+  test.use({ storageState: ARCHIVO_SESION_OPERADOR });
+
+  test("filtrar por estado deja solo los reclamos en ese estado, y \"Todos\" los vuelve a mostrar", async ({ page }) => {
+    const { conAdhesiones, sinAdhesiones } = datos.reclamos;
+    await page.goto("/bandeja");
+
+    await page.getByLabel("Estado").selectOption({ label: "En proceso" });
+
+    await expect(page).toHaveURL(/\/bandeja\?estado=en_proceso$/);
+    await expect(fila(page, conAdhesiones)).toHaveCount(0);
+    await expect(fila(page, sinAdhesiones)).toBeVisible();
+    // Otros tests crean reclamos a la vez: se comprueba que todas las filas estén en proceso.
+    expect(new Set(await columna(page, 5))).toStrictEqual(new Set(["En proceso"]));
+
+    await page.getByLabel("Estado").selectOption({ label: "Todos" });
+
+    await expect(page).toHaveURL(/\/bandeja$/);
+    await expect(fila(page, conAdhesiones)).toBeVisible();
+  });
+
+  test("una categoría de otra área en la dirección se ignora: no muestra sus reclamos", async ({ page }) => {
+    await page.goto(`/bandeja?categoria=${datos.categorias.alumbrado}`);
+
+    await expect(fila(page, datos.reclamos.conAdhesiones)).toBeVisible();
+    await expect(fila(page, datos.reclamos.deOtraArea)).toHaveCount(0);
+    await expect(page.getByLabel("Categoría")).toHaveValue("");
+    // El operador de Mantenimiento vial solo puede elegir las categorías de su área.
+    await expect(page.getByLabel("Categoría").getByRole("option")).toHaveText(["Todas", "Bache"]);
+  });
+});
+
+test.describe("filtros de la bandeja, con la sesión de un administrador", () => {
+  test.use({ storageState: ARCHIVO_SESION_ADMINISTRADOR });
+
+  test("filtrar por categoría deja solo los reclamos de esa categoría", async ({ page }) => {
+    await page.goto("/bandeja");
+
+    await page.getByLabel("Categoría").selectOption({ label: "Alumbrado" });
+
+    await expect(page).toHaveURL(new RegExp(`/bandeja\\?categoria=${datos.categorias.alumbrado}$`));
+    await expect(fila(page, datos.reclamos.conAdhesiones)).toHaveCount(0);
+    await expect(fila(page, datos.reclamos.deOtraArea)).toBeVisible();
+    expect(new Set(await columna(page, 1))).toStrictEqual(new Set(["Alumbrado"]));
+  });
+
+  test("los dos filtros juntos, desde la dirección, quedan elegidos al abrir la página", async ({ page }) => {
+    await page.goto(`/bandeja?estado=en_proceso&categoria=${datos.categorias.bache}`);
+
+    await expect(page.getByLabel("Estado")).toHaveValue("en_proceso");
+    await expect(page.getByLabel("Categoría")).toHaveValue(String(datos.categorias.bache));
+    await expect(fila(page, datos.reclamos.sinAdhesiones)).toBeVisible();
+    await expect(fila(page, datos.reclamos.conAdhesiones)).toHaveCount(0);
+    await expect(fila(page, datos.reclamos.deOtraArea)).toHaveCount(0);
   });
 });
 

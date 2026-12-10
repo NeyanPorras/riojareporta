@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { ESTADOS_RECLAMO, type EstadoReclamo } from "@/shared/db/schema";
-import { direccionDeLaGestion, estadosSiguientes, fechaDeLaBandeja, puedeCambiarEstado } from "./rules";
+import {
+  avisoDeBandejaVacia,
+  direccionDeLaGestion,
+  ESTADOS_DE_LA_BANDEJA,
+  estadosSiguientes,
+  fechaDeLaBandeja,
+  filtroDeLaBandeja,
+  puedeCambiarEstado,
+} from "./rules";
 
 // Transiciones que puede hacer un operador (G1). Está escrita a mano, aparte de `rules.ts`,
 // para que el test compare contra la decisión y no contra la propia implementación.
@@ -71,5 +79,57 @@ describe("fechaDeLaBandeja", () => {
   it("usa la hora de La Rioja: un reclamo de las 22 h del 11 sigue siendo del 11", () => {
     // 01:00 UTC del 12 son las 22:00 del 11 en La Rioja (UTC-3).
     expect(fechaDeLaBandeja(new Date("2026-03-12T01:00:00Z"))).toBe("11/03/2026");
+  });
+});
+
+describe("filtroDeLaBandeja", () => {
+  const categorias = [{ id: 3 }, { id: 7 }];
+
+  it("sin parámetros, no filtra", () => {
+    expect(filtroDeLaBandeja({}, categorias)).toStrictEqual({});
+  });
+
+  it("toma el estado y la categoría de la dirección", () => {
+    expect(filtroDeLaBandeja({ estado: "en_proceso", categoria: "7" }, categorias)).toStrictEqual({
+      estado: "en_proceso",
+      categoriaId: 7,
+    });
+  });
+
+  it("ignora un estado que no existe, y anulado, que no aparece en la bandeja", () => {
+    for (const estado of ["cerrado", "", "ANULADO", "anulado"]) {
+      expect(filtroDeLaBandeja({ estado }, categorias)).toStrictEqual({});
+    }
+  });
+
+  it("ignora una categoría que no es de la bandeja, por ejemplo de otra área", () => {
+    for (const categoria of ["5", "7abc", "-3", "3.0", ""]) {
+      expect(filtroDeLaBandeja({ categoria }, categorias)).toStrictEqual({});
+    }
+  });
+
+  it("si el parámetro se repite, usa el primero", () => {
+    expect(filtroDeLaBandeja({ estado: ["resuelto", "recibido"], categoria: ["3", "7"] }, categorias)).toStrictEqual({
+      estado: "resuelto",
+      categoriaId: 3,
+    });
+  });
+});
+
+describe("ESTADOS_DE_LA_BANDEJA", () => {
+  it("son todos los estados menos anulado, en el orden del reclamo", () => {
+    expect(ESTADOS_DE_LA_BANDEJA).toStrictEqual(ESTADOS_RECLAMO.filter((estado) => estado !== "anulado"));
+    expect(ESTADOS_DE_LA_BANDEJA).toStrictEqual(["recibido", "en_proceso", "resuelto", "rechazado"]);
+  });
+});
+
+describe("avisoDeBandejaVacia", () => {
+  it("sin filtros, dice que no hay reclamos en la bandeja", () => {
+    expect(avisoDeBandejaVacia({})).toBe("No hay reclamos en la bandeja.");
+  });
+
+  it("con algún filtro, dice que no hay reclamos con esos filtros", () => {
+    expect(avisoDeBandejaVacia({ estado: "rechazado" })).toBe("No hay reclamos con estos filtros.");
+    expect(avisoDeBandejaVacia({ categoriaId: 3 })).toBe("No hay reclamos con estos filtros.");
   });
 });

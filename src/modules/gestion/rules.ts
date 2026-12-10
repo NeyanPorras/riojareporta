@@ -51,3 +51,39 @@ const FORMATO_FECHA = new Intl.DateTimeFormat("es-AR", {
 export function fechaDeLaBandeja(fecha: Date): string {
   return FORMATO_FECHA.format(fecha);
 }
+
+/** Los estados por los que se filtra la bandeja (G4): todos menos anulado, que nunca aparece en ella. */
+export const ESTADOS_DE_LA_BANDEJA: readonly EstadoReclamo[] = ESTADOS_RECLAMO.filter((estado) => estado !== "anulado");
+
+/** Lo que el operador eligió en los filtros de la bandeja (G4). Sin un campo, no se filtra por él. */
+export type FiltroDeLaBandeja = { estado?: EstadoReclamo; categoriaId?: number };
+
+/**
+ * Los filtros de la bandeja, leídos de los parámetros `?estado=` y `?categoria=` de la dirección.
+ * Solo vale un estado de `ESTADOS_DE_LA_BANDEJA` y el número de una de las `categorias` de la
+ * bandeja. Cualquier otro valor, por ejemplo una categoría de otra área, se ignora: así una
+ * dirección vieja o mal escrita no deja la tabla vacía.
+ */
+export function filtroDeLaBandeja(
+  parametros: { estado?: string | string[]; categoria?: string | string[] },
+  categorias: readonly { id: number }[],
+): FiltroDeLaBandeja {
+  const primero = (valor: string | string[] | undefined) => (Array.isArray(valor) ? valor[0] : valor);
+  const filtro: FiltroDeLaBandeja = {};
+
+  const estado = ESTADOS_DE_LA_BANDEJA.find((e) => e === primero(parametros.estado));
+  if (estado) filtro.estado = estado;
+
+  const categoria = primero(parametros.categoria);
+  if (categoria !== undefined && /^\d+$/.test(categoria) && categorias.some((c) => c.id === Number(categoria))) {
+    filtro.categoriaId = Number(categoria);
+  }
+  return filtro;
+}
+
+/** Lo que dice la bandeja cuando la tabla queda vacía: sin filtros, que no hay reclamos; con filtros, que no hay con esos. */
+export function avisoDeBandejaVacia(filtro: FiltroDeLaBandeja): string {
+  return filtro.estado === undefined && filtro.categoriaId === undefined
+    ? "No hay reclamos en la bandeja."
+    : "No hay reclamos con estos filtros.";
+}
