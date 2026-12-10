@@ -31,7 +31,8 @@ test("Entrar con Google lleva a Google y, si falla, pide volver a la pantalla de
   await page.getByRole("button", { name: "Entrar con Google" }).click();
 
   await expect(page).toHaveURL(/\?vuelta-simulada-de-google$/);
-  expect(pedido).toEqual({ provider: "google", callbackURL: "/", errorCallbackURL: "/ingreso" });
+  // Al volver de Google pasa por `/ingreso/continuar`, que lleva a cada rol a su pantalla (A6).
+  expect(pedido).toEqual({ provider: "google", callbackURL: "/ingreso/continuar", errorCallbackURL: "/ingreso" });
 });
 
 test("si Google no pudo unir la cuenta, explica qué hacer", async ({ page }) => {
@@ -42,7 +43,8 @@ test("si Google no pudo unir la cuenta, explica qué hacer", async ({ page }) =>
   ).toBeVisible();
 });
 
-test("Entrar con correo: crear una cuenta abre la sesión y lleva al inicio", async ({ page, context }, testInfo) => {
+// Quien se registra queda como vecino, así que termina en el mapa (A6).
+test("Entrar con correo: crear una cuenta abre la sesión y lleva al mapa", async ({ page, context }, testInfo) => {
   const correo = `e2e-${testInfo.project.name}-${Date.now()}@ejemplo.com`;
   await page.goto("/ingreso");
 

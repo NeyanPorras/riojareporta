@@ -131,10 +131,11 @@ El rol y el área se declaran como campos adicionales del usuario (`additionalFi
 - `shared/auth/` expone dos funciones que usan todos los módulos:
   - `requerirSesion()`: devuelve el usuario, con su rol y su área, o lo envía al ingreso (`/ingreso`).
   - `requerirRol(...roles)`: devuelve el usuario si tiene alguno de los roles indicados; si no, corta la acción con el error `AccesoDenegado`. Sin sesión, lo envía al ingreso.
+- **En las pantallas, `requerirRolEnPantalla(...roles)`**, del módulo `auth`: en una página, `AccesoDenegado` no lo atrapa nada y el usuario vería un error del servidor. Esta función, en cambio, lleva a quien no tiene el rol a la pantalla principal del suyo (el vecino al mapa; el operador y el administrador, a la bandeja). Sin sesión, también envía al ingreso. Las Server Actions siguen usando `requerirRol`.
 - **Cada acción lista todos los roles que la pueden usar.** El administrador no hereda los permisos del operador: una acción que pueden usar los dos se protege con `requerirRol("operador", "administrador")`.
 - El rol se lee de la base en cada pedido: si la Municipalidad le cambia el rol a alguien, el cambio vale enseguida, aunque tenga la sesión abierta.
 - **Cada Server Action verifica el rol en el servidor.** Ocultar un botón en la pantalla no alcanza: cualquiera puede llamar a la acción igual.
-- **`requerirSesion()` y `requerirRol()` no se llaman dentro de un `try/catch`.** Para enviar al ingreso, `redirect()` corta lanzando un error: un `catch` se lo tragaría y la acción seguiría sin sesión.
+- **`requerirSesion()`, `requerirRol()` y `requerirRolEnPantalla()` no se llaman dentro de un `try/catch`.** Para enviar al ingreso, `redirect()` corta lanzando un error: un `catch` se lo tragaría y la acción seguiría sin sesión.
 - **`@/shared/auth` solo se importa en el servidor**, porque usa `next/headers`. Los componentes del navegador (`"use client"`) usan `@/shared/auth/client`.
 
 ## 6. Pruebas
