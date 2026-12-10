@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { ESTADOS_RECLAMO } from "@/shared/db/schema";
-import { categoriaDelFiltro, direccionDelDetalle, direccionDelFiltro, marcadorDeReclamo, NOMBRE_DEL_ESTADO } from "./rules";
+import {
+  avisoSinReclamos,
+  categoriaDelFiltro,
+  direccionDelDetalle,
+  direccionDelFiltro,
+  marcadorDeReclamo,
+  NOMBRE_DEL_ESTADO,
+} from "./rules";
 
 describe("marcadorDeReclamo", () => {
   const reclamo = {
@@ -64,5 +71,15 @@ describe("direccionDelFiltro", () => {
 
   it("sin categoría, es la dirección del mapa con todos los reclamos", () => {
     expect(direccionDelFiltro(undefined)).toBe("/");
+  });
+});
+
+describe("avisoSinReclamos", () => {
+  it("con una categoría elegida, dice que no hay reclamos de esa categoría", () => {
+    expect(avisoSinReclamos("Poda")).toBe("No hay reclamos de Poda.");
+  });
+
+  it("sin categoría elegida, dice que todavía no hay reclamos", () => {
+    expect(avisoSinReclamos(undefined)).toBe("Todavía no hay reclamos.");
   });
 });

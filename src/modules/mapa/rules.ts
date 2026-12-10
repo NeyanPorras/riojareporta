@@ -50,3 +50,12 @@ export function categoriaDelFiltro(
 export function direccionDelFiltro(categoriaId: number | undefined): string {
   return categoriaId === undefined ? "/" : `/?categoria=${categoriaId}`;
 }
+
+/**
+ * Aviso que se muestra sobre el mapa cuando no hay ningún pin, para que el vecino sepa que no hay
+ * reclamos y no piense que el mapa no cargó. `categoria` es el nombre de la categoría elegida en
+ * el filtro, si hay una.
+ */
+export function avisoSinReclamos(categoria: string | undefined): string {
+  return categoria === undefined ? "Todavía no hay reclamos." : `No hay reclamos de ${categoria}.`;
+}

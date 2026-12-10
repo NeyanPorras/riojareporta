@@ -5,7 +5,7 @@ import { buttonVariants } from "@/shared/ui/button";
 import { Mapa } from "@/shared/ui/mapa";
 import { cn } from "@/shared/ui/utils";
 import { obtenerReclamosDelMapa } from "../queries";
-import { categoriaDelFiltro, direccionDelFiltro, marcadorDeReclamo } from "../rules";
+import { avisoSinReclamos, categoriaDelFiltro, direccionDelFiltro, marcadorDeReclamo } from "../rules";
 
 /** Valor del parámetro `?categoria=` de la dirección, tal como lo entrega Next. */
 type ParametroCategoria = Promise<string | string[] | undefined>;
@@ -72,8 +72,26 @@ async function FiltroDeCategorias({ categoria }: { categoria: ParametroCategoria
 
 async function MapaConReclamos({ categoria }: { categoria: ParametroCategoria }) {
   const [valor, categorias] = await Promise.all([categoria, obtenerCategoriasDelFiltro()]);
-  const reclamos = await obtenerReclamosDelMapa({ categoriaId: categoriaDelFiltro(valor, categorias) });
-  return <Mapa className="h-auto flex-1" marcadores={reclamos.map(marcadorDeReclamo)} />;
+  const categoriaId = categoriaDelFiltro(valor, categorias);
+  const reclamos = await obtenerReclamosDelMapa({ categoriaId });
+  const elegida = categorias.find((categoria) => categoria.id === categoriaId);
+  const aviso = reclamos.length === 0 ? avisoSinReclamos(elegida?.nombre) : "";
+
+  return (
+    <div className="relative flex flex-1 flex-col">
+      <Mapa className="h-auto flex-1" marcadores={reclamos.map(marcadorDeReclamo)} />
+      {/* Siempre está en la página, así el lector de pantalla anuncia el aviso cuando cambia el filtro. */}
+      <p
+        role="status"
+        className={cn(
+          "pointer-events-none absolute inset-x-0 top-3 z-10 mx-auto w-fit rounded-full bg-background/90 px-4 py-2 text-sm shadow",
+          !aviso && "sr-only",
+        )}
+      >
+        {aviso}
+      </p>
+    </div>
+  );
 }
 
 // Mismo alto que el filtro (chips de 36 px y 8 px arriba y abajo), para que el mapa no salte al cargarse.

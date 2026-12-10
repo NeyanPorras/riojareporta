@@ -2,7 +2,7 @@
 // `mapa.spec.ts` en un proceso aparte, con tsx, igual que `npm run db:seed`: el código de la app
 // no se importa dentro de Playwright, porque con Node 22 falla al cargarse (ver docs/pruebas.md).
 //
-//   node --import tsx e2e/reclamos-de-prueba.ts crear <fila>   → imprime { usuarioId, reclamos } como JSON
+//   node --import tsx e2e/reclamos-de-prueba.ts crear <fila>   → imprime { usuarioId, reclamos, categoriaVacia } como JSON
 //   node --import tsx e2e/reclamos-de-prueba.ts borrar <usuarioId>
 //
 // Usa la base de DATABASE_URL, que en la computadora es la de desarrollo: por eso borra al terminar.
@@ -29,7 +29,7 @@ async function main() {
   const { db } = await import("@/shared/db");
   const { cargarDatosIniciales } = await import("@/shared/db/datos-iniciales");
   const { categoria, reclamo, usuario } = await import("@/shared/db/schema");
-  const { eq } = await import("drizzle-orm");
+  const { and, asc, eq, exists, ne, not } = await import("drizzle-orm");
   const [accion, argumento] = process.argv.slice(2);
   try {
     if (accion === "crear") {
@@ -49,7 +49,28 @@ async function main() {
           { usuarioId: id, categoriaId: idDe("Alumbrado"), ubicacion: ubicacion[3], estado: "resuelto" },
         ])
         .returning({ id: reclamo.id, estado: reclamo.estado });
-      console.log(JSON.stringify({ usuarioId: id, reclamos: creados }));
+      // Una categoría activa sin reclamos en el mapa, para probar el aviso de mapa vacío. No se crea
+      // una aparte porque aparecería en el paso 1 del nuevo reclamo, que se prueba en paralelo.
+      // Bache y Alumbrado ya tienen los reclamos de arriba; ningún test crea de las otras.
+      const [categoriaVacia = null] = await db
+        .select({ id: categoria.id, nombre: categoria.nombre })
+        .from(categoria)
+        .where(
+          and(
+            eq(categoria.activa, true),
+            not(
+              exists(
+                db
+                  .select({ id: reclamo.id })
+                  .from(reclamo)
+                  .where(and(eq(reclamo.categoriaId, categoria.id), ne(reclamo.estado, "anulado"))),
+              ),
+            ),
+          ),
+        )
+        .orderBy(asc(categoria.id))
+        .limit(1);
+      console.log(JSON.stringify({ usuarioId: id, reclamos: creados, categoriaVacia }));
     } else if (accion === "borrar" && argumento) {
       const usuarioId = argumento;
       // El historial y las fotos se borran con el reclamo (`on delete cascade`).
