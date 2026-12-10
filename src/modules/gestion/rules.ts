@@ -33,3 +33,21 @@ export function puedeCambiarEstado(desde: EstadoReclamo, hacia: EstadoReclamo): 
 export function estadosSiguientes(desde: EstadoReclamo): EstadoReclamo[] {
   return ESTADOS_RECLAMO.filter((hacia) => puedeCambiarEstado(desde, hacia));
 }
+
+/** Dirección de la pantalla 9, Gestión de reclamo (G6). */
+export function direccionDeLaGestion(id: number): string {
+  return `/bandeja/${id}`;
+}
+
+// La fecha se muestra con la hora de La Rioja, aunque el servidor esté en otro huso horario.
+const FORMATO_FECHA = new Intl.DateTimeFormat("es-AR", {
+  day: "2-digit",
+  month: "2-digit",
+  year: "numeric",
+  timeZone: "America/Argentina/La_Rioja",
+});
+
+/** Fecha de un reclamo en la tabla de la bandeja, por ejemplo "12/03/2026". */
+export function fechaDeLaBandeja(fecha: Date): string {
+  return FORMATO_FECHA.format(fecha);
+}
