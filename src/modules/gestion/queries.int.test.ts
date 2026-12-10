@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { db } from "@/shared/db";
 import { adhesion, area, categoria, ESTADOS_RECLAMO, reclamo, usuario, type EstadoReclamo } from "@/shared/db/schema";
 import { limpiarBase } from "@/shared/db/tests/limpiar-base";
-import { obtenerBandejaDelArea } from "./queries";
+import { obtenerBandejaDelArea, obtenerNombreDelArea } from "./queries";
 
 let electromecanica: number;
 let vial: number;
@@ -72,6 +72,7 @@ describe("obtenerBandejaDelArea", () => {
         id,
         categoriaId: alumbrado,
         categoria: "Alumbrado",
+        area: "Electromecánica",
         direccion: "Av. Ortiz de Ocampo y Bolívar",
         creadoEn,
         adhesiones: 2,
@@ -135,9 +136,31 @@ describe("obtenerBandejaDelArea", () => {
     expect((await obtenerBandejaDelArea(operador.areaId)).map((r) => r.id)).toEqual([id]);
   });
 
+  it("sin área, como la del administrador, trae los reclamos de todas las áreas, con el área de cada uno", async () => {
+    const luminaria = await crearReclamo({ categoriaId: alumbrado });
+    const pozo = await crearReclamo({ categoriaId: bache });
+    await adherir(pozo, 1);
+    await crearReclamo({ categoriaId: bache, estado: "anulado" });
+
+    expect((await obtenerBandejaDelArea(undefined)).map((r) => [r.id, r.area])).toEqual([
+      [pozo, "Mantenimiento vial"],
+      [luminaria, "Electromecánica"],
+    ]);
+  });
+
   it("un área sin reclamos tiene la bandeja vacía", async () => {
     await crearReclamo({ categoriaId: bache });
 
     expect(await obtenerBandejaDelArea(operador.areaId)).toEqual([]);
+  });
+});
+
+describe("obtenerNombreDelArea", () => {
+  it("devuelve el nombre del área", async () => {
+    expect(await obtenerNombreDelArea(operador.areaId)).toBe("Electromecánica");
+  });
+
+  it("si el área no existe, no devuelve nada", async () => {
+    expect(await obtenerNombreDelArea(999_999)).toBeUndefined();
   });
 });

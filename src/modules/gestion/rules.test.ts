@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ESTADOS_RECLAMO, type EstadoReclamo } from "@/shared/db/schema";
-import { estadosSiguientes, puedeCambiarEstado } from "./rules";
+import { direccionDeLaGestion, estadosSiguientes, fechaDeLaBandeja, puedeCambiarEstado } from "./rules";
 
 // Transiciones que puede hacer un operador (G1). Está escrita a mano, aparte de `rules.ts`,
 // para que el test compare contra la decisión y no contra la propia implementación.
@@ -54,5 +54,22 @@ describe("estadosSiguientes", () => {
     expect(estadosSiguientes("resuelto")).toEqual([]);
     expect(estadosSiguientes("rechazado")).toEqual([]);
     expect(estadosSiguientes("anulado")).toEqual([]);
+  });
+});
+
+describe("direccionDeLaGestion", () => {
+  it("lleva a la gestión del reclamo, dentro de la bandeja", () => {
+    expect(direccionDeLaGestion(128)).toBe("/bandeja/128");
+  });
+});
+
+describe("fechaDeLaBandeja", () => {
+  it("muestra día, mes y año", () => {
+    expect(fechaDeLaBandeja(new Date("2026-03-12T15:00:00Z"))).toBe("12/03/2026");
+  });
+
+  it("usa la hora de La Rioja: un reclamo de las 22 h del 11 sigue siendo del 11", () => {
+    // 01:00 UTC del 12 son las 22:00 del 11 en La Rioja (UTC-3).
+    expect(fechaDeLaBandeja(new Date("2026-03-12T01:00:00Z"))).toBe("11/03/2026");
   });
 });
