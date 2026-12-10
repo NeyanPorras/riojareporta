@@ -6,6 +6,7 @@ import {
   direccionDelDetalle,
   direccionDelFiltro,
   marcadorDeReclamo,
+  motivoParaNoAdherir,
   NOMBRE_DEL_ESTADO,
 } from "./rules";
 
@@ -81,5 +82,33 @@ describe("avisoSinReclamos", () => {
 
   it("sin categoría elegida, dice que todavía no hay reclamos", () => {
     expect(avisoSinReclamos(undefined)).toBe("Todavía no hay reclamos.");
+  });
+});
+
+describe("motivoParaNoAdherir", () => {
+  const puede = { estado: "recibido", esAutor: false, yaAdhirio: false } as const;
+
+  it("deja adherir a un reclamo ajeno, recibido o en proceso, al que el vecino todavía no adhirió", () => {
+    expect(motivoParaNoAdherir(puede)).toBeUndefined();
+    expect(motivoParaNoAdherir({ ...puede, estado: "en_proceso" })).toBeUndefined();
+  });
+
+  it("rechaza una segunda adhesión del mismo vecino", () => {
+    expect(motivoParaNoAdherir({ ...puede, yaAdhirio: true })).toBe("Ya adheriste a este reclamo.");
+  });
+
+  it("no deja adherir al propio reclamo", () => {
+    expect(motivoParaNoAdherir({ ...puede, esAutor: true })).toBe("No podés adherir a tu propio reclamo.");
+  });
+
+  it.each(["resuelto", "rechazado", "anulado"] as const)("no deja adherir a un reclamo %s", (estado) => {
+    expect(motivoParaNoAdherir({ ...puede, estado })).toBe(
+      "Solo se puede adherir a un reclamo recibido o en proceso.",
+    );
+  });
+
+  it("cubre todos los estados: solo recibido y en proceso aceptan adhesiones", () => {
+    const aceptan = ESTADOS_RECLAMO.filter((estado) => motivoParaNoAdherir({ ...puede, estado }) === undefined);
+    expect(aceptan).toStrictEqual(["recibido", "en_proceso"]);
   });
 });

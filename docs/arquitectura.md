@@ -98,7 +98,7 @@ Un reclamo se considera cercano a otro si es de **la misma categoría** y está 
 - **Valores fijos con restricción en la base:** los roles (`vecino`, `operador`, `administrador`) y los estados del reclamo (`recibido`, `en_proceso`, `resuelto`, `rechazado`, `anulado`) se exportan como `ROLES` y `ESTADOS_RECLAMO` desde `shared/db/schema.ts`, y la base rechaza cualquier otro valor. Solo los operadores tienen área, y todo operador tiene una.
 - **Cambios de estado:** un operador puede pasar un reclamo de Recibido a En proceso, Resuelto o Rechazado, y de En proceso a Resuelto o Rechazado. Resuelto, Rechazado y Anulado son finales: un reclamo no se reabre, y si el problema vuelve se hace otro. Anular lo hace solo el vecino, mientras el reclamo está en Recibido. Las reglas son `puedeCambiarEstado` y `estadosSiguientes`, en `modules/gestion/rules.ts`, y la de anular es `puedeAnular` (tarea R2), en el módulo `reclamos`.
 - **Ubicación:** la columna `reclamo.ubicacion` es un punto PostGIS con SRID 4326 (coordenadas GPS), definido con el tipo `puntoGps` de `shared/db/punto-gps.ts`. En el código es `{ x: longitud, y: latitud }`. Tiene un índice espacial para la búsqueda de reclamos cercanos.
-- **Un vecino adhiere una sola vez:** además de la regla del módulo `mapa`, la base no admite dos adhesiones del mismo usuario al mismo reclamo.
+- **Adhesiones ("Yo también"):** solo adhiere un vecino, una sola vez por reclamo, nunca a su propio reclamo y solo a reclamos recibidos o en proceso. La regla es `motivoParaNoAdherir`, del módulo `mapa`. Además, la base no admite dos adhesiones del mismo usuario al mismo reclamo: si dos pedidos pasan el control a la vez, se guarda uno solo.
 
 ### Tablas de Better Auth
 

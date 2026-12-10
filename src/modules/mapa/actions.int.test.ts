@@ -1,0 +1,163 @@
+// Test de integración de la acción de adhesión (M6), contra la base de tests real
+// (`npm run test:int`). La sesión se crea en la base y se manda en la cookie firmada, como en
+// `shared/auth/requerir.int.test.ts`, así se prueba también el control de rol de la acción.
+import { serializeSignedCookie } from "better-call";
+import { eq } from "drizzle-orm";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { db } from "@/shared/db";
+import { adhesion, area, categoria, reclamo, usuario, type EstadoReclamo, type Rol } from "@/shared/db/schema";
+import { limpiarBase } from "@/shared/db/tests/limpiar-base";
+
+const CLAVE = "clave-solo-para-tests";
+vi.stubEnv("BETTER_AUTH_SECRET", CLAVE);
+vi.stubEnv("BETTER_AUTH_URL", "http://localhost:3000");
+
+// `headers()` de Next.js solo funciona dentro de un pedido: se reemplaza por los encabezados del
+// pedido simulado. `revalidatePath()` también necesita a Next.js: se registra a qué ruta se llamó.
+let cookieDelPedido = "";
+vi.mock("next/headers", () => ({
+  headers: async () => new Headers(cookieDelPedido ? { cookie: cookieDelPedido } : {}),
+}));
+const revalidatePath = vi.fn();
+vi.mock("next/cache", () => ({ revalidatePath: (ruta: string) => revalidatePath(ruta) }));
+
+// La consulta real, envuelta para que un test pueda simular la carrera de dos toques seguidos.
+vi.mock("./queries", async (original) => {
+  const real = await original<typeof import("./queries")>();
+  return { ...real, obtenerSituacionDeAdhesion: vi.fn(real.obtenerSituacionDeAdhesion) };
+});
+const consultas = await import("./queries");
+
+let auth: typeof import("@/shared/auth").auth;
+let adherirAReclamo: typeof import("./actions").adherirAReclamo;
+beforeAll(async () => {
+  ({ auth } = await import("@/shared/auth"));
+  ({ adherirAReclamo } = await import("./actions"));
+});
+
+let bache: number;
+let autora: string;
+
+beforeEach(async () => {
+  await limpiarBase();
+  cookieDelPedido = "";
+  revalidatePath.mockClear();
+  const [vial] = await db.insert(area).values({ nombre: "Mantenimiento vial" }).returning();
+  [{ id: bache }] = await db
+    .insert(categoria)
+    .values({ nombre: "Bache", areaId: vial.id })
+    .returning({ id: categoria.id });
+  [{ id: autora }] = await db
+    .insert(usuario)
+    .values({ id: "autora", nombre: "Autora del reclamo", email: "autora@ejemplo.com" })
+    .returning({ id: usuario.id });
+});
+
+// Crea un usuario con ese rol, le abre una sesión y la deja en la cookie del pedido.
+async function ingresarComo(rol: Rol): Promise<string> {
+  const { internalAdapter } = await auth.$context;
+  const nuevo = await internalAdapter.createUser(
+    { name: `Usuario ${rol}`, email: `${rol}@ejemplo.com`, emailVerified: true },
+    { method: "email-password" },
+  );
+  let areaId: number | null = null;
+  if (rol === "operador") {
+    [{ id: areaId }] = await db.insert(area).values({ nombre: "Alumbrado" }).returning({ id: area.id });
+  }
+  await db.update(usuario).set({ rol, areaId }).where(eq(usuario.id, nuevo.id));
+  await entrarConLaSesionDe(nuevo.id);
+  return nuevo.id;
+}
+
+async function entrarConLaSesionDe(usuarioId: string) {
+  const { internalAdapter } = await auth.$context;
+  const nuevaSesion = await internalAdapter.createSession(usuarioId);
+  const cookie = await serializeSignedCookie("better-auth.session_token", nuevaSesion.token, CLAVE);
+  cookieDelPedido = cookie.split(";")[0];
+}
+
+function crearReclamo(estado: EstadoReclamo = "recibido") {
+  return db
+    .insert(reclamo)
+    .values({ usuarioId: autora, categoriaId: bache, ubicacion: { x: -66.8558, y: -29.4131 }, descripcion: "Pozo", estado })
+    .returning({ id: reclamo.id })
+    .then(([fila]) => fila.id);
+}
+
+const adhesionesDe = (reclamoId: number) =>
+  db.select({ usuarioId: adhesion.usuarioId }).from(adhesion).where(eq(adhesion.reclamoId, reclamoId));
+
+describe("adherirAReclamo", () => {
+  it("un vecino adhiere a un reclamo ajeno: queda la adhesión y se actualiza el detalle", async () => {
+    const id = await crearReclamo();
+    const vecino = await ingresarComo("vecino");
+
+    expect(await adherirAReclamo(id)).toStrictEqual({ ok: true });
+
+    expect(await adhesionesDe(id)).toStrictEqual([{ usuarioId: vecino }]);
+    expect(revalidatePath).toHaveBeenCalledWith(`/reclamos/${id}`);
+  });
+
+  it("rechaza una segunda adhesión del mismo vecino, y sigue habiendo una sola", async () => {
+    const id = await crearReclamo();
+    const vecino = await ingresarComo("vecino");
+    await adherirAReclamo(id);
+
+    expect(await adherirAReclamo(id)).toStrictEqual({ ok: false, error: "Ya adheriste a este reclamo." });
+
+    expect(await adhesionesDe(id)).toStrictEqual([{ usuarioId: vecino }]);
+  });
+
+  it("si dos toques seguidos pasan el control a la vez, la base guarda una sola adhesión", async () => {
+    const id = await crearReclamo();
+    const vecino = await ingresarComo("vecino");
+    await adherirAReclamo(id);
+    // El segundo pedido leyó la situación antes de que se guardara la primera adhesión.
+    vi.mocked(consultas.obtenerSituacionDeAdhesion).mockResolvedValueOnce({
+      estado: "recibido",
+      esAutor: false,
+      yaAdhirio: false,
+    });
+
+    expect(await adherirAReclamo(id)).toStrictEqual({ ok: false, error: "Ya adheriste a este reclamo." });
+
+    expect(await adhesionesDe(id)).toStrictEqual([{ usuarioId: vecino }]);
+  });
+
+  it("no deja adherir al propio reclamo", async () => {
+    const id = await crearReclamo();
+    await db.update(usuario).set({ rol: "vecino" }).where(eq(usuario.id, autora));
+    await entrarConLaSesionDe(autora);
+
+    expect(await adherirAReclamo(id)).toStrictEqual({ ok: false, error: "No podés adherir a tu propio reclamo." });
+    expect(await adhesionesDe(id)).toStrictEqual([]);
+  });
+
+  it("no deja adherir a un reclamo resuelto", async () => {
+    const id = await crearReclamo("resuelto");
+    await ingresarComo("vecino");
+
+    expect(await adherirAReclamo(id)).toStrictEqual({
+      ok: false,
+      error: "Solo se puede adherir a un reclamo recibido o en proceso.",
+    });
+    expect(await adhesionesDe(id)).toStrictEqual([]);
+    expect(revalidatePath).not.toHaveBeenCalled();
+  });
+
+  it("avisa si el reclamo no existe", async () => {
+    await ingresarComo("vecino");
+
+    for (const id of [999, 0, -1, 1.5, Number.NaN]) {
+      expect(await adherirAReclamo(id)).toStrictEqual({ ok: false, error: "Ese reclamo no existe." });
+    }
+  });
+
+  it.each(["operador", "administrador"] as const)("un %s no puede adherir", async (rol) => {
+    const id = await crearReclamo();
+    await ingresarComo(rol);
+
+    await expect(adherirAReclamo(id)).rejects.toThrow("No tenés permiso para hacer esto.");
+    expect(await adhesionesDe(id)).toStrictEqual([]);
+  });
+});
