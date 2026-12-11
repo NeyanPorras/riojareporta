@@ -1,6 +1,6 @@
 "use server";
 
-import { and, eq, exists, ne, not, sql } from "drizzle-orm";
+import { and, eq, ne, sql } from "drizzle-orm";
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { requerirRol } from "@/shared/auth";
@@ -64,19 +64,40 @@ async function cambiarActiva(id: number, activa: boolean) {
   // Fuera de cualquier `try`: sin sesión, `requerirRol` lleva al ingreso lanzando un error.
   await requerirRol("administrador");
   if (!Number.isSafeInteger(id)) return;
-  // La condición va en el mismo `update`, así no la cambia otro administrador entre medio.
-  const conAreaActiva = exists(
-    db
-      .select({ uno: sql`1` })
-      .from(area)
-      .where(and(eq(area.id, categoria.areaId), eq(area.activa, true))),
-  );
-  await db
-    .update(categoria)
-    .set({ activa })
-    .where(and(eq(categoria.id, id), activa ? conAreaActiva : undefined));
+  if (!activa) {
+    await db.update(categoria).set({ activa }).where(eq(categoria.id, id));
+  } else {
+    await db.transaction(async (tx) => {
+      // Traba la categoría y después su área (ver `trabarArea`), y recién entonces mira si el área está activa.
+      const [actual] = await tx
+        .select({ areaId: categoria.areaId })
+        .from(categoria)
+        .where(eq(categoria.id, id))
+        .for("update");
+      if (!actual || !(await trabarArea(tx, actual.areaId))?.activa) return;
+      await tx.update(categoria).set({ activa }).where(eq(categoria.id, id));
+    });
+  }
   // Vuelve a dibujar la tabla con el cambio.
   refresh();
+}
+
+/** Una transacción de Drizzle, la que recibe `db.transaction`. */
+type Transaccion = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+/**
+ * Traba la fila de un área hasta el final de la transacción y la devuelve, o `undefined` si no
+ * existe. Las tres acciones que pueden dejar una categoría activa en un área dada de baja (dar de
+ * baja un área, dar de alta una categoría y guardar una categoría) la traban antes de mirar nada:
+ * así, si dos administradores hacen una de ellas a la vez sobre la misma área, la segunda espera a
+ * que termine la primera y ve su cambio. Un `update` con la condición adentro no alcanza, porque
+ * con el aislamiento por defecto de PostgreSQL (`read committed`) solo traba la fila que cambia.
+ * Cuando hace falta trabar también una categoría, se traba primero la categoría y después el área,
+ * siempre en ese orden, para que dos acciones no queden esperándose entre sí.
+ */
+async function trabarArea(tx: Transaccion, id: number) {
+  const [fila] = await tx.select({ activa: area.activa }).from(area).where(eq(area.id, id)).for("update");
+  return fila;
 }
 
 const NOMBRE_REPETIDO = "Ya hay una categoría con ese nombre.";
@@ -86,49 +107,54 @@ async function guardarCategoria(datos: FormData, id?: number): Promise<EstadoDel
   const valores = { nombre: texto(datos.get("nombre")), areaId: texto(datos.get("areaId")) };
   const validada = validarCategoria(valores);
   if (!validada.ok) return { errores: validada.errores, valores };
+  if (id !== undefined && !Number.isSafeInteger(id)) redirect(RUTA_CATEGORIAS);
 
-  let areaActualId: number | undefined;
-  if (id !== undefined) {
-    const [actual] = Number.isSafeInteger(id)
-      ? await db.select({ areaId: categoria.areaId }).from(categoria).where(eq(categoria.id, id))
-      : [];
-    // Otro administrador la pudo haber borrado; hoy no hay forma de borrar una, pero por las dudas.
-    if (!actual) redirect(RUTA_CATEGORIAS);
-    areaActualId = actual.areaId;
-  }
-
-  // El área tiene que existir y estar activa. Al editar, se puede dejar la que ya tenía aunque
-  // la hayan dado de baja (G9): el formulario la sigue ofreciendo.
-  const [areaElegida] = await db
-    .select({ activa: area.activa })
-    .from(area)
-    .where(eq(area.id, validada.areaId));
-  if (!areaElegida || (!areaElegida.activa && validada.areaId !== areaActualId)) {
-    return { errores: { areaId: "Esa área ya no está disponible. Elegí otra." }, valores };
-  }
-
-  // Dos categorías no pueden llamarse igual, aunque cambien las mayúsculas: el vecino no las distinguiría.
-  const [repetida] = await db
-    .select({ id: categoria.id })
-    .from(categoria)
-    .where(
-      and(
-        sql`lower(${categoria.nombre}) = lower(${validada.nombre})`,
-        id === undefined ? undefined : ne(categoria.id, id),
-      ),
-    )
-    .limit(1);
-  if (repetida) return { errores: { nombre: NOMBRE_REPETIDO }, valores };
-
-  const fila = { nombre: validada.nombre, areaId: validada.areaId };
+  let resultado: ErroresDeCategoria | "no existe" | undefined;
   try {
-    if (id === undefined) await db.insert(categoria).values(fila);
-    else await db.update(categoria).set(fila).where(eq(categoria.id, id));
+    resultado = await db.transaction(async (tx): Promise<ErroresDeCategoria | "no existe" | undefined> => {
+      let areaActualId: number | undefined;
+      if (id !== undefined) {
+        const [actual] = await tx
+          .select({ areaId: categoria.areaId })
+          .from(categoria)
+          .where(eq(categoria.id, id))
+          .for("update");
+        // Otro administrador la pudo haber borrado; hoy no hay forma de borrar una, pero por las dudas.
+        if (!actual) return "no existe";
+        areaActualId = actual.areaId;
+      }
+
+      // El área tiene que existir y estar activa. Al editar, se puede dejar la que ya tenía aunque
+      // la hayan dado de baja (G9): el formulario la sigue ofreciendo.
+      const areaElegida = await trabarArea(tx, validada.areaId);
+      if (!areaElegida || (!areaElegida.activa && validada.areaId !== areaActualId)) {
+        return { areaId: "Esa área ya no está disponible. Elegí otra." };
+      }
+
+      // Dos categorías no pueden llamarse igual, aunque cambien las mayúsculas: el vecino no las distinguiría.
+      const [repetida] = await tx
+        .select({ id: categoria.id })
+        .from(categoria)
+        .where(
+          and(
+            sql`lower(${categoria.nombre}) = lower(${validada.nombre})`,
+            id === undefined ? undefined : ne(categoria.id, id),
+          ),
+        )
+        .limit(1);
+      if (repetida) return { nombre: NOMBRE_REPETIDO };
+
+      const fila = { nombre: validada.nombre, areaId: validada.areaId };
+      if (id === undefined) await tx.insert(categoria).values(fila);
+      else await tx.update(categoria).set(fila).where(eq(categoria.id, id));
+      return undefined;
+    });
   } catch (error) {
     // Si otro administrador guardó el mismo nombre recién, la restricción `unique` de la base lo frena.
     if (esNombreRepetido(error)) return { errores: { nombre: NOMBRE_REPETIDO }, valores };
     throw error;
   }
+  if (resultado !== undefined && resultado !== "no existe") return { errores: resultado, valores };
   // Fuera del `try`: `redirect` corta lanzando un error.
   redirect(RUTA_CATEGORIAS);
 }
@@ -169,17 +195,17 @@ export async function editarArea(
 export async function darDeBajaArea(id: number): Promise<void> {
   await requerirRol("administrador");
   if (!Number.isSafeInteger(id)) return;
-  // La condición va en el mismo `update`, así no la cambia otro administrador entre medio.
-  const conCategoriasActivas = exists(
-    db
-      .select({ uno: sql`1` })
+  await db.transaction(async (tx) => {
+    // Traba el área antes de mirar sus categorías (ver `trabarArea`).
+    if (!(await trabarArea(tx, id))) return;
+    const [conCategoriasActivas] = await tx
+      .select({ id: categoria.id })
       .from(categoria)
-      .where(and(eq(categoria.areaId, area.id), eq(categoria.activa, true))),
-  );
-  await db
-    .update(area)
-    .set({ activa: false })
-    .where(and(eq(area.id, id), not(conCategoriasActivas)));
+      .where(and(eq(categoria.areaId, id), eq(categoria.activa, true)))
+      .limit(1);
+    if (conCategoriasActivas) return;
+    await tx.update(area).set({ activa: false }).where(eq(area.id, id));
+  });
   refresh();
 }
 

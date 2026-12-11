@@ -3,7 +3,7 @@
 // `src/shared/auth/requerir.int.test.ts`, así se prueba también que solo un administrador puede usarlas.
 import { serializeSignedCookie } from "better-call";
 import { asc, eq } from "drizzle-orm";
-import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { db } from "@/shared/db";
 import { area, categoria, reclamo, usuario, type Rol } from "@/shared/db/schema";
 import { limpiarBase } from "@/shared/db/tests/limpiar-base";
@@ -363,5 +363,83 @@ describe("darDeBajaArea y darDeAltaArea", () => {
     expect(await acciones.crearCategoria({}, formulario("Basural", ambiente))).toMatchObject({
       errores: { areaId: "Esa área ya no está disponible. Elegí otra." },
     });
+  });
+});
+
+describe("dos administradores a la vez (G9)", () => {
+  beforeEach(() => ingresarComo("administrador"));
+
+  // Otro administrador, en otra conexión: empieza una transacción, hace sus cambios y la deja
+  // abierta, trabando las filas que tocó, hasta que se llame a la función que devuelve. Si el test
+  // falla antes, se termina igual al final, así no quedan filas trabadas para los tests siguientes.
+  async function otroAdministradorSinTerminar(...sentencias: { text: string; values: unknown[] }[]) {
+    const cliente = await db.$client.connect();
+    await cliente.query("begin");
+    for (const sentencia of sentencias) await cliente.query(sentencia);
+    let terminada = false;
+    const terminar = async () => {
+      if (terminada) return;
+      terminada = true;
+      await cliente.query("commit");
+      cliente.release();
+    };
+    onTestFinished(terminar);
+    return terminar;
+  }
+
+  // La acción sigue esperando 300 ms después de empezar: está trabada por la otra transacción.
+  const sigueEsperando = (accion: Promise<unknown>) =>
+    Promise.race([
+      accion.then(
+        () => false,
+        () => false,
+      ),
+      new Promise<boolean>((resolver) => setTimeout(() => resolver(true), 300)),
+    ]);
+
+  const trabarArea = (id: number) => ({ text: "select id from area where id = $1 for update", values: [id] });
+
+  it("dar de alta una categoría espera a quien da de baja su área, y entonces no la activa", async () => {
+    await db.update(categoria).set({ activa: false }).where(eq(categoria.id, bache));
+    const terminar = await otroAdministradorSinTerminar(trabarArea(vial), {
+      text: "update area set activa = false where id = $1",
+      values: [vial],
+    });
+
+    const alta = acciones.darDeAltaCategoria(bache);
+    expect(await sigueEsperando(alta)).toBe(true);
+    await terminar();
+    await alta;
+
+    expect(await categorias()).toEqual([{ nombre: "Bache", areaId: vial, activa: false }]);
+  });
+
+  it("dar de baja un área espera a quien da de alta una de sus categorías, y entonces no la da de baja", async () => {
+    await db.update(categoria).set({ activa: false }).where(eq(categoria.id, bache));
+    const terminar = await otroAdministradorSinTerminar(trabarArea(vial), {
+      text: "update categoria set activa = true where id = $1",
+      values: [bache],
+    });
+
+    const baja = acciones.darDeBajaArea(vial);
+    expect(await sigueEsperando(baja)).toBe(true);
+    await terminar();
+    await baja;
+
+    expect((await areas())[0]).toEqual({ nombre: "Mantenimiento vial", activa: true });
+  });
+
+  it("guardar una categoría espera a quien da de baja el área elegida, y entonces avisa que ya no está", async () => {
+    const terminar = await otroAdministradorSinTerminar(trabarArea(ambiente), {
+      text: "update area set activa = false where id = $1",
+      values: [ambiente],
+    });
+
+    const alta = acciones.crearCategoria({}, formulario("Basural", ambiente));
+    expect(await sigueEsperando(alta)).toBe(true);
+    await terminar();
+
+    expect(await alta).toMatchObject({ errores: { areaId: "Esa área ya no está disponible. Elegí otra." } });
+    expect(await categorias()).toEqual([{ nombre: "Bache", areaId: vial, activa: true }]);
   });
 });
