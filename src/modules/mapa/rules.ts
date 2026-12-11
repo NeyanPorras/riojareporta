@@ -20,7 +20,7 @@ export const MAYOR_ID = 2_147_483_647;
 /**
  * El número de reclamo de la dirección del detalle (`/reclamos/12`), o `undefined` si no es un
  * número de reclamo posible. Así una dirección mal escrita muestra "no encontrado" en lugar de
- * un error de la base.
+ * un error de la base. La gestión (`/bandeja/12`, G6) lo usa igual.
  */
 export function idDelDetalle(valor: string): number | undefined {
   if (!/^\d+$/.test(valor)) return undefined;

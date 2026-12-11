@@ -1,9 +1,19 @@
-// Tests de integración de las consultas del módulo: la bandeja del área (G2) y la administración
-// de categorías (G8), contra la base de tests real (`npm run test:int`).
+// Tests de integración de las consultas del módulo: la bandeja del área (G2), la gestión de un
+// reclamo (G6) y la administración de categorías (G8), contra la base de tests real (`npm run test:int`).
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { db } from "@/shared/db";
-import { adhesion, area, categoria, ESTADOS_RECLAMO, reclamo, usuario, type EstadoReclamo } from "@/shared/db/schema";
+import {
+  adhesion,
+  area,
+  categoria,
+  ESTADOS_RECLAMO,
+  historialEstado,
+  reclamo,
+  reclamoFoto,
+  usuario,
+  type EstadoReclamo,
+} from "@/shared/db/schema";
 import { limpiarBase } from "@/shared/db/tests/limpiar-base";
 import {
   obtenerAreasParaElegir,
@@ -12,6 +22,7 @@ import {
   obtenerCategoriasDeLaBandeja,
   obtenerCategoriasParaAdministrar,
   obtenerNombreDelArea,
+  obtenerReclamoParaGestionar,
 } from "./queries";
 
 let electromecanica: number;
@@ -208,6 +219,107 @@ describe("obtenerBandejaDelArea con filtros (G4)", () => {
     await crearReclamo({ categoriaId: alumbrado });
 
     expect((await obtenerBandejaDelArea(undefined, { categoriaId: bache })).map((r) => r.id)).toStrictEqual([deBache]);
+  });
+});
+
+describe("obtenerReclamoParaGestionar (G6)", () => {
+  it("devuelve todos los datos del reclamo, con sus fotos y su historial en orden, y nada más", async () => {
+    const creadoEn = new Date("2026-03-12T13:41:00Z");
+    const id = await crearReclamo({ categoriaId: alumbrado, creadoEn, direccion: "Av. Ortiz de Ocampo y Bolívar" });
+    await adherir(id, 2);
+    await db.insert(reclamoFoto).values([
+      { reclamoId: id, url: "https://fotos.ejemplo.com/1.jpg" },
+      { reclamoId: id, url: "https://fotos.ejemplo.com/2.jpg" },
+    ]);
+    await db.insert(historialEstado).values([
+      // Se cargan desordenados: la consulta los ordena por fecha.
+      {
+        reclamoId: id,
+        usuarioId: "operador",
+        estadoAnterior: "recibido",
+        estadoNuevo: "en_proceso",
+        observacion: "Se asignó cuadrilla",
+        creadoEn: new Date("2026-03-13T12:12:00Z"),
+      },
+      { reclamoId: id, usuarioId: vecina, estadoAnterior: null, estadoNuevo: "recibido", creadoEn },
+    ]);
+    await db.update(reclamo).set({ estado: "en_proceso" }).where(eq(reclamo.id, id));
+
+    // `toStrictEqual` falla si aparece cualquier otro dato, por ejemplo el correo de quien hizo el reclamo.
+    expect(await obtenerReclamoParaGestionar(id, operador.areaId)).toStrictEqual({
+      id,
+      categoria: "Alumbrado",
+      area: "Electromecánica",
+      estado: "en_proceso",
+      descripcion: "Descripción",
+      direccion: "Av. Ortiz de Ocampo y Bolívar",
+      ubicacion: PLAZA,
+      creadoEn,
+      adhesiones: 2,
+      fotos: ["https://fotos.ejemplo.com/1.jpg", "https://fotos.ejemplo.com/2.jpg"],
+      historial: [
+        {
+          estadoAnterior: null,
+          estadoNuevo: "recibido",
+          observacion: null,
+          creadoEn,
+          quien: { nombre: "Vecina de La Rioja", rol: "vecino" },
+        },
+        {
+          estadoAnterior: "recibido",
+          estadoNuevo: "en_proceso",
+          observacion: "Se asignó cuadrilla",
+          creadoEn: new Date("2026-03-13T12:12:00Z"),
+          quien: { nombre: "Operador", rol: "operador" },
+        },
+      ],
+    });
+  });
+
+  it("un reclamo sin fotos, sin adhesiones y sin historial trae listas vacías y cero", async () => {
+    const id = await crearReclamo({ categoriaId: alumbrado });
+
+    expect(await obtenerReclamoParaGestionar(id, operador.areaId)).toMatchObject({
+      direccion: null,
+      adhesiones: 0,
+      fotos: [],
+      historial: [],
+    });
+  });
+
+  it("si dos cambios tienen la misma fecha, van en el orden en que se guardaron", async () => {
+    const id = await crearReclamo({ categoriaId: alumbrado });
+    const mismaFecha = new Date("2026-03-13T12:00:00Z");
+    await db.insert(historialEstado).values([
+      { reclamoId: id, usuarioId: "operador", estadoAnterior: "recibido", estadoNuevo: "en_proceso", creadoEn: mismaFecha },
+      { reclamoId: id, usuarioId: "operador", estadoAnterior: "en_proceso", estadoNuevo: "resuelto", creadoEn: mismaFecha },
+    ]);
+
+    const reclamoGestionado = await obtenerReclamoParaGestionar(id, operador.areaId);
+    expect(reclamoGestionado?.historial.map((entrada) => entrada.estadoNuevo)).toStrictEqual(["en_proceso", "resuelto"]);
+  });
+
+  it("un operador no puede abrir un reclamo de otra área", async () => {
+    const id = await crearReclamo({ categoriaId: bache });
+
+    expect(await obtenerReclamoParaGestionar(id, operador.areaId)).toBeUndefined();
+  });
+
+  it("sin área, como la del administrador, abre los reclamos de cualquier área", async () => {
+    const id = await crearReclamo({ categoriaId: bache });
+
+    expect(await obtenerReclamoParaGestionar(id, undefined)).toMatchObject({ id, area: "Mantenimiento vial" });
+  });
+
+  it("un reclamo anulado no se abre, como tampoco aparece en la bandeja", async () => {
+    const id = await crearReclamo({ categoriaId: alumbrado, estado: "anulado" });
+
+    expect(await obtenerReclamoParaGestionar(id, operador.areaId)).toBeUndefined();
+    expect(await obtenerReclamoParaGestionar(id, undefined)).toBeUndefined();
+  });
+
+  it("un reclamo que no existe no devuelve nada", async () => {
+    expect(await obtenerReclamoParaGestionar(999_999, undefined)).toBeUndefined();
   });
 });
 

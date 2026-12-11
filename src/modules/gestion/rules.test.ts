@@ -7,8 +7,11 @@ import {
   estadosSiguientes,
   fechaDeLaBandeja,
   filtroDeLaBandeja,
+  fechaYHoraDelHistorial,
   LARGO_MAXIMO_DEL_NOMBRE,
+  lineaDelHistorial,
   puedeCambiarEstado,
+  textoDeAdhesionesDeLaGestion,
   validarCategoria,
 } from "./rules";
 
@@ -177,5 +180,61 @@ describe("validarCategoria", () => {
       ok: false,
       errores: { nombre: "Escribí el nombre de la categoría.", areaId: "Elegí el área que atiende la categoría." },
     });
+  });
+});
+
+describe("fechaYHoraDelHistorial", () => {
+  it("muestra el día y la hora de La Rioja, en 24 horas", () => {
+    // 13:41 en UTC son las 10:41 en La Rioja (UTC−3).
+    expect(fechaYHoraDelHistorial(new Date("2026-03-12T13:41:00Z"))).toBe("12/03/2026 10:41");
+    expect(fechaYHoraDelHistorial(new Date("2026-03-13T02:05:00Z"))).toBe("12/03/2026 23:05");
+  });
+});
+
+describe("lineaDelHistorial", () => {
+  const recibido = {
+    estadoAnterior: null,
+    estadoNuevo: "recibido" as const,
+    observacion: null,
+    creadoEn: new Date("2026-03-12T13:41:00Z"),
+    quien: { nombre: "Vecina de La Rioja", rol: "vecino" as const },
+  };
+
+  it("el registro de cuando se hizo el reclamo dice el estado y la fecha, sin nombrar al vecino", () => {
+    expect(lineaDelHistorial(recibido)).toBe("Recibido · 12/03/2026 10:41");
+  });
+
+  it("un cambio de estado dice quién lo hizo y, si la hay, la observación entre comillas", () => {
+    expect(
+      lineaDelHistorial({
+        estadoAnterior: "recibido",
+        estadoNuevo: "en_proceso",
+        observacion: "Se asignó cuadrilla",
+        creadoEn: new Date("2026-03-13T12:12:00Z"),
+        quien: { nombre: "J. Pérez", rol: "operador" },
+      }),
+    ).toBe('En proceso · 13/03/2026 09:12 · operador J. Pérez · "Se asignó cuadrilla"');
+  });
+
+  it("sin observación, o con una vacía, no muestra las comillas", () => {
+    for (const observacion of [null, "", "   "]) {
+      expect(
+        lineaDelHistorial({
+          estadoAnterior: "en_proceso",
+          estadoNuevo: "resuelto",
+          observacion,
+          creadoEn: new Date("2026-03-14T15:00:00Z"),
+          quien: { nombre: "Ana Gómez", rol: "administrador" },
+        }),
+      ).toBe("Resuelto · 14/03/2026 12:00 · administrador Ana Gómez");
+    }
+  });
+});
+
+describe("textoDeAdhesionesDeLaGestion", () => {
+  it("dice cuántos vecinos adhirieron, como en el encabezado del wireframe", () => {
+    expect(textoDeAdhesionesDeLaGestion(0)).toBe("Sin adhesiones");
+    expect(textoDeAdhesionesDeLaGestion(1)).toBe("1 adhesión");
+    expect(textoDeAdhesionesDeLaGestion(12)).toBe("12 adhesiones");
   });
 });
