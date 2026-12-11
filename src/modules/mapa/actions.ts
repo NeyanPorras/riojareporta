@@ -7,9 +7,10 @@ import { revalidatePath } from "next/cache";
 import { requerirRol } from "@/shared/auth";
 import { db } from "@/shared/db";
 import { adhesion } from "@/shared/db/schema";
+import { obtenerReclamosCercanos } from "./cercanos";
 import { obtenerSituacionDeAdhesion } from "./queries";
 import { direccionDelDetalle, motivoParaNoAdherir, YA_ADHERISTE } from "./rules";
-import { esquemaIdDeReclamo, RECLAMO_INEXISTENTE } from "./schema";
+import { esquemaConsultaDeCercanos, esquemaIdDeReclamo, RECLAMO_INEXISTENTE, type ConsultaDeCercanos } from "./schema";
 
 /** Lo que devuelve "Yo también" a la pantalla: si salió bien, o el mensaje que se le muestra al vecino. */
 export type ResultadoAdhesion = { ok: true } | { ok: false; mensaje: string };
@@ -40,4 +41,26 @@ export async function adherirAReclamo(reclamoId: number): Promise<ResultadoAdhes
   // El detalle (M5) muestra la cantidad de adhesiones.
   revalidatePath(direccionDelDetalle(reclamoId));
   return { ok: true };
+}
+
+/** El reclamo cercano que muestra el aviso (M9): su número, para abrir el detalle, y a cuántos metros está. */
+export type ReclamoCercanoParaAvisar = { id: number; distancia: number };
+
+/**
+ * El reclamo más cercano de la misma categoría a 30 m o menos de la ubicación, para el aviso del
+ * paso 3 del nuevo reclamo (M9), o `undefined` si no hay ninguno. Solo cuenta los que aceptan
+ * adhesiones (`obtenerReclamosCercanos`). Con datos inválidos tampoco devuelve nada: el aviso es
+ * una ayuda, y el vecino puede seguir con su reclamo.
+ */
+export async function buscarReclamoCercano(consulta: ConsultaDeCercanos): Promise<ReclamoCercanoParaAvisar | undefined> {
+  await requerirRol("vecino");
+  const datos = esquemaConsultaDeCercanos.safeParse(consulta);
+  if (!datos.success) return undefined;
+
+  const { latitud, longitud } = datos.data.ubicacion;
+  const [masCercano] = await obtenerReclamosCercanos({
+    ubicacion: { x: longitud, y: latitud },
+    categoriaId: datos.data.categoriaId,
+  });
+  return masCercano && { id: masCercano.id, distancia: masCercano.distancia };
 }

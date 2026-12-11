@@ -1,6 +1,6 @@
 // Reglas de negocio del módulo `mapa`: funciones puras, sin base de datos ni pantalla.
 
-import type { EstadoReclamo } from "@/shared/db/schema";
+import type { EstadoReclamo, Rol } from "@/shared/db/schema";
 import type { MarcadorDelMapa } from "@/shared/ui/mapa";
 import { NOMBRE_DEL_ESTADO } from "@/shared/ui/nombre-del-estado";
 import type { ReclamoDelMapa } from "./queries";
@@ -114,9 +114,11 @@ export type BotonDeAdhesion =
   | { tipo: "ingresar" }
   | { tipo: "ninguno" };
 
-/** Quién mira el detalle, si tiene sesión: su rol y su relación con el reclamo. */
-/** El rol puede faltar si el usuario no tiene ninguno: entonces no ve el botón. */
-export type VisitanteDelDetalle = { rol?: string | null; esAutor: boolean; yaAdhirio: boolean };
+/**
+ * Quién mira el detalle, si tiene sesión: su rol y su relación con el reclamo. El rol puede faltar
+ * si el usuario no tiene ninguno: entonces no ve el botón.
+ */
+export type VisitanteDelDetalle = { rol?: Rol | null; esAutor: boolean; yaAdhirio: boolean };
 
 /**
  * Qué muestra el detalle en el lugar del botón "Yo también", según quién lo mira (M7). Sigue la
@@ -134,4 +136,14 @@ export function botonDeAdhesion(estado: EstadoReclamo, visitante: VisitanteDelDe
   if (visitante.yaAdhirio) return { tipo: "adherir", adherido: true };
   if (visitante.esAutor && ESTADOS_QUE_ACEPTAN_ADHESION.includes(estado)) return { tipo: "aviso", mensaje: motivo };
   return { tipo: "ninguno" };
+}
+
+/**
+ * El texto del aviso de reclamo cercano (M9, docs/wireframes 4c): "Ya hay un reclamo de bache a
+ * 25 m.". La distancia va en metros enteros; a menos de un metro, dice que está en el mismo lugar.
+ */
+export function textoDelAvisoCercano(categoria: string, distancia: number): string {
+  const metros = Math.round(distancia);
+  const donde = metros < 1 ? "en el mismo lugar" : `a ${metros} m`;
+  return `Ya hay un reclamo de ${categoria.toLowerCase()} ${donde}.`;
 }

@@ -1,9 +1,11 @@
+import { execFileSync } from "node:child_process";
 import { expect, test, type Page } from "@playwright/test";
 import { ESTILO_MAPA } from "@/shared/ui/mapa-config";
 import { foto, simularAlmacenamiento } from "./fotos-de-prueba";
 import { ARCHIVO_SESION_VECINO } from "./sesiones";
 
-// Pantalla 4, Nuevo reclamo, paso 3 (R7): la ubicación por GPS con el pin ajustable. Playwright
+// Pantalla 4, Nuevo reclamo, paso 3 (R7): la ubicación por GPS con el pin ajustable, y el aviso de
+// reclamo cercano (M9). Playwright
 // simula el GPS del navegador: con `geolocation` y el permiso, el navegador "está" en ese lugar;
 // sin el permiso, el pedido de ubicación falla como cuando el vecino no lo da.
 
@@ -133,6 +135,58 @@ test.describe("sin permiso para usar la ubicación", () => {
     await expect(pin(page)).toBeVisible();
     await expect(estado(page)).toHaveText("Ubicación marcada en el mapa. Podés moverla si hace falta.");
     await siguiente(page).click();
+    await expect(page.getByText("Paso 4 de 5")).toBeVisible();
+  });
+});
+
+test.describe("aviso de reclamo cercano (M9)", () => {
+  test.use({ permissions: ["geolocation"] });
+
+  function reclamoCercano(...argumentos: string[]): string {
+    return execFileSync(process.execPath, ["--import", "tsx", "e2e/reclamo-cercano-de-prueba.ts", ...argumentos], {
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "inherit"],
+    });
+  }
+
+  let reclamo: { usuarioId: string; id: number };
+  // Cada proceso usa su propio lugar, a 1 km de los demás y lejos de la plaza, para que un reclamo
+  // de prueba no aparezca en el aviso de otro test.
+  let lugar: { latitude: number; longitude: number };
+
+  test.beforeAll(() => {
+    lugar = { latitude: -29.43 - test.info().parallelIndex * 0.01, longitude: -66.87 };
+    // Unos 20 m al norte del vecino: 0,00018 grados de latitud son unos 20 m.
+    reclamo = JSON.parse(
+      reclamoCercano("crear", String(lugar.longitude), String(lugar.latitude + 0.00018)).trim().split("\n").at(-1)!,
+    );
+  });
+
+  test.afterAll(() => {
+    if (reclamo) reclamoCercano("borrar", reclamo.usuarioId);
+  });
+
+  const aviso = (page: Page) => page.getByRole("main").getByRole("alert");
+
+  test("si hay un reclamo de la misma categoría a menos de 30 m, lo avisa con Ver y adherir", async ({ page, context }) => {
+    await context.setGeolocation(lugar);
+    await irAlPaso3(page);
+
+    await expect(aviso(page)).toContainText(/Ya hay un reclamo de bache a (19|20|21) m\./);
+    const ver = aviso(page).getByRole("link", { name: "Ver y adherir" });
+    await expect(ver).toHaveAttribute("href", `/reclamos/${reclamo.id}`);
+
+    await ver.click();
+    await expect(page.getByRole("heading", { level: 1, name: `Reclamo ${reclamo.id}` })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Yo también" })).toBeVisible();
+  });
+
+  test("Es otro, continuar sigue con el reclamo nuevo", async ({ page, context }) => {
+    await context.setGeolocation(lugar);
+    await irAlPaso3(page);
+
+    await aviso(page).getByRole("button", { name: "Es otro, continuar" }).click();
+
     await expect(page.getByText("Paso 4 de 5")).toBeVisible();
   });
 });
