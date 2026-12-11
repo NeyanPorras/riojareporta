@@ -19,8 +19,9 @@ async function main() {
     if (accion === "borrar" && primero) {
       await borrarAdministracionDePrueba(db, primero);
     } else if (accion === "usuario" && primero && segundo) {
-      // Un vecino, como queda al registrarse. El nombre empieza con el prefijo, así `borrar` lo encuentra.
-      await db.insert(usuario).values({ id: crypto.randomUUID(), nombre: primero, email: segundo });
+      // Un vecino que entró con Google, con el correo verificado: solo a esos se los puede hacer
+      // operador (#115). El nombre empieza con el prefijo, así `borrar` lo encuentra.
+      await db.insert(usuario).values({ id: crypto.randomUUID(), nombre: primero, email: segundo, emailVerificado: true });
     } else {
       throw new Error("Uso: administracion-de-prueba.ts usuario <nombre> <correo> | borrar <prefijo>");
     }

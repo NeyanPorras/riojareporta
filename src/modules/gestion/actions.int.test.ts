@@ -454,10 +454,11 @@ async function esperandoUnBloqueo(): Promise<boolean> {
 }
 
 describe("operadores (G10)", () => {
-  // Usuarios registrados por su cuenta, como lo hace Better Auth: todos empiezan como vecinos.
+  // Usuarios registrados por su cuenta, como lo hace Better Auth: todos empiezan como vecinos. Juana
+  // entró con Google, así que su correo está verificado.
   beforeEach(async () => {
     await db.insert(usuario).values([
-      { id: "juana", nombre: "Juana Pérez", email: "juana@ejemplo.com" },
+      { id: "juana", nombre: "Juana Pérez", email: "juana@ejemplo.com", emailVerificado: true },
       { id: "pedro", nombre: "Pedro Gómez", email: "pedro@ejemplo.com", rol: "operador", areaId: vial },
       { id: "jefa", nombre: "Jefa", email: "jefa@ejemplo.com", rol: "administrador" },
     ]);
@@ -540,6 +541,18 @@ describe("operadores (G10)", () => {
         valores: { correo, areaId: String(ambiente) },
       });
       expect(await usuarios()).toEqual(AL_INICIO());
+    });
+
+    it("no lo hace si el correo no está verificado: pudo registrarlo otra persona (#115)", async () => {
+      // Se registró con correo y contraseña, que hoy no se verifican.
+      await db.insert(usuario).values({ id: "luis", nombre: "Luis", email: "luis@ejemplo.com" });
+
+      expect(await acciones.crearOperador({}, formularioDeOperador({ correo: "luis@ejemplo.com", areaId: ambiente }))).toEqual({
+        errores: { correo: "Ese usuario no verificó su correo. Tiene que entrar con Google antes de hacerlo operador." },
+        valores: { correo: "luis@ejemplo.com", areaId: String(ambiente) },
+      });
+      const [luis] = await db.select({ rol: usuario.rol, areaId: usuario.areaId }).from(usuario).where(eq(usuario.id, "luis"));
+      expect(luis).toEqual({ rol: "vecino", areaId: null });
     });
 
     it("no lo hace en un área dada de baja ni en una que no existe", async () => {

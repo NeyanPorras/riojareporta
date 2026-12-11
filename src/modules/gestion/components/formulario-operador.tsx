@@ -38,7 +38,7 @@ export function FormularioOperador({ accion, areas, operador, textoDelBoton }: P
       ) : (
         <Campo
           etiqueta="Correo del usuario"
-          ayuda="El correo con el que entra a RiojaReporta. Tiene que haber entrado al menos una vez."
+          ayuda="El correo con el que entra a RiojaReporta. Tiene que haber entrado al menos una vez con Google."
           error={estado.errores?.correo}
           id="correo"
         >

@@ -335,7 +335,7 @@ const AREA_NO_DISPONIBLE = "Esa área ya no está disponible. Elegí otra.";
 /**
  * Hace operador de un área a un usuario ya registrado, que se busca por su correo, y vuelve a la
  * tabla (G10). Las cuentas las crea cada persona al entrar, con Google o con su correo: acá solo se
- * le cambia el rol. Solo se convierte a un vecino, y a un área activa.
+ * le cambia el rol. Solo se convierte a un vecino con el correo verificado, y a un área activa.
  */
 export async function crearOperador(
   _anterior: EstadoDelFormularioDeOperador,
@@ -351,7 +351,7 @@ export async function crearOperador(
     // Traba el área (ver `trabarArea`) y después el usuario, para que dos altas a la vez no se pisen.
     if (!(await trabarArea(tx, validado.areaId))?.activa) return { areaId: AREA_NO_DISPONIBLE };
     const [encontrado] = await tx
-      .select({ id: usuario.id, rol: usuario.rol })
+      .select({ id: usuario.id, rol: usuario.rol, emailVerificado: usuario.emailVerificado })
       .from(usuario)
       .where(sql`lower(${usuario.email}) = ${validado.correo}`)
       .for("update");
@@ -366,6 +366,11 @@ export async function crearOperador(
     }
     if (encontrado.rol === "administrador") {
       return { correo: "Ese usuario es administrador: no se puede hacer operador." };
+    }
+    // Hoy el correo de una cuenta con contraseña no se verifica (#115): cualquiera pudo registrar el
+    // de otra persona. Solo se da el rol a una cuenta cuyo correo está verificado, como las de Google.
+    if (!encontrado.emailVerificado) {
+      return { correo: "Ese usuario no verificó su correo. Tiene que entrar con Google antes de hacerlo operador." };
     }
     await tx.update(usuario).set({ rol: "operador", areaId: validado.areaId }).where(eq(usuario.id, encontrado.id));
     return undefined;
