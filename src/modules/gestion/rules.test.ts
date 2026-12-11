@@ -16,6 +16,8 @@ import {
   puedeCambiarEstado,
   textoDeAdhesionesDeLaGestion,
   validarArea,
+  validarAltaDeOperador,
+  validarAreaDeOperador,
   validarCambioDeEstado,
   validarCategoria,
 } from "./rules";
@@ -348,5 +350,52 @@ describe("validarCambioDeEstado", () => {
         observacion: `La observación puede tener hasta ${LARGO_MAXIMO_DE_LA_OBSERVACION} caracteres.`,
       },
     });
+  });
+});
+
+describe("validarAltaDeOperador", () => {
+  it("guarda el correo sin espacios y en minúsculas, y el número de área", () => {
+    expect(validarAltaDeOperador({ correo: "  Juana.Perez@Ejemplo.COM ", areaId: "3" })).toEqual({
+      ok: true,
+      correo: "juana.perez@ejemplo.com",
+      areaId: 3,
+    });
+  });
+
+  it.each([undefined, "", "   "])("pide el correo si falta (%j)", (correo) => {
+    expect(validarAltaDeOperador({ correo, areaId: "3" })).toEqual({
+      ok: false,
+      errores: { correo: "Escribí el correo con el que se registró el usuario." },
+    });
+  });
+
+  it.each(["juana", "juana@", "@ejemplo.com", "juana@ejemplo", "jua na@ejemplo.com"])(
+    "rechaza un correo que no tiene la forma nombre@ejemplo.com (%s)",
+    (correo) => {
+      expect(validarAltaDeOperador({ correo, areaId: "3" })).toEqual({
+        ok: false,
+        errores: { correo: "Escribí un correo válido, como nombre@ejemplo.com." },
+      });
+    },
+  );
+
+  it("si faltan el correo y el área, avisa de los dos", () => {
+    expect(validarAltaDeOperador({ correo: "", areaId: "" })).toEqual({
+      ok: false,
+      errores: {
+        correo: "Escribí el correo con el que se registró el usuario.",
+        areaId: "Elegí el área del operador.",
+      },
+    });
+  });
+});
+
+describe("validarAreaDeOperador", () => {
+  it("acepta un número de área", () => {
+    expect(validarAreaDeOperador({ areaId: "12" })).toEqual({ ok: true, areaId: 12 });
+  });
+
+  it.each([undefined, "", "0", "-1", "1.5", "abc", "1234567890"])("rechaza un área que no es un número de área (%j)", (areaId) => {
+    expect(validarAreaDeOperador({ areaId })).toEqual({ ok: false, errores: { areaId: "Elegí el área del operador." } });
   });
 });

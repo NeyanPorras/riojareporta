@@ -283,3 +283,42 @@ export async function obtenerArea(id: number): Promise<{ id: number; nombre: str
   const [encontrada] = await db.select({ id: area.id, nombre: area.nombre }).from(area).where(eq(area.id, id));
   return encontrada;
 }
+
+/** Una fila de la sección Operadores de la pantalla 10 (G10). */
+export type OperadorParaAdministrar = {
+  id: string;
+  nombre: string;
+  correo: string;
+  areaId: number;
+  /** El área que atiende. Puede estar dada de baja: sus operadores la siguen usando (G9). */
+  area: string;
+};
+
+const columnasDeOperador = {
+  id: usuario.id,
+  nombre: usuario.nombre,
+  correo: usuario.email,
+  areaId: area.id,
+  area: area.nombre,
+};
+
+/** Los operadores, por nombre, con el área que atiende cada uno. Los vecinos y administradores no aparecen. */
+export async function obtenerOperadoresParaAdministrar(): Promise<OperadorParaAdministrar[]> {
+  return db
+    .select(columnasDeOperador)
+    .from(usuario)
+    // Todo operador tiene un área (restricción de la base), así que el `inner join` no deja a ninguno afuera.
+    .innerJoin(area, eq(area.id, usuario.areaId))
+    .where(eq(usuario.rol, "operador"))
+    .orderBy(asc(usuario.nombre), asc(usuario.id));
+}
+
+/** Un operador, para el formulario de edición. `undefined` si no existe o no es operador. */
+export async function obtenerOperador(id: string): Promise<OperadorParaAdministrar | undefined> {
+  const [encontrado] = await db
+    .select(columnasDeOperador)
+    .from(usuario)
+    .innerJoin(area, eq(area.id, usuario.areaId))
+    .where(and(eq(usuario.id, id), eq(usuario.rol, "operador")));
+  return encontrado;
+}

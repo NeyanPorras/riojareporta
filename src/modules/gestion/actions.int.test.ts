@@ -1,4 +1,5 @@
-// Tests de integración de las acciones del cambio de estado (G7), de categorías (G8) y de áreas (G9),
+// Tests de integración de las acciones del cambio de estado (G7), de categorías (G8), de áreas (G9)
+// y de operadores (G10),
 // contra la base de tests real (`npm run test:int`). Las sesiones se crean en la base y van en la
 // cookie firmada, como en `src/shared/auth/requerir.int.test.ts`, así se prueba también qué roles
 // pueden usarlas.
@@ -451,6 +452,175 @@ async function esperandoUnBloqueo(): Promise<boolean> {
   const filas = await db.execute<{ esperando: boolean }>(sql`select exists(select 1 from pg_locks where not granted) as esperando`);
   return filas.rows[0]?.esperando === true;
 }
+
+describe("operadores (G10)", () => {
+  // Usuarios registrados por su cuenta, como lo hace Better Auth: todos empiezan como vecinos.
+  beforeEach(async () => {
+    await db.insert(usuario).values([
+      { id: "juana", nombre: "Juana Pérez", email: "juana@ejemplo.com" },
+      { id: "pedro", nombre: "Pedro Gómez", email: "pedro@ejemplo.com", rol: "operador", areaId: vial },
+      { id: "jefa", nombre: "Jefa", email: "jefa@ejemplo.com", rol: "administrador" },
+    ]);
+  });
+
+  const usuarios = () =>
+    db
+      .select({ id: usuario.id, rol: usuario.rol, areaId: usuario.areaId })
+      .from(usuario)
+      .where(sql`${usuario.id} in ('juana', 'pedro', 'jefa')`)
+      .orderBy(asc(usuario.id));
+  const AL_INICIO = () => [
+    { id: "jefa", rol: "administrador", areaId: null },
+    { id: "juana", rol: "vecino", areaId: null },
+    { id: "pedro", rol: "operador", areaId: vial },
+  ];
+
+  function formularioDeOperador(datos: { correo?: string; areaId: number | string }) {
+    const formulario = new FormData();
+    if (datos.correo !== undefined) formulario.set("correo", datos.correo);
+    formulario.set("areaId", String(datos.areaId));
+    return formulario;
+  }
+
+  describe("solo un administrador", () => {
+    it.each(["vecino", "operador"] as const)("un %s no puede dar de alta, editar ni dar de baja", async (rol) => {
+      await ingresarComo(rol);
+
+      await expect(
+        acciones.crearOperador({}, formularioDeOperador({ correo: "juana@ejemplo.com", areaId: ambiente })),
+      ).rejects.toBeInstanceOf(auth.AccesoDenegado);
+      await expect(acciones.editarOperador("pedro", {}, formularioDeOperador({ areaId: ambiente }))).rejects.toBeInstanceOf(
+        auth.AccesoDenegado,
+      );
+      await expect(acciones.darDeBajaOperador("pedro")).rejects.toBeInstanceOf(auth.AccesoDenegado);
+
+      expect(await usuarios()).toEqual(AL_INICIO());
+    });
+
+    it("sin sesión, lleva al ingreso y no cambia nada", async () => {
+      await expect(
+        acciones.crearOperador({}, formularioDeOperador({ correo: "juana@ejemplo.com", areaId: ambiente })),
+      ).rejects.toEqual(redireccionA("/ingreso"));
+      await expect(acciones.darDeBajaOperador("pedro")).rejects.toEqual(redireccionA("/ingreso"));
+
+      expect(await usuarios()).toEqual(AL_INICIO());
+    });
+  });
+
+  describe("crearOperador", () => {
+    beforeEach(() => ingresarComo("administrador"));
+
+    it("convierte a un vecino en operador del área elegida, buscándolo por su correo, y vuelve a la tabla", async () => {
+      await expect(
+        acciones.crearOperador({}, formularioDeOperador({ correo: "  JUANA@ejemplo.com ", areaId: ambiente })),
+      ).rejects.toEqual(redireccionA("/administracion/operadores"));
+
+      expect(await usuarios()).toEqual([
+        { id: "jefa", rol: "administrador", areaId: null },
+        { id: "juana", rol: "operador", areaId: ambiente },
+        { id: "pedro", rol: "operador", areaId: vial },
+      ]);
+    });
+
+    it("si el formulario no está bien, devuelve los errores y lo que se había escrito", async () => {
+      expect(await acciones.crearOperador({}, formularioDeOperador({ correo: "juana", areaId: "" }))).toEqual({
+        errores: { correo: "Escribí un correo válido, como nombre@ejemplo.com.", areaId: "Elegí el área del operador." },
+        valores: { correo: "juana", areaId: "" },
+      });
+      expect(await usuarios()).toEqual(AL_INICIO());
+    });
+
+    it.each([
+      ["nadie se registró con ese correo", "nadie@ejemplo.com", "No hay ningún usuario registrado con ese correo. Tiene que entrar una vez a RiojaReporta antes de hacerlo operador."],
+      ["ya es operador", "pedro@ejemplo.com", "Ese usuario ya es operador. Para cambiarle el área, usá Editar en la tabla."],
+      ["es administrador", "jefa@ejemplo.com", "Ese usuario es administrador: no se puede hacer operador."],
+    ])("no lo hace si %s", async (_caso, correo, error) => {
+      expect(await acciones.crearOperador({}, formularioDeOperador({ correo, areaId: ambiente }))).toEqual({
+        errores: { correo: error },
+        valores: { correo, areaId: String(ambiente) },
+      });
+      expect(await usuarios()).toEqual(AL_INICIO());
+    });
+
+    it("no lo hace en un área dada de baja ni en una que no existe", async () => {
+      await db.update(area).set({ activa: false }).where(eq(area.id, ambiente));
+
+      for (const areaId of [ambiente, 999999]) {
+        expect(
+          await acciones.crearOperador({}, formularioDeOperador({ correo: "juana@ejemplo.com", areaId })),
+        ).toEqual({
+          errores: { areaId: "Esa área ya no está disponible. Elegí otra." },
+          valores: { correo: "juana@ejemplo.com", areaId: String(areaId) },
+        });
+      }
+      expect(await usuarios()).toEqual(AL_INICIO());
+    });
+  });
+
+  describe("editarOperador", () => {
+    beforeEach(() => ingresarComo("administrador"));
+
+    it("le cambia el área y vuelve a la tabla", async () => {
+      await expect(acciones.editarOperador("pedro", {}, formularioDeOperador({ areaId: ambiente }))).rejects.toEqual(
+        redireccionA("/administracion/operadores"),
+      );
+
+      expect(await usuarios()).toContainEqual({ id: "pedro", rol: "operador", areaId: ambiente });
+    });
+
+    it("puede dejarle su área aunque esté dada de baja, pero no pasarlo a otra dada de baja", async () => {
+      await db.update(area).set({ activa: false }).where(sql`${area.id} in (${vial}, ${ambiente})`);
+
+      await expect(acciones.editarOperador("pedro", {}, formularioDeOperador({ areaId: vial }))).rejects.toEqual(
+        redireccionA("/administracion/operadores"),
+      );
+      expect(await acciones.editarOperador("pedro", {}, formularioDeOperador({ areaId: ambiente }))).toEqual({
+        errores: { areaId: "Esa área ya no está disponible. Elegí otra." },
+        valores: { correo: "", areaId: String(ambiente) },
+      });
+      expect(await usuarios()).toEqual(AL_INICIO());
+    });
+
+    it("si no eligió un área, devuelve el error", async () => {
+      expect(await acciones.editarOperador("pedro", {}, formularioDeOperador({ areaId: "" }))).toEqual({
+        errores: { areaId: "Elegí el área del operador." },
+        valores: { correo: "", areaId: "" },
+      });
+    });
+
+    it.each(["juana", "jefa", "no-existe"])("con un usuario que no es operador (%s), vuelve a la tabla sin cambiar nada", async (id) => {
+      await expect(acciones.editarOperador(id, {}, formularioDeOperador({ areaId: ambiente }))).rejects.toEqual(
+        redireccionA("/administracion/operadores"),
+      );
+      expect(await usuarios()).toEqual(AL_INICIO());
+    });
+  });
+
+  describe("darDeBajaOperador", () => {
+    beforeEach(() => ingresarComo("administrador"));
+
+    it("lo vuelve vecino, sin área, y lo que anotó en el historial queda", async () => {
+      const [{ id: reclamoId }] = await db
+        .insert(reclamo)
+        .values({ usuarioId: "juana", categoriaId: bache, ubicacion: { x: -66.85, y: -29.41 }, descripcion: "Pozo" })
+        .returning({ id: reclamo.id });
+      await db
+        .insert(historialEstado)
+        .values({ reclamoId, usuarioId: "pedro", estadoAnterior: "recibido", estadoNuevo: "en_proceso" });
+
+      await acciones.darDeBajaOperador("pedro");
+
+      expect(await usuarios()).toContainEqual({ id: "pedro", rol: "vecino", areaId: null });
+      expect(await db.select({ usuarioId: historialEstado.usuarioId }).from(historialEstado)).toEqual([{ usuarioId: "pedro" }]);
+      expect(refresh).toHaveBeenCalledOnce();
+    });
+
+    it.each(["juana", "jefa", "no-existe"])("no toca a un usuario que no es operador (%s)", async (id) => {
+      await acciones.darDeBajaOperador(id);
+      expect(await usuarios()).toEqual(AL_INICIO());
+    });
+  });
+});
 
 describe("cambiarEstado", () => {
   let vecina: string;

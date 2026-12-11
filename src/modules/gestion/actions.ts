@@ -5,25 +5,29 @@ import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { requerirRol } from "@/shared/auth";
 import { db } from "@/shared/db";
-import { area, categoria, historialEstado, reclamo } from "@/shared/db/schema";
+import { area, categoria, historialEstado, reclamo, usuario } from "@/shared/db/schema";
 import { NOMBRE_DEL_ESTADO } from "@/shared/ui/nombre-del-estado";
 import { obtenerEstadoParaCambiar } from "./queries";
 import {
   RUTA_AREAS,
   RUTA_CATEGORIAS,
+  RUTA_OPERADORES,
+  validarAltaDeOperador,
   validarArea,
+  validarAreaDeOperador,
   validarCambioDeEstado,
   validarCategoria,
   type ErroresDeArea,
   type ErroresDeCategoria,
   type ErroresDelCambio,
+  type ErroresDeOperador,
 } from "./rules";
 
 // Acciones del módulo `gestion`. Cada una comprueba el rol en el servidor, porque ocultar la
 // pantalla no alcanza:
 // - el cambio de estado de la pantalla 9 (G7), para operadores y administradores;
-// - las de las secciones Categorías (G8) y Áreas (G9) de la pantalla 10, Administración, solo para
-//   administradores.
+// - las de las secciones Categorías (G8), Áreas (G9) y Operadores (G10) de la pantalla 10,
+//   Administración, solo para administradores.
 
 /** Lo que el formulario "Cambiar estado" muestra después de enviarlo. */
 export type EstadoDelCambio = {
@@ -317,6 +321,108 @@ async function guardarArea(datos: FormData, id?: number): Promise<EstadoDelFormu
   }
   // Fuera del `try`: `redirect` corta lanzando un error.
   redirect(RUTA_AREAS);
+}
+
+/** Lo que el formulario de un operador muestra después de enviarlo, si no se pudo guardar. */
+export type EstadoDelFormularioDeOperador = {
+  errores?: ErroresDeOperador;
+  /** Lo que se había escrito y elegido, para no borrarlo. Al editar, el correo no se envía. */
+  valores?: { correo: string; areaId: string };
+};
+
+const AREA_NO_DISPONIBLE = "Esa área ya no está disponible. Elegí otra.";
+
+/**
+ * Hace operador de un área a un usuario ya registrado, que se busca por su correo, y vuelve a la
+ * tabla (G10). Las cuentas las crea cada persona al entrar, con Google o con su correo: acá solo se
+ * le cambia el rol. Solo se convierte a un vecino, y a un área activa.
+ */
+export async function crearOperador(
+  _anterior: EstadoDelFormularioDeOperador,
+  datos: FormData,
+): Promise<EstadoDelFormularioDeOperador> {
+  // Fuera de cualquier `try`: sin sesión, `requerirRol` lleva al ingreso lanzando un error.
+  await requerirRol("administrador");
+  const valores = { correo: texto(datos.get("correo")), areaId: texto(datos.get("areaId")) };
+  const validado = validarAltaDeOperador(valores);
+  if (!validado.ok) return { errores: validado.errores, valores };
+
+  const errores = await db.transaction(async (tx): Promise<ErroresDeOperador | undefined> => {
+    // Traba el área (ver `trabarArea`) y después el usuario, para que dos altas a la vez no se pisen.
+    if (!(await trabarArea(tx, validado.areaId))?.activa) return { areaId: AREA_NO_DISPONIBLE };
+    const [encontrado] = await tx
+      .select({ id: usuario.id, rol: usuario.rol })
+      .from(usuario)
+      .where(sql`lower(${usuario.email}) = ${validado.correo}`)
+      .for("update");
+    if (!encontrado) {
+      return {
+        correo:
+          "No hay ningún usuario registrado con ese correo. Tiene que entrar una vez a RiojaReporta antes de hacerlo operador.",
+      };
+    }
+    if (encontrado.rol === "operador") {
+      return { correo: "Ese usuario ya es operador. Para cambiarle el área, usá Editar en la tabla." };
+    }
+    if (encontrado.rol === "administrador") {
+      return { correo: "Ese usuario es administrador: no se puede hacer operador." };
+    }
+    await tx.update(usuario).set({ rol: "operador", areaId: validado.areaId }).where(eq(usuario.id, encontrado.id));
+    return undefined;
+  });
+  if (errores) return { errores, valores };
+  // Fuera del `try` de la transacción: `redirect` corta lanzando un error.
+  redirect(RUTA_OPERADORES);
+}
+
+/**
+ * Le cambia el área a un operador y vuelve a la tabla (G10). Desde ese momento su bandeja muestra
+ * los reclamos de la nueva área. Puede quedarse en la que ya tenía aunque esté dada de baja (G9),
+ * pero no pasar a otra dada de baja. El formulario la usa con `editarOperador.bind(null, id)`.
+ */
+export async function editarOperador(
+  id: string,
+  _anterior: EstadoDelFormularioDeOperador,
+  datos: FormData,
+): Promise<EstadoDelFormularioDeOperador> {
+  await requerirRol("administrador");
+  const valores = { correo: "", areaId: texto(datos.get("areaId")) };
+  const validado = validarAreaDeOperador(valores);
+  if (!validado.ok) return { errores: validado.errores, valores };
+
+  const resultado = await db.transaction(async (tx): Promise<ErroresDeOperador | "no es operador" | undefined> => {
+    // Traba el área y después el usuario, en el mismo orden que `crearOperador`, para que dos
+    // acciones a la vez no queden esperándose entre sí.
+    const areaElegida = await trabarArea(tx, validado.areaId);
+    const [actual] = await tx
+      .select({ areaId: usuario.areaId })
+      .from(usuario)
+      .where(and(eq(usuario.id, id), eq(usuario.rol, "operador")))
+      .for("update");
+    if (!actual) return "no es operador";
+    if (!areaElegida || (!areaElegida.activa && validado.areaId !== actual.areaId)) {
+      return { areaId: AREA_NO_DISPONIBLE };
+    }
+    await tx.update(usuario).set({ areaId: validado.areaId }).where(eq(usuario.id, id));
+    return undefined;
+  });
+  if (resultado !== undefined && resultado !== "no es operador") return { errores: resultado, valores };
+  redirect(RUTA_OPERADORES);
+}
+
+/**
+ * Da de baja a un operador (G10): vuelve a ser vecino, sin área. Su cuenta sigue, y puede entrar
+ * como cualquier vecino, pero ya no ve la bandeja. Lo que anotó en el historial de los reclamos
+ * queda como estaba. Un usuario que no es operador no se toca.
+ */
+export async function darDeBajaOperador(id: string): Promise<void> {
+  await requerirRol("administrador");
+  await db
+    .update(usuario)
+    .set({ rol: "vecino", areaId: null })
+    .where(and(eq(usuario.id, id), eq(usuario.rol, "operador")));
+  // Vuelve a dibujar la tabla sin él.
+  refresh();
 }
 
 function texto(valor: FormDataEntryValue | null): string {

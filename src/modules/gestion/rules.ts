@@ -215,8 +215,7 @@ export function validarCategoria({ nombre, areaId }: DatosDeCategoria): Categori
   else if (nombreLimpio.length > LARGO_MAXIMO_DEL_NOMBRE)
     errores.nombre = `El nombre puede tener hasta ${LARGO_MAXIMO_DEL_NOMBRE} caracteres.`;
 
-  // Hasta 9 cifras: así siempre entra en la columna `integer` de la base.
-  const area = typeof areaId === "string" && /^[1-9]\d{0,8}$/.test(areaId) ? Number(areaId) : null;
+  const area = numeroDeArea(areaId);
   if (area === null) errores.areaId = "Elegí el área que atiende la categoría.";
 
   if (errores.nombre || area === null) return { ok: false, errores };
@@ -251,6 +250,52 @@ export function validarArea({ nombre }: { nombre: unknown }): AreaValidada {
 
 /** Dirección de la sección Áreas de la pantalla 10, Administración. */
 export const RUTA_AREAS = "/administracion/areas";
+
+/** Dirección de la sección Operadores de la pantalla 10, Administración. */
+export const RUTA_OPERADORES = "/administracion/operadores";
+
+export type ErroresDeOperador = { correo?: string; areaId?: string };
+
+export type AltaDeOperadorValidada =
+  | { ok: true; correo: string; areaId: number }
+  | { ok: false; errores: ErroresDeOperador };
+
+const ELEGI_EL_AREA_DEL_OPERADOR = "Elegí el área del operador.";
+
+/**
+ * Revisa el formulario de alta de un operador (pantalla 10, G10): el correo de un usuario ya
+ * registrado y el área que va a atender. El correo se compara sin espacios y en minúsculas, como lo
+ * guarda Better Auth. Que exista un usuario con ese correo, que sea vecino y que el área esté activa
+ * lo controla la acción contra la base.
+ */
+export function validarAltaDeOperador({ correo, areaId }: { correo: unknown; areaId: unknown }): AltaDeOperadorValidada {
+  const errores: ErroresDeOperador = {};
+  const correoLimpio = typeof correo === "string" ? correo.trim().toLowerCase() : "";
+  if (!correoLimpio) errores.correo = "Escribí el correo con el que se registró el usuario.";
+  else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correoLimpio))
+    errores.correo = "Escribí un correo válido, como nombre@ejemplo.com.";
+
+  const area = numeroDeArea(areaId);
+  if (area === null) errores.areaId = ELEGI_EL_AREA_DEL_OPERADOR;
+
+  if (errores.correo || area === null) return { ok: false, errores };
+  return { ok: true, correo: correoLimpio, areaId: area };
+}
+
+/** Revisa el formulario de edición de un operador (G10): solo se le cambia el área. */
+export function validarAreaDeOperador({
+  areaId,
+}: {
+  areaId: unknown;
+}): { ok: true; areaId: number } | { ok: false; errores: ErroresDeOperador } {
+  const area = numeroDeArea(areaId);
+  return area === null ? { ok: false, errores: { areaId: ELEGI_EL_AREA_DEL_OPERADOR } } : { ok: true, areaId: area };
+}
+
+// Hasta 9 cifras: así siempre entra en la columna `integer` de la base.
+function numeroDeArea(areaId: unknown): number | null {
+  return typeof areaId === "string" && /^[1-9]\d{0,8}$/.test(areaId) ? Number(areaId) : null;
+}
 
 function nombreSinEspaciosDeMas(nombre: unknown): string {
   return typeof nombre === "string" ? nombre.trim().replace(/\s+/g, " ") : "";
