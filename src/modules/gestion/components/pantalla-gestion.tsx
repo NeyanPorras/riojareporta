@@ -5,12 +5,7 @@ import { idDelDetalle } from "@/modules/mapa";
 import { Mapa } from "@/shared/ui/mapa";
 import { NOMBRE_DEL_ESTADO } from "@/shared/ui/nombre-del-estado";
 import { obtenerReclamoParaGestionar } from "../queries";
-import {
-  direccionDeLaGestion,
-  fechaDeLaBandeja,
-  lineaDelHistorial,
-  textoDeAdhesionesDeLaGestion,
-} from "../rules";
+import { fechaDeLaBandeja, lineaDelHistorial, textoDeAdhesionesDeLaGestion } from "../rules";
 
 /**
  * Pantalla 9, Gestión de reclamo (docs/wireframes): lo que se abre al tocar una fila de la bandeja.
@@ -67,7 +62,8 @@ export async function PantallaGestion({ id }: { id: Promise<string> }) {
             className="h-64 overflow-hidden rounded-lg border"
             etiqueta="Mapa con la ubicación del reclamo"
             centro={posicion}
-            marcadores={[{ id: reclamo.id, posicion, etiqueta: etiquetaDelPin, href: direccionDeLaGestion(reclamo.id) }]}
+            // Sin `href`: el pin marca dónde está el reclamo, pero no lleva a ningún lado, porque ya se está en su gestión.
+            marcadores={[{ id: reclamo.id, posicion, etiqueta: etiquetaDelPin }]}
           />
           <p className="text-sm">📍 {reclamo.direccion ?? "Sin dirección cargada"}</p>
 

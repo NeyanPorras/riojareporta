@@ -10,14 +10,18 @@ import { cn } from "./utils";
 /** Metros que se corre el pin ajustable con cada flecha del teclado. */
 const METROS_POR_FLECHA = 5;
 
-/** Un pin del mapa: al tocarlo, lleva a `href`. */
+/** Un pin del mapa: al tocarlo, lleva a `href`. Sin `href`, solo marca el lugar. */
 export type MarcadorDelMapa = {
   id: string | number;
   /** MapLibre pide [longitud, latitud]. */
   posicion: [longitud: number, latitud: number];
   /** Lo que lee un lector de pantalla y lo que aparece al pasar el mouse. */
   etiqueta: string;
-  href: string;
+  /**
+   * Adónde lleva el pin. Se omite cuando no tiene adónde llevar, como en la gestión de un reclamo
+   * (G6), donde el pin es el del reclamo que ya se está viendo.
+   */
+  href?: string;
 };
 
 /**
@@ -188,11 +192,23 @@ function crearPinAjustable(alCorrer: (direccion: Direccion) => void): HTMLDivEle
   return elemento;
 }
 
-// Cada pin es un enlace: se puede tocar, recorrer con Tab y abrir con Enter, y un lector de
-// pantalla lee su etiqueta. MapLibre deja la accesibilidad de los elementos propios a la app.
-function crearPin(marcador: MarcadorDelMapa, navegar: (href: string) => void): HTMLAnchorElement {
+// Cada pin con `href` es un enlace: se puede tocar, recorrer con Tab y abrir con Enter, y un lector
+// de pantalla lee su etiqueta. Sin `href` es una imagen con la misma etiqueta: se ve y se lee, pero
+// no se toca ni se llega con Tab. MapLibre deja la accesibilidad de los elementos propios a la app.
+function crearPin(marcador: MarcadorDelMapa, navegar: (href: string) => void): HTMLElement {
+  const { href } = marcador;
+  if (href === undefined) {
+    const imagen = document.createElement("div");
+    imagen.setAttribute("role", "img");
+    imagen.setAttribute("aria-label", marcador.etiqueta);
+    imagen.title = marcador.etiqueta;
+    imagen.className = "block text-primary";
+    imagen.innerHTML = ICONO_PIN;
+    return imagen;
+  }
+
   const enlace = document.createElement("a");
-  enlace.href = marcador.href;
+  enlace.href = href;
   enlace.setAttribute("aria-label", marcador.etiqueta);
   enlace.title = marcador.etiqueta;
   enlace.className =
@@ -203,7 +219,7 @@ function crearPin(marcador: MarcadorDelMapa, navegar: (href: string) => void): H
     if (evento.ctrlKey || evento.metaKey || evento.shiftKey || evento.altKey || evento.button !== 0) return;
     // Si no, se navega dentro de la app, sin recargar la página.
     evento.preventDefault();
-    navegar(marcador.href);
+    navegar(href);
   });
   return enlace;
 }

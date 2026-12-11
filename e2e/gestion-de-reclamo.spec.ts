@@ -69,7 +69,9 @@ test.describe("con la sesión de un operador", () => {
     await expect(fotos.first()).toHaveAttribute("src", "https://almacenamiento.e2e.test/fotos/bandeja-primera.jpg");
 
     await expect(page.getByRole("region", { name: "Mapa con la ubicación del reclamo" })).toBeVisible();
-    await expect(page.getByRole("link", { name: `Reclamo ${id}: Bache, Recibido` })).toBeVisible();
+    // El pin marca dónde está, pero no es un enlace: ya se está en la gestión de ese reclamo.
+    await expect(page.getByRole("img", { name: `Reclamo ${id}: Bache, Recibido` })).toBeVisible();
+    await expect(page.getByRole("link", { name: `Reclamo ${id}: Bache, Recibido` })).toHaveCount(0);
     await expect(page.getByText(`📍 Av. de prueba ${datos.usuarioId}`)).toBeVisible();
     await expect(page.getByText("Pozo grande frente a la plaza.")).toBeVisible();
 
