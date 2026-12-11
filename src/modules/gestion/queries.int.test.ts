@@ -1,5 +1,6 @@
 // Tests de integración de las consultas del módulo: la bandeja del área (G2), la gestión de un
-// reclamo (G6) y la administración de categorías (G8), contra la base de tests real (`npm run test:int`).
+// reclamo (G6) y la administración de categorías (G8) y áreas (G9), contra la base de tests real
+// (`npm run test:int`).
 import { eq, sql } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { db } from "@/shared/db";
@@ -16,6 +17,8 @@ import {
 } from "@/shared/db/schema";
 import { limpiarBase } from "@/shared/db/tests/limpiar-base";
 import {
+  obtenerArea,
+  obtenerAreasParaAdministrar,
   obtenerAreasParaElegir,
   obtenerBandejaDelArea,
   obtenerCategoria,
@@ -430,11 +433,13 @@ describe("obtenerNombreDelArea", () => {
 describe("obtenerCategoriasParaAdministrar", () => {
   it("trae todas, también las dadas de baja, con el área que las atiende, en el orden en que se crearon", async () => {
     await db.update(categoria).set({ activa: false }).where(eq(categoria.id, semaforo));
+    await db.update(categoria).set({ activa: false }).where(eq(categoria.id, bache));
+    await db.update(area).set({ activa: false }).where(eq(area.id, vial));
 
     expect(await obtenerCategoriasParaAdministrar()).toStrictEqual([
-      { id: alumbrado, nombre: "Alumbrado", areaId: electromecanica, area: "Electromecánica", activa: true },
-      { id: semaforo, nombre: "Semáforo", areaId: electromecanica, area: "Electromecánica", activa: false },
-      { id: bache, nombre: "Bache", areaId: vial, area: "Mantenimiento vial", activa: true },
+      { id: alumbrado, nombre: "Alumbrado", areaId: electromecanica, area: "Electromecánica", areaActiva: true, activa: true },
+      { id: semaforo, nombre: "Semáforo", areaId: electromecanica, area: "Electromecánica", areaActiva: true, activa: false },
+      { id: bache, nombre: "Bache", areaId: vial, area: "Mantenimiento vial", areaActiva: false, activa: false },
     ]);
   });
 });
@@ -446,6 +451,7 @@ describe("obtenerCategoria", () => {
       nombre: "Bache",
       areaId: vial,
       area: "Mantenimiento vial",
+      areaActiva: true,
       activa: true,
     });
     expect(await obtenerCategoria(999)).toBeUndefined();
@@ -472,5 +478,30 @@ describe("obtenerAreasParaElegir", () => {
       { id: electromecanica, nombre: "Electromecánica" },
       { id: vial, nombre: "Mantenimiento vial" },
     ]);
+  });
+});
+
+describe("obtenerAreasParaAdministrar (G9)", () => {
+  it("trae todas por nombre, también las dadas de baja, con sus categorías activas en el orden en que se crearon", async () => {
+    const [{ id: arbolado }] = await db
+      .insert(area)
+      .values({ nombre: "Arbolado", activa: false })
+      .returning({ id: area.id });
+    await db.update(categoria).set({ activa: false }).where(eq(categoria.id, alumbrado));
+    // Creada después: va al final de las de Electromecánica.
+    await db.insert(categoria).values({ nombre: "Cable caído", areaId: electromecanica });
+
+    expect(await obtenerAreasParaAdministrar()).toStrictEqual([
+      { id: arbolado, nombre: "Arbolado", activa: false, categorias: [] },
+      { id: electromecanica, nombre: "Electromecánica", activa: true, categorias: ["Semáforo", "Cable caído"] },
+      { id: vial, nombre: "Mantenimiento vial", activa: true, categorias: ["Bache"] },
+    ]);
+  });
+});
+
+describe("obtenerArea (G9)", () => {
+  it("trae un área, y undefined si no existe", async () => {
+    expect(await obtenerArea(vial)).toStrictEqual({ id: vial, nombre: "Mantenimiento vial" });
+    expect(await obtenerArea(999)).toBeUndefined();
   });
 });

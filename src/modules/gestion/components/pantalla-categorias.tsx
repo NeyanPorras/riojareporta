@@ -60,9 +60,22 @@ export async function PantallaCategorias() {
                       <form
                         action={(categoria.activa ? darDeBajaCategoria : darDeAltaCategoria).bind(null, categoria.id)}
                       >
-                        <Button type="submit" variant={categoria.activa ? "destructive" : "outline"} size="sm">
-                          {categoria.activa ? "Dar de baja" : "Dar de alta"}
-                        </Button>
+                        {categoria.activa ? (
+                          <Button type="submit" variant="destructive" size="sm">
+                            Dar de baja
+                          </Button>
+                        ) : (
+                          // Con el área dada de baja no se puede dar de alta (G9): el aviso de abajo dice por qué.
+                          <Button
+                            type="submit"
+                            variant="outline"
+                            size="sm"
+                            disabled={!categoria.areaActiva}
+                            aria-describedby={categoria.areaActiva ? undefined : "aviso-de-baja"}
+                          >
+                            Dar de alta
+                          </Button>
+                        )}
                       </form>
                     </div>
                   </td>
@@ -72,9 +85,10 @@ export async function PantallaCategorias() {
           </table>
         </div>
       )}
-      <p className="text-sm text-muted-foreground">
+      <p id="aviso-de-baja" className="text-sm text-muted-foreground">
         Una categoría dada de baja ya no se ofrece al hacer un reclamo ni en el filtro del mapa. Sus
-        reclamos siguen en la bandeja.
+        reclamos siguen en la bandeja. Si su área también está dada de baja, para darla de alta primero
+        pasala a otra área con Editar.
       </p>
     </MarcoDeAdministracion>
   );

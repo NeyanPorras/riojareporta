@@ -11,9 +11,11 @@ import {
   fechaYHoraDelHistorial,
   LARGO_MAXIMO_DE_LA_OBSERVACION,
   LARGO_MAXIMO_DEL_NOMBRE,
+  LARGO_MAXIMO_DEL_NOMBRE_DE_AREA,
   lineaDelHistorial,
   puedeCambiarEstado,
   textoDeAdhesionesDeLaGestion,
+  validarArea,
   validarCambioDeEstado,
   validarCategoria,
 } from "./rules";
@@ -197,6 +199,27 @@ describe("validarCategoria", () => {
     expect(validarCategoria({ nombre: "", areaId: "" })).toEqual({
       ok: false,
       errores: { nombre: "Escribí el nombre de la categoría.", areaId: "Elegí el área que atiende la categoría." },
+    });
+  });
+});
+
+describe("validarArea", () => {
+  it("acepta un nombre y lo guarda sin espacios de más", () => {
+    expect(validarArea({ nombre: "  Dirección   de Tránsito " })).toEqual({ ok: true, nombre: "Dirección de Tránsito" });
+  });
+
+  it("pide el nombre si está vacío, tiene solo espacios o no es texto", () => {
+    for (const nombre of ["", "   ", null, undefined, 3]) {
+      expect(validarArea({ nombre })).toEqual({ ok: false, errores: { nombre: "Escribí el nombre del área." } });
+    }
+  });
+
+  it(`acepta hasta ${LARGO_MAXIMO_DEL_NOMBRE_DE_AREA} caracteres de nombre, sin contar los espacios de más`, () => {
+    const justo = "a".repeat(LARGO_MAXIMO_DEL_NOMBRE_DE_AREA);
+    expect(validarArea({ nombre: `  ${justo}  ` })).toEqual({ ok: true, nombre: justo });
+    expect(validarArea({ nombre: `${justo}b` })).toEqual({
+      ok: false,
+      errores: { nombre: `El nombre puede tener hasta ${LARGO_MAXIMO_DEL_NOMBRE_DE_AREA} caracteres.` },
     });
   });
 });

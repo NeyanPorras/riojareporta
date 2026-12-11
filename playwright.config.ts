@@ -20,7 +20,7 @@ export default defineConfig({
   // La app la usan vecinos desde el celular y operadores desde la computadora: se prueban los dos tamaños.
   // Ambos usan Chromium, así que alcanza con instalar un solo navegador.
   // `preparacion` corre antes que los demás: carga los datos iniciales y registra un vecino (e2e/sesion.setup.ts).
-  // `administracion` corre al final, solo en la computadora: crea categorías, que aparecerían en
+  // `administracion` corre al final, solo en la computadora: crea categorías y áreas, que aparecerían en
   // las pantallas que prueban los demás (ver e2e/administracion.spec.ts).
   projects: [
     { name: "preparacion", testMatch: /\.setup\.ts$/ },

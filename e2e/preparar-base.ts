@@ -2,8 +2,8 @@
 // con tsx, igual que `npm run db:seed`: si el código de la app se importara dentro de Playwright,
 // con Node 22 falla al cargar Better Auth y la base de datos.
 //
-// 1. Borra las categorías que dejó `administracion.spec.ts` si una corrida anterior se cortó antes
-//    de su `afterAll` (empiezan con "E2E "), y carga las áreas y categorías iniciales. Lo que ya
+// 1. Borra las categorías y áreas que dejó `administracion.spec.ts` si una corrida anterior se cortó
+//    antes de su `afterAll` (empiezan con "E2E "), y carga las áreas y categorías iniciales. Lo que ya
 //    existe no se toca.
 // 2. Registra una vecina, un operador, un administrador y una vecina por proyecto para el test de
 //    cerrar sesión (`e2e/perfil.spec.ts`), llamando a Better Auth desde acá, no con un pedido HTTP:
@@ -16,7 +16,7 @@
 // 3. Escribe en la salida, como JSON, la cookie de la sesión de cada uno. La firma Better Auth con
 //    BETTER_AUTH_SECRET, la misma clave que usa la app que se prueba.
 import { loadEnvConfig } from "@next/env";
-import { PREFIJO_DE_CATEGORIAS_DE_PRUEBA } from "./categorias-de-prueba-prefijo";
+import { PREFIJO_DE_ADMINISTRACION_DE_PRUEBA } from "./administracion-de-prueba-prefijo";
 
 loadEnvConfig(process.cwd());
 
@@ -24,10 +24,10 @@ const COOKIE_DE_SESION = "better-auth.session_token";
 
 async function main() {
   // Se importan después de leer los `.env`: necesitan DATABASE_URL y BETTER_AUTH_SECRET al cargarse.
-  const { eq, like } = await import("drizzle-orm");
+  const { eq } = await import("drizzle-orm");
   const { db } = await import("@/shared/db");
   const { cargarDatosIniciales } = await import("@/shared/db/datos-iniciales");
-  const { area, categoria, usuario } = await import("@/shared/db/schema");
+  const { area, usuario } = await import("@/shared/db/schema");
   const { auth } = await import("@/shared/auth");
 
   // Registra a alguien y devuelve su id y el valor de la cookie de su sesión.
@@ -47,7 +47,8 @@ async function main() {
 
   try {
     // Si quedara una, `nuevo-reclamo.spec.ts` fallaría: espera que el paso 1 muestre solo las iniciales.
-    await db.delete(categoria).where(like(categoria.nombre, `${PREFIJO_DE_CATEGORIAS_DE_PRUEBA}%`));
+    const { borrarAdministracionDePrueba } = await import("./administracion-de-prueba-borrar");
+    await borrarAdministracionDePrueba(db, PREFIJO_DE_ADMINISTRACION_DE_PRUEBA);
     await cargarDatosIniciales(db);
     const vecina = await registrar("Vecina de prueba", "vecina");
     const operador = await registrar("Operador de prueba", "operador");

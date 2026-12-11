@@ -1,22 +1,23 @@
 import { execFileSync } from "node:child_process";
 import { expect, test, type Page } from "@playwright/test";
-import { CATEGORIAS_INICIALES } from "@/shared/db/datos-iniciales";
-import { PREFIJO_DE_CATEGORIAS_DE_PRUEBA } from "./categorias-de-prueba-prefijo";
+import { AREAS_INICIALES, CATEGORIAS_INICIALES } from "@/shared/db/datos-iniciales";
+import { PREFIJO_DE_ADMINISTRACION_DE_PRUEBA } from "./administracion-de-prueba-prefijo";
 import { ARCHIVO_SESION_ADMINISTRADOR, ARCHIVO_SESION_OPERADOR, ARCHIVO_SESION_VECINO } from "./sesiones";
 
-// Pantalla 10, Administración, sección Categorías (G8): un administrador las crea, edita y da de
-// baja; un operador no puede entrar.
+// Pantalla 10, Administración, secciones Categorías (G8) y Áreas (G9): un administrador las crea,
+// edita y da de baja; un operador no puede entrar.
 //
 // Corre en su propio proyecto, `administracion`, después de `celular` y `escritorio` (ver
 // playwright.config.ts): una categoría nueva aparece en el paso 1 del nuevo reclamo, y
 // `nuevo-reclamo.spec.ts` comprueba que ahí estén exactamente las iniciales.
 
 const CATEGORIAS = "/administracion/categorias";
-// Las categorías que crea este archivo empiezan así, y se borran al final (`categorias-de-prueba.ts`).
-const PREFIJO = `${PREFIJO_DE_CATEGORIAS_DE_PRUEBA}${Date.now()}`;
+const AREAS = "/administracion/areas";
+// Las categorías y áreas que crea este archivo empiezan así, y se borran al final (`administracion-de-prueba.ts`).
+const PREFIJO = `${PREFIJO_DE_ADMINISTRACION_DE_PRUEBA}${Date.now()}`;
 
 test.afterAll(() => {
-  execFileSync(process.execPath, ["--import", "tsx", "e2e/categorias-de-prueba.ts", "borrar", PREFIJO], {
+  execFileSync(process.execPath, ["--import", "tsx", "e2e/administracion-de-prueba.ts", "borrar", PREFIJO], {
     stdio: ["ignore", "inherit", "inherit"],
   });
 });
@@ -124,11 +125,118 @@ test.describe("con la sesión de un administrador", () => {
   });
 });
 
+test.describe("Áreas, con la sesión de un administrador", () => {
+  test.use({ storageState: ARCHIVO_SESION_ADMINISTRADOR });
+
+  test("llega desde Categorías y ve las áreas con las categorías que atienden", async ({ page }) => {
+    await page.goto(CATEGORIAS);
+    await page.getByRole("navigation", { name: "Secciones de administración" }).getByRole("link", { name: "Áreas" }).click();
+
+    await expect(page).toHaveURL(/\/administracion\/areas$/);
+    await expect(page).toHaveTitle("Áreas · Administración · RiojaReporta");
+    await expect(
+      page.getByRole("navigation", { name: "Secciones de administración" }).getByRole("link", { name: "Áreas" }),
+    ).toHaveAttribute("aria-current", "page");
+    await expect(page.getByRole("columnheader")).toHaveText(["Nombre", "Categorías que atiende", "Activa", "Acciones"]);
+    for (const nombre of AREAS_INICIALES) {
+      const categoriaInicial = CATEGORIAS_INICIALES.find((categoria) => categoria.area === nombre)!.nombre;
+      // Otro test de este archivo puede estar sumándole una categoría a la vez: alcanza con que esté la inicial.
+      await expect(fila(page, nombre).getByRole("cell").first()).toContainText(categoriaInicial);
+      await expect(fila(page, nombre).getByRole("cell").nth(1)).toHaveText("Sí");
+      // Atiende categorías activas: no se puede dar de baja, y el aviso dice por qué.
+      const baja = fila(page, nombre).getByRole("button", { name: "Dar de baja" });
+      await expect(baja).toBeDisabled();
+      await expect(baja).toHaveAccessibleDescription(/No se puede dar de baja mientras atienda categorías activas/);
+    }
+  });
+
+  test("crea un área, la edita, la da de baja y de alta, y la baja depende de sus categorías", async ({ page }) => {
+    const nombre = `${PREFIJO} Tránsito`;
+    const nuevoNombre = `${PREFIJO} Dirección de Tránsito`;
+    const categoria = `${PREFIJO} Semáforo apagado`;
+    await page.goto(AREAS);
+
+    // Alta. Primero con un nombre que ya existe, en otras mayúsculas.
+    await page.getByRole("link", { name: "+ Nueva área" }).click();
+    await expect(page.getByRole("heading", { level: 2, name: "Nueva área" })).toBeVisible();
+    await page.getByLabel("Nombre").fill("mantenimiento VIAL");
+    await page.getByRole("button", { name: "Crear área" }).click();
+    await expect(page.getByText("Ya hay un área con ese nombre.")).toBeVisible();
+    await expect(page.getByLabel("Nombre")).toHaveAttribute("aria-invalid", "true");
+    await expect(page.getByLabel("Nombre")).toHaveValue("mantenimiento VIAL");
+
+    await page.getByLabel("Nombre").fill(nombre);
+    await page.getByRole("button", { name: "Crear área" }).click();
+    await expect(page).toHaveURL(/\/administracion\/areas$/);
+    await expect(fila(page, nombre).getByRole("cell")).toHaveText(["Ninguna", "Sí", "EditarDar de baja"]);
+
+    // Edición del nombre.
+    await fila(page, nombre).getByRole("link", { name: "Editar" }).click();
+    await expect(page.getByRole("heading", { level: 2, name: "Editar área" })).toBeVisible();
+    await expect(page.getByLabel("Nombre")).toHaveValue(nombre);
+    await page.getByLabel("Nombre").fill(nuevoNombre);
+    await page.getByRole("button", { name: "Guardar cambios" }).click();
+    await expect(page).toHaveURL(/\/administracion\/areas$/);
+    await expect(fila(page, nombre)).toHaveCount(0);
+
+    // Sin categorías se puede dar de baja, y deja de ofrecerse para una categoría nueva.
+    await fila(page, nuevoNombre).getByRole("button", { name: "Dar de baja" }).click();
+    await expect(fila(page, nuevoNombre).getByRole("cell")).toHaveText(["Ninguna", "No", "EditarDar de alta"]);
+    await page.goto(`${CATEGORIAS}/nueva`);
+    await expect(page.getByLabel("Área que la atiende").getByRole("option", { name: nuevoNombre })).toHaveCount(0);
+
+    // De alta otra vez, se ofrece, y una categoría nueva la usa.
+    await page.goto(AREAS);
+    await fila(page, nuevoNombre).getByRole("button", { name: "Dar de alta" }).click();
+    await expect(fila(page, nuevoNombre).getByRole("cell")).toHaveText(["Ninguna", "Sí", "EditarDar de baja"]);
+    await page.goto(`${CATEGORIAS}/nueva`);
+    await page.getByLabel("Nombre").fill(categoria);
+    await page.getByLabel("Área que la atiende").selectOption(nuevoNombre);
+    await page.getByRole("button", { name: "Crear categoría" }).click();
+    await expect(page).toHaveURL(/\/administracion\/categorias$/);
+
+    // Mientras atienda esa categoría activa, no se puede dar de baja.
+    await page.goto(AREAS);
+    await expect(fila(page, nuevoNombre).getByRole("cell").first()).toHaveText(categoria);
+    await expect(fila(page, nuevoNombre).getByRole("button", { name: "Dar de baja" })).toBeDisabled();
+
+    // Con la categoría dada de baja, sí. Y entonces la categoría no se puede dar de alta.
+    await page.goto(CATEGORIAS);
+    await fila(page, categoria).getByRole("button", { name: "Dar de baja" }).click();
+    await expect(fila(page, categoria).getByRole("button", { name: "Dar de alta" })).toBeEnabled();
+    await page.goto(AREAS);
+    await expect(fila(page, nuevoNombre).getByRole("cell").first()).toHaveText("Ninguna");
+    await fila(page, nuevoNombre).getByRole("button", { name: "Dar de baja" }).click();
+    await expect(fila(page, nuevoNombre).getByRole("cell")).toHaveText(["Ninguna", "No", "EditarDar de alta"]);
+    await page.goto(CATEGORIAS);
+    const alta = fila(page, categoria).getByRole("button", { name: "Dar de alta" });
+    await expect(alta).toBeDisabled();
+    await expect(alta).toHaveAccessibleDescription(/para darla de alta primero pasala a otra área con Editar/);
+  });
+
+  test("Cancelar vuelve a la tabla sin guardar", async ({ page }) => {
+    await page.goto(`${AREAS}/nueva`);
+    await page.getByLabel("Nombre").fill(`${PREFIJO} Cancelada`);
+
+    await page.getByRole("link", { name: "Cancelar" }).click();
+
+    await expect(page).toHaveURL(/\/administracion\/areas$/);
+    await expect(fila(page, `${PREFIJO} Cancelada`)).toHaveCount(0);
+  });
+
+  test("editar un área que no existe vuelve a la tabla", async ({ page }) => {
+    for (const id of ["999999", "abc"]) {
+      await page.goto(`${AREAS}/${id}`);
+      await expect(page).toHaveURL(/\/administracion\/areas$/);
+    }
+  });
+});
+
 test.describe("con la sesión de un operador", () => {
   test.use({ storageState: ARCHIVO_SESION_OPERADOR });
 
   test("no puede entrar: vuelve a su bandeja, y la bandeja no muestra Administración", async ({ page }) => {
-    for (const ruta of ["/administracion", CATEGORIAS, `${CATEGORIAS}/nueva`, `${CATEGORIAS}/1`]) {
+    for (const ruta of ["/administracion", CATEGORIAS, `${CATEGORIAS}/nueva`, `${CATEGORIAS}/1`, AREAS, `${AREAS}/nueva`, `${AREAS}/1`]) {
       await page.goto(ruta);
       await expect(page).toHaveURL(/\/bandeja$/);
     }
@@ -140,14 +248,16 @@ test.describe("con la sesión de un vecino", () => {
   test.use({ storageState: ARCHIVO_SESION_VECINO });
 
   test("no puede entrar: vuelve al mapa", async ({ page }) => {
-    await page.goto(CATEGORIAS);
-
-    await expect(page).toHaveURL(/\/$/);
+    for (const ruta of [CATEGORIAS, AREAS]) {
+      await page.goto(ruta);
+      await expect(page).toHaveURL(/\/$/);
+    }
   });
 });
 
 test("sin sesión, lleva al ingreso", async ({ page }) => {
-  await page.goto(CATEGORIAS);
-
-  await expect(page).toHaveURL(/\/ingreso$/);
+  for (const ruta of [CATEGORIAS, AREAS]) {
+    await page.goto(ruta);
+    await expect(page).toHaveURL(/\/ingreso$/);
+  }
 });

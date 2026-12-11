@@ -198,6 +198,8 @@ export type CategoriaParaAdministrar = {
   areaId: number;
   /** El área que la atiende. */
   area: string;
+  /** Si el área que la atiende está activa: con el área dada de baja, la categoría no se puede dar de alta (G9). */
+  areaActiva: boolean;
   activa: boolean;
 };
 
@@ -206,6 +208,7 @@ const columnasDeCategoria = {
   nombre: categoria.nombre,
   areaId: categoria.areaId,
   area: area.nombre,
+  areaActiva: area.activa,
   activa: categoria.activa,
 };
 
@@ -245,4 +248,38 @@ export async function obtenerAreasParaElegir(areaActualId?: number): Promise<Are
     .from(area)
     .where(areaActualId === undefined ? eq(area.activa, true) : or(eq(area.activa, true), eq(area.id, areaActualId)))
     .orderBy(asc(area.nombre));
+}
+
+/** Una fila de la sección Áreas de la pantalla 10 (G9). */
+export type AreaParaAdministrar = {
+  id: number;
+  nombre: string;
+  activa: boolean;
+  /** Las categorías activas que atiende, en el orden en que se crearon. Mientras tenga alguna, no se puede dar de baja. */
+  categorias: string[];
+};
+
+/**
+ * Todas las áreas, activas o dadas de baja, por nombre, con las categorías activas que atiende
+ * cada una. Las dadas de baja siguen en la tabla para poder darlas de alta otra vez.
+ */
+export async function obtenerAreasParaAdministrar(): Promise<AreaParaAdministrar[]> {
+  const [areas, categorias] = await Promise.all([
+    db.select({ id: area.id, nombre: area.nombre, activa: area.activa }).from(area).orderBy(asc(area.nombre), asc(area.id)),
+    db
+      .select({ nombre: categoria.nombre, areaId: categoria.areaId })
+      .from(categoria)
+      .where(eq(categoria.activa, true))
+      .orderBy(asc(categoria.id)),
+  ]);
+  return areas.map((fila) => ({
+    ...fila,
+    categorias: categorias.filter((c) => c.areaId === fila.id).map((c) => c.nombre),
+  }));
+}
+
+/** Un área, para el formulario de edición. `undefined` si no existe. */
+export async function obtenerArea(id: number): Promise<{ id: number; nombre: string } | undefined> {
+  const [encontrada] = await db.select({ id: area.id, nombre: area.nombre }).from(area).where(eq(area.id, id));
+  return encontrada;
 }

@@ -210,7 +210,7 @@ export type CategoriaValidada =
  */
 export function validarCategoria({ nombre, areaId }: DatosDeCategoria): CategoriaValidada {
   const errores: ErroresDeCategoria = {};
-  const nombreLimpio = typeof nombre === "string" ? nombre.trim().replace(/\s+/g, " ") : "";
+  const nombreLimpio = nombreSinEspaciosDeMas(nombre);
   if (!nombreLimpio) errores.nombre = "Escribí el nombre de la categoría.";
   else if (nombreLimpio.length > LARGO_MAXIMO_DEL_NOMBRE)
     errores.nombre = `El nombre puede tener hasta ${LARGO_MAXIMO_DEL_NOMBRE} caracteres.`;
@@ -225,3 +225,33 @@ export function validarCategoria({ nombre, areaId }: DatosDeCategoria): Categori
 
 /** Dirección de la sección Categorías de la pantalla 10, Administración. */
 export const RUTA_CATEGORIAS = "/administracion/categorias";
+
+/** Largo máximo del nombre de un área: entra en el encabezado de la bandeja del operador. */
+export const LARGO_MAXIMO_DEL_NOMBRE_DE_AREA = 60;
+
+export type ErroresDeArea = { nombre?: string };
+
+export type AreaValidada = { ok: true; nombre: string } | { ok: false; errores: ErroresDeArea };
+
+/**
+ * Revisa el formulario de alta o edición de un área (pantalla 10, G9): el nombre se guarda sin
+ * espacios de más. Que no haya otra área con el mismo nombre lo controla la acción contra la base.
+ */
+export function validarArea({ nombre }: { nombre: unknown }): AreaValidada {
+  const nombreLimpio = nombreSinEspaciosDeMas(nombre);
+  if (!nombreLimpio) return { ok: false, errores: { nombre: "Escribí el nombre del área." } };
+  if (nombreLimpio.length > LARGO_MAXIMO_DEL_NOMBRE_DE_AREA) {
+    return {
+      ok: false,
+      errores: { nombre: `El nombre puede tener hasta ${LARGO_MAXIMO_DEL_NOMBRE_DE_AREA} caracteres.` },
+    };
+  }
+  return { ok: true, nombre: nombreLimpio };
+}
+
+/** Dirección de la sección Áreas de la pantalla 10, Administración. */
+export const RUTA_AREAS = "/administracion/areas";
+
+function nombreSinEspaciosDeMas(nombre: unknown): string {
+  return typeof nombre === "string" ? nombre.trim().replace(/\s+/g, " ") : "";
+}
