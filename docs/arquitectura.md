@@ -34,6 +34,7 @@ src/
 | `rules.ts` | Reglas de negocio como funciones puras, sin base de datos ni pantalla | Cualquiera |
 | `schema.ts` | Validación de los datos que llegan desde los formularios | Cualquiera |
 | `index.ts` | Lo que el módulo expone a los demás | — |
+| `client.ts` | Lo que el módulo expone a los componentes del navegador de otros módulos, si hace falta (por ejemplo, `mapa/client.ts`) | Navegador |
 
 ## 2. Reglas de dependencia
 
@@ -41,6 +42,7 @@ src/
 - `modules/` usa `shared/`.
 - `shared/` no usa ningún módulo.
 - **Un módulo no importa archivos internos de otro.** Si necesita algo, lo toma del `index.ts` del otro módulo. Ejemplo: `mapa` usa la consulta de reclamos que expone `reclamos/index.ts`.
+- **Un componente del navegador (`"use client"`) toma lo de otro módulo de su `client.ts`, no de su `index.ts`.** El `index.ts` también exporta consultas y pantallas del servidor: importado desde el navegador, arrastra la base y `next/headers`, y el build falla. Es lo mismo que pasa con `@/shared/auth` y `@/shared/auth/client` (sección 5). Ejemplo: el paso 3 del nuevo reclamo usa el aviso de reclamo cercano de `mapa/client.ts`. El `client.ts` exporta solo componentes del navegador y Server Actions.
 - Solo `queries.ts` y `actions.ts` acceden a la base de datos.
 
 Estas reglas evitan que un cambio en un módulo rompa otro sin que nadie se entere.

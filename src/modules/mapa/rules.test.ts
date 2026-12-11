@@ -11,6 +11,8 @@ import {
   motivoParaNoAdherir,
   NOMBRE_DEL_ESTADO,
   textoDeAdhesiones,
+  textoDelAvisoCercano,
+  type VisitanteDelDetalle,
 } from "./rules";
 
 describe("marcadorDeReclamo", () => {
@@ -138,7 +140,7 @@ describe("motivoParaNoAdherir", () => {
 });
 
 describe("botonDeAdhesion", () => {
-  const vecino = { rol: "vecino", esAutor: false, yaAdhirio: false };
+  const vecino: VisitanteDelDetalle = { rol: "vecino", esAutor: false, yaAdhirio: false };
 
   it("a un vecino que puede adherir le muestra el botón sin marcar", () => {
     expect(botonDeAdhesion("recibido", vecino)).toEqual({ tipo: "adherir", adherido: false });
@@ -174,8 +176,21 @@ describe("botonDeAdhesion", () => {
   });
 
   it("al personal de la Municipalidad no le muestra el botón: solo adhieren los vecinos", () => {
-    for (const rol of ["operador", "administrador"]) {
+    for (const rol of ["operador", "administrador"] as const) {
       expect(botonDeAdhesion("recibido", { ...vecino, rol })).toEqual({ tipo: "ninguno" });
     }
+  });
+});
+
+describe("textoDelAvisoCercano", () => {
+  it("dice la categoría en minúscula y la distancia en metros enteros, como el wireframe", () => {
+    expect(textoDelAvisoCercano("Bache", 25)).toBe("Ya hay un reclamo de bache a 25 m.");
+    expect(textoDelAvisoCercano("Semáforo", 12.4)).toBe("Ya hay un reclamo de semáforo a 12 m.");
+    expect(textoDelAvisoCercano("Alumbrado", 29.6)).toBe("Ya hay un reclamo de alumbrado a 30 m.");
+  });
+
+  it("a menos de un metro dice que está en el mismo lugar", () => {
+    expect(textoDelAvisoCercano("Bache", 0)).toBe("Ya hay un reclamo de bache en el mismo lugar.");
+    expect(textoDelAvisoCercano("Bache", 0.4)).toBe("Ya hay un reclamo de bache en el mismo lugar.");
   });
 });

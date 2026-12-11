@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { AvisoReclamoCercano } from "@/modules/mapa/client";
 import { Button } from "@/shared/ui/button";
 import { Mapa } from "@/shared/ui/mapa";
 import type { PuntoDelMapa } from "@/shared/ui/punto-del-mapa";
@@ -21,13 +22,17 @@ type Estado =
  * ubicación del GPS y pone el pin ahí; el vecino lo puede arrastrar, correr con las flechas o tocar
  * el mapa donde está el problema. Si el GPS falla o no hay permiso, la marca a mano tocando el mapa.
  * La ubicación queda en el borrador con cada cambio, así no se pierde al volver a un paso anterior.
+ * Si ya hay un reclamo de la misma categoría cerca, lo avisa (M9) para que el vecino adhiera.
  */
 export function PasoUbicacion({
   ubicacion,
+  categoria,
   alCambiar,
   alSeguir,
 }: {
   ubicacion?: UbicacionDelReclamo;
+  /** La categoría elegida en el paso 1, para buscar reclamos cercanos de la misma. */
+  categoria?: { id: number; nombre: string };
   alCambiar: (ubicacion: UbicacionDelReclamo) => void;
   alSeguir: () => void;
 }) {
@@ -109,6 +114,7 @@ export function PasoUbicacion({
       >
         Usar mi ubicación
       </Button>
+      {ubicacion && categoria && <AvisoReclamoCercano ubicacion={ubicacion} categoria={categoria} alContinuar={alSeguir} />}
       <div className="flex-1" />
       <Button className="h-12 w-full text-base" disabled={!ubicacion} onClick={alSeguir}>
         Siguiente
