@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, ne, or } from "drizzle-orm";
+import { and, asc, count, desc, eq, ne, or, sql, type SQLWrapper } from "drizzle-orm";
 import { db } from "@/shared/db";
 import type { PuntoGps } from "@/shared/db/punto-gps";
 import {
@@ -11,6 +11,7 @@ import {
   usuario,
   type EstadoReclamo,
 } from "@/shared/db/schema";
+import { LETRAS_A_CAMBIAR, LETRAS_CAMBIADAS, patronDeLaBusqueda } from "./busqueda";
 import type { EntradaDelHistorial, FiltroDeLaBandeja } from "./rules";
 
 /** Una fila de la bandeja (pantalla 8): lo que muestra la tabla del wireframe. */
@@ -31,8 +32,9 @@ export type ReclamoDeLaBandeja = {
  * que atiende esa área: es la bandeja del operador. Con `undefined`, los de todas las áreas: es la
  * bandeja del administrador, que no tiene área. Se pide explícito, para que olvidarse del área no
  * muestre todo por error.
- * Con `filtro`, solo los del estado o la categoría elegidos en la pantalla (G4). El filtro se suma
- * al área: nunca trae reclamos de otra.
+ * Con `filtro`, solo los del estado o la categoría elegidos en la pantalla (G4), y los que tienen lo
+ * buscado en cualquier parte de la dirección, sin distinguir mayúsculas ni tildes (G5). Un reclamo
+ * sin dirección no aparece al buscar. El filtro se suma al área: nunca trae reclamos de otra.
  * Primero los que tienen más adhesiones; si empatan, el más antiguo primero, porque es el que lleva
  * más tiempo esperando.
  */
@@ -62,10 +64,24 @@ export async function obtenerBandejaDelArea(
         ne(reclamo.estado, "anulado"),
         filtro.estado === undefined ? undefined : eq(reclamo.estado, filtro.estado),
         filtro.categoriaId === undefined ? undefined : eq(reclamo.categoriaId, filtro.categoriaId),
+        filtro.direccion === undefined ? undefined : direccionContiene(filtro.direccion),
       ),
     )
     .groupBy(reclamo.id, categoria.nombre, area.nombre)
     .orderBy(desc(adhesiones), asc(reclamo.creadoEn), asc(reclamo.id));
+}
+
+/**
+ * Una dirección como se compara al buscar: en minúsculas y sin tildes (ver `LETRAS_A_CAMBIAR`).
+ * Se exporta para probarla también con una base que no pasa a minúscula las letras con tilde.
+ */
+export function direccionParaBuscar(direccion: SQLWrapper) {
+  return sql`translate(lower(${direccion}), ${LETRAS_A_CAMBIAR}, ${LETRAS_CAMBIADAS})`;
+}
+
+// La dirección del reclamo contiene lo buscado (`patronDeLaBusqueda`).
+function direccionContiene(texto: string) {
+  return sql`${direccionParaBuscar(reclamo.direccion)} like ${patronDeLaBusqueda(texto)}`;
 }
 
 /** Lo que muestra la pantalla 9, Gestión de reclamo (G6). No incluye quién hizo el reclamo. */

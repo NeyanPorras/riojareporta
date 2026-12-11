@@ -25,13 +25,14 @@ import { FiltrosDeLaBandeja } from "./filtros-de-la-bandeja";
  * tocar una fila abre su gestión (pantalla 9, G6).
  * - El operador ve los reclamos de su área.
  * - El administrador no tiene área: ve los de todas, con una columna que dice de qué área es cada uno.
- * Se filtra por estado y por categoría (G4): los filtros llegan en `parametros`, los de la dirección.
+ * Se filtra por estado y por categoría (G4), y se busca por dirección (G5): los filtros llegan en
+ * `parametros`, los de la dirección de la página.
  * Solo la pueden abrir operadores y administradores: un vecino vuelve al mapa, su pantalla principal.
  */
 export async function PantallaBandeja({
   parametros,
 }: {
-  parametros: Promise<{ estado?: string | string[]; categoria?: string | string[] }>;
+  parametros: Promise<{ estado?: string | string[]; categoria?: string | string[]; buscar?: string | string[] }>;
 }) {
   const usuario = await requerirRolEnPantalla("operador", "administrador");
   // Todo operador tiene un área: la base no admite uno sin área (ver docs/arquitectura.md).

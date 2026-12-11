@@ -1,6 +1,7 @@
 // Reglas de negocio del módulo `gestion`: funciones puras, sin base de datos ni pantalla.
 import { ESTADOS_RECLAMO, type EstadoReclamo, type Rol } from "@/shared/db/schema";
 import { NOMBRE_DEL_ESTADO } from "@/shared/ui/nombre-del-estado";
+import { textoDeLaBusqueda } from "./busqueda";
 
 /**
  * Cambios de estado que puede hacer un operador desde la gestión del reclamo (pantalla 9).
@@ -98,17 +99,21 @@ export function textoDeAdhesionesDeLaGestion(cantidad: number): string {
 /** Los estados por los que se filtra la bandeja (G4): todos menos anulado, que nunca aparece en ella. */
 export const ESTADOS_DE_LA_BANDEJA: readonly EstadoReclamo[] = ESTADOS_RECLAMO.filter((estado) => estado !== "anulado");
 
-/** Lo que el operador eligió en los filtros de la bandeja (G4). Sin un campo, no se filtra por él. */
-export type FiltroDeLaBandeja = { estado?: EstadoReclamo; categoriaId?: number };
+/**
+ * Lo que el operador eligió en los filtros de la bandeja: el estado y la categoría (G4), y parte de
+ * la dirección del reclamo (G5). Sin un campo, no se filtra por él.
+ */
+export type FiltroDeLaBandeja = { estado?: EstadoReclamo; categoriaId?: number; direccion?: string };
 
 /**
- * Los filtros de la bandeja, leídos de los parámetros `?estado=` y `?categoria=` de la dirección.
- * Solo vale un estado de `ESTADOS_DE_LA_BANDEJA` y el número de una de las `categorias` de la
- * bandeja. Cualquier otro valor, por ejemplo una categoría de otra área, se ignora: así una
- * dirección vieja o mal escrita no deja la tabla vacía.
+ * Los filtros de la bandeja, leídos de los parámetros `?estado=`, `?categoria=` y `?buscar=` de la
+ * dirección. Solo vale un estado de `ESTADOS_DE_LA_BANDEJA` y el número de una de las `categorias`
+ * de la bandeja. Cualquier otro valor, por ejemplo una categoría de otra área, se ignora: así una
+ * dirección vieja o mal escrita no deja la tabla vacía. Lo buscado queda sin espacios de más
+ * (`textoDeLaBusqueda`).
  */
 export function filtroDeLaBandeja(
-  parametros: { estado?: string | string[]; categoria?: string | string[] },
+  parametros: { estado?: string | string[]; categoria?: string | string[]; buscar?: string | string[] },
   categorias: readonly { id: number }[],
 ): FiltroDeLaBandeja {
   const primero = (valor: string | string[] | undefined) => (Array.isArray(valor) ? valor[0] : valor);
@@ -121,12 +126,15 @@ export function filtroDeLaBandeja(
   if (categoria !== undefined && /^\d+$/.test(categoria) && categorias.some((c) => c.id === Number(categoria))) {
     filtro.categoriaId = Number(categoria);
   }
+
+  const direccion = textoDeLaBusqueda(primero(parametros.buscar) ?? "");
+  if (direccion) filtro.direccion = direccion;
   return filtro;
 }
 
 /** Lo que dice la bandeja cuando la tabla queda vacía: sin filtros, que no hay reclamos; con filtros, que no hay con esos. */
 export function avisoDeBandejaVacia(filtro: FiltroDeLaBandeja): string {
-  return filtro.estado === undefined && filtro.categoriaId === undefined
+  return filtro.estado === undefined && filtro.categoriaId === undefined && filtro.direccion === undefined
     ? "No hay reclamos en la bandeja."
     : "No hay reclamos con estos filtros.";
 }

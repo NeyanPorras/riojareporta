@@ -3,6 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { ARCHIVO_SESION_ADMINISTRADOR, ARCHIVO_SESION_OPERADOR } from "./sesiones";
 
 // Pantalla 8, Bandeja (G3): la tabla muestra los reclamos del área y tocar una fila abre la gestión.
+// También sus filtros por estado y categoría (G4) y el buscador por dirección (G5).
 // Los reclamos se crean antes de los tests y se borran al final (ver `bandeja-de-prueba.ts`). Otros
 // tests corren a la vez y crean sus propios reclamos, así que se buscan las filas por número.
 
@@ -35,6 +36,19 @@ const fila = (page: Page, id: number) =>
 
 // Texto de la columna `columna` (contando desde 0) en todas las filas de la tabla.
 const columna = (page: Page, indice: number) => page.locator(`tbody tr td:nth-child(${indice + 1})`).allTextContents();
+
+/**
+ * El buscador por dirección (G5), listo para escribir: visible y ya conectado a React. Si se escribe
+ * antes, las letras quedan en el campo pero no se busca nada.
+ */
+async function buscadorListo(page: Page) {
+  const buscador = page.getByLabel("Buscar por dirección");
+  await expect(buscador).toBeVisible();
+  await expect
+    .poll(() => buscador.evaluate((campo) => Object.keys(campo).some((clave) => clave.startsWith("__reactProps"))))
+    .toBe(true);
+  return buscador;
+}
 
 // Números de reclamo en el orden en que aparecen en la tabla.
 const numerosEnLaTabla = async (page: Page) =>
@@ -151,6 +165,146 @@ test.describe("filtros de la bandeja, con la sesión de un operador", () => {
     soltar();
     await expect(page.getByRole("status")).toHaveText("");
     await expect(page).toHaveURL(/\/bandeja\?estado=en_proceso$/);
+  });
+
+  test("buscar parte de una dirección filtra la tabla mientras se escribe, sin perder el foco", async ({ page }) => {
+    const { conAdhesiones, sinAdhesiones } = datos.reclamos;
+    await page.goto("/bandeja");
+    const buscador = await buscadorListo(page);
+
+    // En mayúsculas y sin el principio: busca en cualquier parte, sin distinguir mayúsculas.
+    const buscado = `PRUEBA ${datos.usuarioId.toUpperCase()}`;
+    await buscador.pressSequentially(buscado);
+
+    await expect.poll(() => new URL(page.url()).searchParams.get("buscar")).toBe(buscado);
+    await expect(fila(page, conAdhesiones)).toBeVisible();
+    // El reclamo sin dirección no aparece al buscar.
+    await expect(fila(page, sinAdhesiones)).toHaveCount(0);
+    await expect(page.getByRole("table").getByRole("link")).toHaveCount(1);
+    await expect(buscador).toBeFocused();
+    await expect(buscador).toHaveValue(buscado);
+
+    // Los otros filtros se suman a la búsqueda.
+    await page.getByLabel("Estado").selectOption({ label: "En proceso" });
+    await expect.poll(() => new URL(page.url()).searchParams.get("estado")).toBe("en_proceso");
+    expect(new URL(page.url()).searchParams.get("buscar")).toBe(buscado);
+    await expect(page.getByText("No hay reclamos con estos filtros.")).toBeVisible();
+
+    await page.getByLabel("Estado").selectOption({ label: "Todos" });
+    await buscador.clear();
+
+    await expect(page).toHaveURL(/\/bandeja$/);
+    await expect(fila(page, conAdhesiones)).toBeVisible();
+    await expect(fila(page, sinAdhesiones)).toBeVisible();
+  });
+
+  test("lo que se sigue escribiendo mientras llega la tabla no se borra, ni siquiera un espacio", async ({ page }) => {
+    await page.goto("/bandeja");
+    const buscador = await buscadorListo(page);
+
+    // Se demora la respuesta de la primera búsqueda, como con una base lejos.
+    let soltar = () => {};
+    const demora = new Promise<void>((resolver) => (soltar = resolver));
+    await page.route("**/bandeja?buscar=Av.**", async (ruta) => {
+      await demora;
+      await ruta.continue();
+    });
+
+    await buscador.pressSequentially("Av.");
+    await expect(page.getByRole("status")).toHaveText("Cargando…");
+    // El operador sigue escribiendo antes de que llegue la tabla de "Av.".
+    await buscador.press("Space");
+    soltar();
+
+    await expect(page.getByRole("status")).toHaveText("");
+    await expect(buscador).toHaveValue("Av. ");
+    await buscador.pressSequentially("de");
+    await expect(buscador).toHaveValue("Av. de");
+    await expect.poll(() => new URL(page.url()).searchParams.get("buscar")).toBe("Av. de");
+  });
+
+  test("una letra escrita mientras llega la tabla no se pierde", async ({ page }) => {
+    await page.goto("/bandeja");
+    const buscador = await buscadorListo(page);
+
+    let soltar = () => {};
+    const demora = new Promise<void>((resolver) => (soltar = resolver));
+    // Next.js suma `_rsc` a la consulta: el patrón admite más parámetros después de la búsqueda.
+    await page.route(/\/bandeja\?buscar=Av\.(&|$)/, async (ruta) => {
+      await demora;
+      await ruta.continue();
+    });
+
+    await buscador.pressSequentially("Av.");
+    await expect(page.getByRole("status")).toHaveText("Cargando…");
+    await buscador.press("d");
+    soltar();
+    // Se escribe la siguiente letra apenas llega la tabla de "Av.".
+    await expect(page.getByRole("status")).toHaveText("");
+    await buscador.pressSequentially("e");
+
+    await expect(buscador).toHaveValue("Av.de");
+    await expect.poll(() => new URL(page.url()).searchParams.get("buscar")).toBe("Av.de");
+  });
+
+  test("si se borra una letra mientras se busca, se busca lo que quedó", async ({ page }) => {
+    await page.goto("/bandeja?buscar=Av.");
+    const buscador = await buscadorListo(page);
+    await expect(buscador).toHaveValue("Av.");
+
+    // Se demora la búsqueda de "Av.d", así se borra la letra antes de que llegue su tabla.
+    let soltar = () => {};
+    const demora = new Promise<void>((resolver) => (soltar = resolver));
+    await page.route(/\/bandeja\?buscar=Av\.d(&|$)/, async (ruta) => {
+      await demora;
+      await ruta.continue();
+    });
+
+    await buscador.press("End");
+    await buscador.press("d");
+    await expect(page.getByRole("status")).toHaveText("Cargando…");
+    await buscador.press("Backspace");
+    soltar();
+
+    // Primero se espera a que termine de cargar: la tabla de "Av.d" llega y después la de "Av.".
+    await expect(page.getByRole("status")).toHaveText("");
+    await expect(buscador).toHaveValue("Av.");
+    await expect.poll(() => new URL(page.url()).searchParams.get("buscar")).toBe("Av.");
+  });
+
+  test("elegir un estado justo después de escribir no pierde lo escrito", async ({ page }) => {
+    const { sinAdhesiones } = datos.reclamos;
+    await page.goto("/bandeja");
+    const buscador = await buscadorListo(page);
+
+    // Se elige el estado antes de que pase la espera del buscador: la búsqueda va igual.
+    await buscador.fill(`de prueba ${datos.usuarioId}`);
+    await page.getByLabel("Estado").selectOption({ label: "En proceso" });
+
+    await expect.poll(() => new URL(page.url()).searchParams.get("estado")).toBe("en_proceso");
+    expect(new URL(page.url()).searchParams.get("buscar")).toBe(`de prueba ${datos.usuarioId}`);
+    await expect(buscador).toHaveValue(`de prueba ${datos.usuarioId}`);
+    // El único reclamo con esa dirección está recibido, no en proceso.
+    await expect(page.getByText("No hay reclamos con estos filtros.")).toBeVisible();
+    await expect(fila(page, sinAdhesiones)).toHaveCount(0);
+  });
+
+  test("la búsqueda queda en la dirección: al recargar sigue escrita y filtrando", async ({ page }) => {
+    const { conAdhesiones, sinAdhesiones } = datos.reclamos;
+    await page.goto(`/bandeja?buscar=${encodeURIComponent(`de prueba ${datos.usuarioId}`)}`);
+
+    const buscador = await buscadorListo(page);
+    await expect(buscador).toHaveValue(`de prueba ${datos.usuarioId}`);
+    await expect(fila(page, conAdhesiones)).toBeVisible();
+    await expect(fila(page, sinAdhesiones)).toHaveCount(0);
+
+    await buscador.fill(`no existe ${datos.usuarioId}`);
+    await buscador.press("Enter");
+
+    await expect(page.getByText("No hay reclamos con estos filtros.")).toBeVisible();
+    await page.reload();
+    await expect(page.getByLabel("Buscar por dirección")).toHaveValue(`no existe ${datos.usuarioId}`);
+    await expect(page.getByText("No hay reclamos con estos filtros.")).toBeVisible();
   });
 
   test("una categoría de otra área en la dirección se ignora: no muestra sus reclamos", async ({ page }) => {

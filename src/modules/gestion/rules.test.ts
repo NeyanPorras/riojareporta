@@ -101,6 +101,21 @@ describe("filtroDeLaBandeja", () => {
     });
   });
 
+  it("toma lo que se busca de la dirección, sin espacios de más", () => {
+    expect(filtroDeLaBandeja({ buscar: "  San   Martín " }, categorias)).toStrictEqual({ direccion: "San Martín" });
+    expect(filtroDeLaBandeja({ estado: "recibido", categoria: "3", buscar: "Bolívar" }, categorias)).toStrictEqual({
+      estado: "recibido",
+      categoriaId: 3,
+      direccion: "Bolívar",
+    });
+  });
+
+  it("una búsqueda vacía o de solo espacios no filtra", () => {
+    for (const buscar of ["", "   ", ["", "Bolívar"]]) {
+      expect(filtroDeLaBandeja({ buscar }, categorias)).toStrictEqual({});
+    }
+  });
+
   it("ignora un estado que no existe, y anulado, que no aparece en la bandeja", () => {
     for (const estado of ["cerrado", "", "ANULADO", "anulado"]) {
       expect(filtroDeLaBandeja({ estado }, categorias)).toStrictEqual({});
@@ -114,10 +129,9 @@ describe("filtroDeLaBandeja", () => {
   });
 
   it("si el parámetro se repite, usa el primero", () => {
-    expect(filtroDeLaBandeja({ estado: ["resuelto", "recibido"], categoria: ["3", "7"] }, categorias)).toStrictEqual({
-      estado: "resuelto",
-      categoriaId: 3,
-    });
+    expect(
+      filtroDeLaBandeja({ estado: ["resuelto", "recibido"], categoria: ["3", "7"], buscar: ["Bolívar", "Rivadavia"] }, categorias),
+    ).toStrictEqual({ estado: "resuelto", categoriaId: 3, direccion: "Bolívar" });
   });
 });
 
@@ -136,6 +150,7 @@ describe("avisoDeBandejaVacia", () => {
   it("con algún filtro, dice que no hay reclamos con esos filtros", () => {
     expect(avisoDeBandejaVacia({ estado: "rechazado" })).toBe("No hay reclamos con estos filtros.");
     expect(avisoDeBandejaVacia({ categoriaId: 3 })).toBe("No hay reclamos con estos filtros.");
+    expect(avisoDeBandejaVacia({ direccion: "Bolívar" })).toBe("No hay reclamos con estos filtros.");
   });
 });
 
