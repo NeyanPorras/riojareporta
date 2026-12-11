@@ -80,7 +80,7 @@ export function avisoSinReclamos(categoria: string | undefined): string {
 export const YA_ADHERISTE = "Ya adheriste a este reclamo.";
 
 /** Los estados en los que un reclamo acepta adhesiones: los que la Municipalidad todavía atiende. */
-const ESTADOS_QUE_ACEPTAN_ADHESION: readonly EstadoReclamo[] = ["recibido", "en_proceso"];
+export const ESTADOS_QUE_ACEPTAN_ADHESION: readonly EstadoReclamo[] = ["recibido", "en_proceso"];
 
 /** Lo que hace falta saber de un reclamo y de un vecino para decidir si puede adherir (M6). */
 export type SituacionDeAdhesion = {
