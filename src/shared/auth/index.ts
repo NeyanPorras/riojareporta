@@ -91,4 +91,11 @@ export const auth = betterAuth({
   plugins: [nextCookies()],
 });
 
-export { AccesoDenegado, RUTA_INGRESO, requerirRol, requerirSesion, type UsuarioConSesion } from "./requerir";
+export {
+  AccesoDenegado,
+  obtenerUsuarioConSesion,
+  RUTA_INGRESO,
+  requerirRol,
+  requerirSesion,
+  type UsuarioConSesion,
+} from "./requerir";

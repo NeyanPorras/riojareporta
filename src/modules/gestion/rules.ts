@@ -1,5 +1,6 @@
 // Reglas de negocio del módulo `gestion`: funciones puras, sin base de datos ni pantalla.
-import { ESTADOS_RECLAMO, type EstadoReclamo } from "@/shared/db/schema";
+import { ESTADOS_RECLAMO, type EstadoReclamo, type Rol } from "@/shared/db/schema";
+import { NOMBRE_DEL_ESTADO } from "@/shared/ui/nombre-del-estado";
 import { textoDeLaBusqueda } from "./busqueda";
 
 /**
@@ -51,6 +52,48 @@ const FORMATO_FECHA = new Intl.DateTimeFormat("es-AR", {
 /** Fecha de un reclamo en la tabla de la bandeja, por ejemplo "12/03/2026". */
 export function fechaDeLaBandeja(fecha: Date): string {
   return FORMATO_FECHA.format(fecha);
+}
+
+const FORMATO_HORA = new Intl.DateTimeFormat("es-AR", {
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+  timeZone: "America/Argentina/La_Rioja",
+});
+
+/** Fecha y hora de un cambio del historial (pantalla 9, G6), en la hora de La Rioja: "12/03/2026 10:41". */
+export function fechaYHoraDelHistorial(fecha: Date): string {
+  return `${FORMATO_FECHA.format(fecha)} ${FORMATO_HORA.format(fecha)}`;
+}
+
+/** Un registro del historial de estados de un reclamo, como lo muestra la gestión (G6). */
+export type EntradaDelHistorial = {
+  /** `null` en el primer registro, el de cuando el vecino hizo el reclamo. */
+  estadoAnterior: EstadoReclamo | null;
+  estadoNuevo: EstadoReclamo;
+  observacion: string | null;
+  creadoEn: Date;
+  /** Quién hizo el cambio. */
+  quien: { nombre: string; rol: Rol };
+};
+
+/**
+ * Una línea del historial, como en el wireframe: "En proceso · 13/03/2026 09:12 · operador
+ * J. Pérez · "Se asignó cuadrilla"". El primer registro, el de cuando se hizo el reclamo, no
+ * nombra al vecino: la gestión no muestra quién reclamó.
+ */
+export function lineaDelHistorial(entrada: EntradaDelHistorial): string {
+  const partes = [NOMBRE_DEL_ESTADO[entrada.estadoNuevo], fechaYHoraDelHistorial(entrada.creadoEn)];
+  if (entrada.estadoAnterior !== null) partes.push(`${entrada.quien.rol} ${entrada.quien.nombre}`);
+  const observacion = entrada.observacion?.trim();
+  if (observacion) partes.push(`"${observacion}"`);
+  return partes.join(" · ");
+}
+
+/** La cantidad de adhesiones del encabezado de la gestión: "12 adhesiones". */
+export function textoDeAdhesionesDeLaGestion(cantidad: number): string {
+  if (cantidad === 0) return "Sin adhesiones";
+  return cantidad === 1 ? "1 adhesión" : `${cantidad} adhesiones`;
 }
 
 /** Los estados por los que se filtra la bandeja (G4): todos menos anulado, que nunca aparece en ella. */

@@ -1,11 +1,12 @@
 import { execFileSync } from "node:child_process";
 import { expect, test, type Page } from "@playwright/test";
+import { ARCHIVO_SESION_VECINO } from "./sesiones";
 
-// Pantalla 3, Detalle de reclamo (M5): fotos, categoría, estado, dirección y cantidad de adhesiones.
-// Usa los reclamos de prueba del mapa (ver `reclamos-de-prueba.ts`). Corre sin sesión: el
-// detalle es público, como el mapa.
+// Pantalla 3, Detalle de reclamo (M5): fotos, categoría, estado, dirección y cantidad de adhesiones,
+// y el botón "Yo también" (M7). Usa los reclamos de prueba del mapa (ver `reclamos-de-prueba.ts`).
+// Corre sin sesión, salvo los tests de adherir: el detalle es público, como el mapa.
 
-type ReclamosDePrueba = { usuarioId: string; reclamos: { id: number; estado: string }[] };
+type ReclamosDePrueba = { usuarioId: string; reclamos: { id: number; estado: string }[]; paraAdherir: number };
 
 function reclamosDePrueba(...argumentos: string[]): string {
   return execFileSync(process.execPath, ["--import", "tsx", "e2e/reclamos-de-prueba.ts", ...argumentos], {
@@ -85,4 +86,40 @@ test("Volver al mapa lleva a la pantalla principal", async ({ page }) => {
   await page.getByRole("link", { name: "← Volver al mapa" }).click();
 
   await expect(page).toHaveURL(/\/$/);
+});
+
+test("sin sesión, invita a ingresar en lugar de mostrar el botón Yo también", async ({ page }) => {
+  await page.goto(`/reclamos/${reclamo("recibido")}`);
+
+  await expect(page.getByRole("link", { name: "Ingresá" })).toHaveAttribute("href", "/ingreso");
+  await expect(page.getByRole("button", { name: "Yo también" })).toHaveCount(0);
+});
+
+test.describe("con la sesión de una vecina", () => {
+  test.use({ storageState: ARCHIVO_SESION_VECINO });
+
+  test("al tocar Yo también, el contador sube y el botón queda marcado", async ({ page }) => {
+    await page.goto(`/reclamos/${datos.paraAdherir}`);
+    const boton = page.getByRole("button", { name: "Yo también" });
+    await expect(boton).toHaveAttribute("aria-pressed", "false");
+    await expect(dato(page, "Adhesiones")).toHaveText("Todavía nadie adhirió");
+
+    await boton.click();
+
+    await expect(boton).toHaveAttribute("aria-pressed", "true");
+    await expect(boton).toBeDisabled();
+    await expect(dato(page, "Adhesiones")).toHaveText("1 vecino adhirió");
+
+    // La adhesión quedó guardada: al volver a abrir el detalle, el botón sigue marcado.
+    await page.reload();
+    await expect(page.getByRole("button", { name: "Yo también" })).toHaveAttribute("aria-pressed", "true");
+    await expect(dato(page, "Adhesiones")).toHaveText("1 vecino adhirió");
+  });
+
+  test("en un reclamo resuelto no muestra el botón", async ({ page }) => {
+    await page.goto(`/reclamos/${reclamo("resuelto")}`);
+
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Yo también" })).toHaveCount(0);
+  });
 });

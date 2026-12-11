@@ -1,4 +1,4 @@
-// Test de integración de `requerirSesion` y `requerirRol` (A5), contra la base de tests real
+// Test de integración de `obtenerUsuarioConSesion`, `requerirSesion` y `requerirRol` (A5), contra la base de tests real
 // (`npm run test:int`). Las sesiones se crean en la base y se mandan en la cookie firmada,
 // como lo hace el navegador; así se prueba también que el rol se lee de la base en cada pedido.
 import { serializeSignedCookie } from "better-call";
@@ -50,6 +50,25 @@ async function ingresarComo(rol: Rol) {
 // `redirect()` de Next.js corta lanzando un error cuyo `digest` lleva el destino.
 const redireccionAlIngreso = expect.objectContaining({
   digest: expect.stringContaining(";/ingreso;"),
+});
+
+describe("obtenerUsuarioConSesion", () => {
+  it("sin sesión, devuelve undefined en lugar de enviar al ingreso", async () => {
+    await expect(modulo.obtenerUsuarioConSesion()).resolves.toBeUndefined();
+  });
+
+  it("con la sesión vencida, devuelve undefined", async () => {
+    const { token } = await ingresarComo("vecino");
+    await db.update(sesion).set({ expiraEn: new Date(Date.now() - 1000) }).where(eq(sesion.token, token));
+
+    await expect(modulo.obtenerUsuarioConSesion()).resolves.toBeUndefined();
+  });
+
+  it("con sesión, devuelve el usuario con su rol", async () => {
+    const { id } = await ingresarComo("vecino");
+
+    await expect(modulo.obtenerUsuarioConSesion()).resolves.toMatchObject({ id, rol: "vecino" });
+  });
 });
 
 describe("requerirSesion", () => {

@@ -20,7 +20,7 @@ export const MAYOR_ID = 2_147_483_647;
 /**
  * El número de reclamo de la dirección del detalle (`/reclamos/12`), o `undefined` si no es un
  * número de reclamo posible. Así una dirección mal escrita muestra "no encontrado" en lugar de
- * un error de la base.
+ * un error de la base. La gestión (`/bandeja/12`, G6) lo usa igual.
  */
 export function idDelDetalle(valor: string): number | undefined {
   if (!/^\d+$/.test(valor)) return undefined;
@@ -105,4 +105,33 @@ export function motivoParaNoAdherir(situacion: SituacionDeAdhesion): string | un
     return "Solo se puede adherir a un reclamo recibido o en proceso.";
   }
   return undefined;
+}
+
+/** Lo que muestra el detalle de un reclamo en el lugar del botón "Yo también" (M7). */
+export type BotonDeAdhesion =
+  | { tipo: "adherir"; adherido: boolean }
+  | { tipo: "aviso"; mensaje: string }
+  | { tipo: "ingresar" }
+  | { tipo: "ninguno" };
+
+/** Quién mira el detalle, si tiene sesión: su rol y su relación con el reclamo. */
+/** El rol puede faltar si el usuario no tiene ninguno: entonces no ve el botón. */
+export type VisitanteDelDetalle = { rol?: string | null; esAutor: boolean; yaAdhirio: boolean };
+
+/**
+ * Qué muestra el detalle en el lugar del botón "Yo también", según quién lo mira (M7). Sigue la
+ * regla de `motivoParaNoAdherir`, la misma que aplica la acción `adherirAReclamo`:
+ * - el vecino que puede adherir ve el botón; el que ya adhirió lo ve marcado;
+ * - quien hizo el reclamo ve por qué no puede adherir;
+ * - sin sesión, se invita a ingresar, pero solo si el reclamo acepta adhesiones;
+ * - en un reclamo que ya no acepta adhesiones, y para el personal de la Municipalidad, no hay botón.
+ */
+export function botonDeAdhesion(estado: EstadoReclamo, visitante: VisitanteDelDetalle | undefined): BotonDeAdhesion {
+  if (!visitante) return ESTADOS_QUE_ACEPTAN_ADHESION.includes(estado) ? { tipo: "ingresar" } : { tipo: "ninguno" };
+  if (visitante.rol !== "vecino") return { tipo: "ninguno" };
+  const motivo = motivoParaNoAdherir({ estado, esAutor: visitante.esAutor, yaAdhirio: visitante.yaAdhirio });
+  if (motivo === undefined) return { tipo: "adherir", adherido: false };
+  if (visitante.yaAdhirio) return { tipo: "adherir", adherido: true };
+  if (visitante.esAutor && ESTADOS_QUE_ACEPTAN_ADHESION.includes(estado)) return { tipo: "aviso", mensaje: motivo };
+  return { tipo: "ninguno" };
 }

@@ -1,8 +1,18 @@
 import { and, asc, count, desc, eq, ne, or, sql, type SQLWrapper } from "drizzle-orm";
 import { db } from "@/shared/db";
-import { adhesion, area, categoria, reclamo, type EstadoReclamo } from "@/shared/db/schema";
+import type { PuntoGps } from "@/shared/db/punto-gps";
+import {
+  adhesion,
+  area,
+  categoria,
+  historialEstado,
+  reclamo,
+  reclamoFoto,
+  usuario,
+  type EstadoReclamo,
+} from "@/shared/db/schema";
 import { LETRAS_A_CAMBIAR, LETRAS_CAMBIADAS, patronDeLaBusqueda } from "./busqueda";
-import type { FiltroDeLaBandeja } from "./rules";
+import type { EntradaDelHistorial, FiltroDeLaBandeja } from "./rules";
 
 /** Una fila de la bandeja (pantalla 8): lo que muestra la tabla del wireframe. */
 export type ReclamoDeLaBandeja = {
@@ -72,6 +82,75 @@ export function direccionParaBuscar(direccion: SQLWrapper) {
 // La dirección del reclamo contiene lo buscado (`patronDeLaBusqueda`).
 function direccionContiene(texto: string) {
   return sql`${direccionParaBuscar(reclamo.direccion)} like ${patronDeLaBusqueda(texto)}`;
+}
+
+/** Lo que muestra la pantalla 9, Gestión de reclamo (G6). No incluye quién hizo el reclamo. */
+export type ReclamoParaGestionar = {
+  id: number;
+  categoria: string;
+  /** El área que atiende la categoría. */
+  area: string;
+  estado: EstadoReclamo;
+  descripcion: string | null;
+  /** `null` si el reclamo se cargó sin dirección. */
+  direccion: string | null;
+  ubicacion: PuntoGps;
+  creadoEn: Date;
+  adhesiones: number;
+  /** Enlaces públicos de las fotos, en el orden en que se cargaron. */
+  fotos: string[];
+  /** Los cambios de estado, del más viejo al más nuevo. */
+  historial: EntradaDelHistorial[];
+};
+
+/**
+ * Un reclamo para gestionarlo, o `undefined` si no existe, si su vecino lo anuló o si es de otra
+ * área: con un `areaId`, solo se abren los de las categorías de esa área, como en la bandeja.
+ * Con `undefined` (el administrador), los de todas.
+ */
+export async function obtenerReclamoParaGestionar(
+  id: number,
+  areaId: number | undefined,
+): Promise<ReclamoParaGestionar | undefined> {
+  const [[fila], fotos, [{ adhesiones }], historial] = await Promise.all([
+    db
+      .select({
+        id: reclamo.id,
+        categoria: categoria.nombre,
+        area: area.nombre,
+        estado: reclamo.estado,
+        descripcion: reclamo.descripcion,
+        direccion: reclamo.direccion,
+        ubicacion: reclamo.ubicacion,
+        creadoEn: reclamo.creadoEn,
+      })
+      .from(reclamo)
+      .innerJoin(categoria, eq(reclamo.categoriaId, categoria.id))
+      .innerJoin(area, eq(categoria.areaId, area.id))
+      .where(
+        and(
+          eq(reclamo.id, id),
+          ne(reclamo.estado, "anulado"),
+          areaId === undefined ? undefined : eq(categoria.areaId, areaId),
+        ),
+      ),
+    db.select({ url: reclamoFoto.url }).from(reclamoFoto).where(eq(reclamoFoto.reclamoId, id)).orderBy(asc(reclamoFoto.id)),
+    db.select({ adhesiones: count() }).from(adhesion).where(eq(adhesion.reclamoId, id)),
+    db
+      .select({
+        estadoAnterior: historialEstado.estadoAnterior,
+        estadoNuevo: historialEstado.estadoNuevo,
+        observacion: historialEstado.observacion,
+        creadoEn: historialEstado.creadoEn,
+        quien: { nombre: usuario.nombre, rol: usuario.rol },
+      })
+      .from(historialEstado)
+      .innerJoin(usuario, eq(historialEstado.usuarioId, usuario.id))
+      .where(eq(historialEstado.reclamoId, id))
+      .orderBy(asc(historialEstado.creadoEn), asc(historialEstado.id)),
+  ]);
+  if (!fila) return undefined;
+  return { ...fila, adhesiones, fotos: fotos.map((foto) => foto.url), historial };
 }
 
 /** Nombre de un área, para mostrarle al operador de qué área es su bandeja. */

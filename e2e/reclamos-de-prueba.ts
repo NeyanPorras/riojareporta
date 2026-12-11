@@ -2,7 +2,7 @@
 // `mapa.spec.ts` en un proceso aparte, con tsx, igual que `npm run db:seed`: el código de la app
 // no se importa dentro de Playwright, porque con Node 22 falla al cargarse (ver docs/pruebas.md).
 //
-//   node --import tsx e2e/reclamos-de-prueba.ts crear <fila>   → imprime { usuarioId, reclamos, categoriaVacia } como JSON
+//   node --import tsx e2e/reclamos-de-prueba.ts crear <fila>   → imprime { usuarioId, reclamos, paraAdherir, categoriaVacia } como JSON
 //   node --import tsx e2e/reclamos-de-prueba.ts borrar <usuarioId>
 //
 // Usa la base de DATABASE_URL, que en la computadora es la de desarrollo: por eso borra al terminar.
@@ -70,6 +70,18 @@ async function main() {
         })),
       );
       await db.insert(adhesion).values({ reclamoId: recibido, usuarioId: vecino });
+      // Un reclamo recibido aparte, para que la vecina de prueba toque "Yo también" (M7) sin cambiar
+      // las adhesiones que miran los demás tests. Va unos 5 km al norte, fuera de la pantalla del
+      // mapa, para que su pin no tape a los otros.
+      const [{ id: paraAdherir }] = await db
+        .insert(reclamo)
+        .values({
+          usuarioId: id,
+          categoriaId: idDe("Bache"),
+          ubicacion: { x: ubicacion[0].x, y: ubicacion[0].y + 0.05 },
+          estado: "recibido",
+        })
+        .returning({ id: reclamo.id });
       // Una categoría activa sin reclamos en el mapa, para probar el aviso de mapa vacío. No se crea
       // una aparte porque aparecería en el paso 1 del nuevo reclamo, que se prueba en paralelo.
       // Bache y Alumbrado ya tienen los reclamos de arriba; ningún test crea de las otras.
@@ -91,7 +103,7 @@ async function main() {
         )
         .orderBy(asc(categoria.id))
         .limit(1);
-      console.log(JSON.stringify({ usuarioId: id, reclamos: creados, categoriaVacia }));
+      console.log(JSON.stringify({ usuarioId: id, reclamos: creados, paraAdherir, categoriaVacia }));
     } else if (accion === "borrar" && argumento) {
       const usuarioId = argumento;
       // El historial, las fotos y las adhesiones se borran con el reclamo (`on delete cascade`).

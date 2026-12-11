@@ -29,6 +29,7 @@
 - Administración es una sola pantalla con tres secciones.
 - El ingreso es el mismo para todos: según el rol, el usuario entra al mapa (vecino) o a la bandeja (operador o administrador).
 - El administrador no tiene área: su bandeja muestra los reclamos de todas las áreas, con una columna Área. El operador ve solo los de su área (tarea G3).
+- La gestión de un reclamo (`/bandeja/<número>`) sigue la misma regla: el operador solo abre los de su área, y un reclamo de otra área o anulado se muestra como no encontrado. No dice quién hizo el reclamo; el historial nombra solo a quien cambió el estado (tarea G6).
 - El buscador de la bandeja encuentra lo escrito en cualquier parte de la dirección, sin distinguir mayúsculas ni tildes ("martin" encuentra "San Martín"). Busca mientras se escribe y queda en la dirección de la página (`?buscar=`), como los filtros. Los reclamos sin dirección no aparecen al buscar (tarea G5).
 - Cada sección de Administración tiene su propia dirección (`/administracion/categorias`, y después las de áreas y operadores), así se puede volver a ella. Se llega desde la bandeja del administrador, con el enlace "Administración" (tarea G8).
 - Dar de baja una categoría no la borra: deja de ofrecerse al hacer un reclamo y en el filtro del mapa, pero sus reclamos siguen en la bandeja. Sigue en la tabla, con el botón "Dar de alta" para volver a activarla (tarea G8).
