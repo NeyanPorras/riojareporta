@@ -1,14 +1,18 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { obtenerUsuarioConSesion, RUTA_INGRESO } from "@/shared/auth";
+import type { EstadoReclamo } from "@/shared/db/schema";
 import { NOMBRE_DEL_ESTADO } from "@/shared/ui/nombre-del-estado";
 import { obtenerDetalleDelReclamo } from "../detalle";
-import { idDelDetalle, textoDeAdhesiones } from "../rules";
+import { obtenerSituacionDeAdhesion } from "../queries";
+import { botonDeAdhesion, idDelDetalle, textoDeAdhesiones } from "../rules";
+import { BotonYoTambien } from "./boton-yo-tambien";
 
 /**
  * Pantalla 3, Detalle de reclamo (docs/wireframes): lo que se abre al tocar un pin del mapa.
- * Muestra las fotos, la categoría, el estado, la dirección y cuántos vecinos adhirieron. Es
- * pública, como el mapa. El botón "Yo también" lo agrega M7.
+ * Muestra las fotos, la categoría, el estado, la dirección, cuántos vecinos adhirieron y el botón
+ * "Yo también" (M7). Es pública, como el mapa: el botón cambia según quién la mira.
  */
 export function PantallaDetalleReclamo({ id }: { id: Promise<string> }) {
   return (
@@ -64,8 +68,39 @@ async function Detalle({ id }: { id: Promise<string> }) {
         <dt className="text-muted-foreground">Adhesiones</dt>
         <dd>{textoDeAdhesiones(reclamo.adhesiones)}</dd>
       </dl>
+
+      <Adhesion reclamoId={reclamo.id} estado={reclamo.estado} />
     </article>
   );
+}
+
+/** El botón "Yo también", o lo que va en su lugar según quién mira el detalle (`botonDeAdhesion`). */
+async function Adhesion({ reclamoId, estado }: { reclamoId: number; estado: EstadoReclamo }) {
+  const usuario = await obtenerUsuarioConSesion();
+  // Solo hace falta saber si adhirió o si es su reclamo cuando quien mira es un vecino.
+  const situacion = usuario?.rol === "vecino" ? await obtenerSituacionDeAdhesion(reclamoId, usuario.id) : undefined;
+  const boton = botonDeAdhesion(
+    estado,
+    usuario && { rol: usuario.rol, esAutor: situacion?.esAutor ?? false, yaAdhirio: situacion?.yaAdhirio ?? false },
+  );
+
+  switch (boton.tipo) {
+    case "adherir":
+      return <BotonYoTambien reclamoId={reclamoId} adherido={boton.adherido} />;
+    case "aviso":
+      return <p className="text-sm text-muted-foreground">{boton.mensaje}</p>;
+    case "ingresar":
+      return (
+        <p className="text-sm text-muted-foreground">
+          <Link href={RUTA_INGRESO} className="font-medium text-foreground underline underline-offset-4">
+            Ingresá
+          </Link>{" "}
+          para decir &quot;Yo también&quot; y sumarte a este reclamo.
+        </p>
+      );
+    case "ninguno":
+      return null;
+  }
 }
 
 function Cargando() {

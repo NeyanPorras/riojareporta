@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { ESTADOS_RECLAMO } from "@/shared/db/schema";
 import {
   avisoSinReclamos,
+  botonDeAdhesion,
   categoriaDelFiltro,
   direccionDelDetalle,
   direccionDelFiltro,
@@ -133,5 +134,48 @@ describe("motivoParaNoAdherir", () => {
   it("cubre todos los estados: solo recibido y en proceso aceptan adhesiones", () => {
     const aceptan = ESTADOS_RECLAMO.filter((estado) => motivoParaNoAdherir({ ...puede, estado }) === undefined);
     expect(aceptan).toStrictEqual(["recibido", "en_proceso"]);
+  });
+});
+
+describe("botonDeAdhesion", () => {
+  const vecino = { rol: "vecino", esAutor: false, yaAdhirio: false };
+
+  it("a un vecino que puede adherir le muestra el botón sin marcar", () => {
+    expect(botonDeAdhesion("recibido", vecino)).toEqual({ tipo: "adherir", adherido: false });
+    expect(botonDeAdhesion("en_proceso", vecino)).toEqual({ tipo: "adherir", adherido: false });
+  });
+
+  it("a un vecino que ya adhirió le muestra el botón marcado, aunque el reclamo ya no acepte adhesiones", () => {
+    for (const estado of ESTADOS_RECLAMO) {
+      expect(botonDeAdhesion(estado, { ...vecino, yaAdhirio: true })).toEqual({ tipo: "adherir", adherido: true });
+    }
+  });
+
+  it("a quien hizo el reclamo le explica por qué no puede adherir", () => {
+    expect(botonDeAdhesion("recibido", { ...vecino, esAutor: true })).toEqual({
+      tipo: "aviso",
+      mensaje: "No podés adherir a tu propio reclamo.",
+    });
+  });
+
+  it("sin sesión, invita a ingresar solo si el reclamo acepta adhesiones", () => {
+    expect(botonDeAdhesion("recibido", undefined)).toEqual({ tipo: "ingresar" });
+    expect(botonDeAdhesion("en_proceso", undefined)).toEqual({ tipo: "ingresar" });
+    for (const estado of ["resuelto", "rechazado", "anulado"] as const) {
+      expect(botonDeAdhesion(estado, undefined)).toEqual({ tipo: "ninguno" });
+    }
+  });
+
+  it("en un reclamo resuelto, rechazado o anulado no muestra el botón", () => {
+    for (const estado of ["resuelto", "rechazado", "anulado"] as const) {
+      expect(botonDeAdhesion(estado, vecino)).toEqual({ tipo: "ninguno" });
+      expect(botonDeAdhesion(estado, { ...vecino, esAutor: true })).toEqual({ tipo: "ninguno" });
+    }
+  });
+
+  it("al personal de la Municipalidad no le muestra el botón: solo adhieren los vecinos", () => {
+    for (const rol of ["operador", "administrador"]) {
+      expect(botonDeAdhesion("recibido", { ...vecino, rol })).toEqual({ tipo: "ninguno" });
+    }
   });
 });
