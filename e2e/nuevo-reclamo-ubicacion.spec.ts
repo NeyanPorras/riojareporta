@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { ESTILO_MAPA } from "@/shared/ui/mapa-config";
+import { foto, simularAlmacenamiento } from "./fotos-de-prueba";
 import { ARCHIVO_SESION_VECINO } from "./sesiones";
 
 // Pantalla 4, Nuevo reclamo, paso 3 (R7): la ubicación por GPS con el pin ajustable. Playwright
@@ -39,10 +40,13 @@ async function posicionQuieta(page: Page) {
   return (await pin(page).boundingBox())!;
 }
 
-// Elige una categoría y pasa el paso 2, que todavía no está hecho (R6).
+// Elige una categoría y sube una foto en el paso 2 (R6), sin subirla de verdad al almacenamiento.
 async function irAlPaso3(page: Page) {
+  await simularAlmacenamiento(page);
   await page.goto("/reclamos/nuevo");
   await page.getByRole("button", { name: "Bache" }).click();
+  await page.getByLabel("Elegir de la galería").setInputFiles(foto("bache.png"));
+  await expect(page.getByRole("img", { name: "Foto 1" })).toBeVisible();
   await siguiente(page).click();
   await expect(page.getByText("Paso 3 de 5")).toBeVisible();
   await expect(page.getByRole("heading", { level: 2, name: "Ubicación" })).toBeVisible();
