@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ESTADOS_RECLAMO, type EstadoReclamo } from "@/shared/db/schema";
+import { NOMBRE_DEL_ESTADO } from "@/shared/ui/nombre-del-estado";
 import {
   avisoDeBandejaVacia,
   direccionDeLaGestion,
@@ -8,10 +9,12 @@ import {
   fechaDeLaBandeja,
   filtroDeLaBandeja,
   fechaYHoraDelHistorial,
+  LARGO_MAXIMO_DE_LA_OBSERVACION,
   LARGO_MAXIMO_DEL_NOMBRE,
   lineaDelHistorial,
   puedeCambiarEstado,
   textoDeAdhesionesDeLaGestion,
+  validarCambioDeEstado,
   validarCategoria,
 } from "./rules";
 
@@ -251,5 +254,76 @@ describe("textoDeAdhesionesDeLaGestion", () => {
     expect(textoDeAdhesionesDeLaGestion(0)).toBe("Sin adhesiones");
     expect(textoDeAdhesionesDeLaGestion(1)).toBe("1 adhesión");
     expect(textoDeAdhesionesDeLaGestion(12)).toBe("12 adhesiones");
+  });
+});
+
+describe("validarCambioDeEstado", () => {
+  it("acepta un cambio permitido sin observación, y la guarda vacía", () => {
+    expect(validarCambioDeEstado("recibido", { estado: "en_proceso", observacion: "" })).toEqual({
+      ok: true,
+      hacia: "en_proceso",
+      observacion: null,
+    });
+    expect(validarCambioDeEstado("en_proceso", { estado: "resuelto", observacion: "   " })).toEqual({
+      ok: true,
+      hacia: "resuelto",
+      observacion: null,
+    });
+  });
+
+  it("guarda la observación sin espacios al principio ni al final", () => {
+    expect(validarCambioDeEstado("recibido", { estado: "en_proceso", observacion: "  Se asignó cuadrilla \n" })).toEqual({
+      ok: true,
+      hacia: "en_proceso",
+      observacion: "Se asignó cuadrilla",
+    });
+  });
+
+  it("para rechazar, exige la observación con el motivo", () => {
+    const error = { ok: false, errores: { observacion: "Para rechazar el reclamo, escribí el motivo." } };
+    expect(validarCambioDeEstado("recibido", { estado: "rechazado", observacion: "" })).toEqual(error);
+    expect(validarCambioDeEstado("en_proceso", { estado: "rechazado", observacion: " \n " })).toEqual(error);
+    expect(validarCambioDeEstado("recibido", { estado: "rechazado", observacion: "No es vía pública." })).toEqual({
+      ok: true,
+      hacia: "rechazado",
+      observacion: "No es vía pública.",
+    });
+  });
+
+  it("no acepta un estado al que no se puede pasar, ni uno que no existe", () => {
+    const error = { ok: false, errores: { estado: "Elegí uno de los estados de la lista." } };
+    expect(validarCambioDeEstado("recibido", { estado: "recibido", observacion: "" })).toEqual(error);
+    expect(validarCambioDeEstado("en_proceso", { estado: "recibido", observacion: "" })).toEqual(error);
+    expect(validarCambioDeEstado("recibido", { estado: "anulado", observacion: "" })).toEqual(error);
+    expect(validarCambioDeEstado("recibido", { estado: "cerrado", observacion: "" })).toEqual(error);
+    expect(validarCambioDeEstado("recibido", { estado: undefined, observacion: "" })).toEqual(error);
+  });
+
+  it("en un estado final, avisa que ya no se puede cambiar", () => {
+    for (const desde of ["resuelto", "rechazado", "anulado"] as const) {
+      expect(validarCambioDeEstado(desde, { estado: "en_proceso", observacion: "" })).toEqual({
+        ok: false,
+        errores: { estado: `Este reclamo ya está ${NOMBRE_DEL_ESTADO[desde]}: su estado no se puede cambiar.` },
+      });
+    }
+  });
+
+  it(`admite una observación de hasta ${LARGO_MAXIMO_DE_LA_OBSERVACION} caracteres`, () => {
+    const justa = "a".repeat(LARGO_MAXIMO_DE_LA_OBSERVACION);
+    expect(validarCambioDeEstado("recibido", { estado: "en_proceso", observacion: justa })).toMatchObject({ ok: true });
+    expect(validarCambioDeEstado("recibido", { estado: "en_proceso", observacion: justa + "a" })).toEqual({
+      ok: false,
+      errores: { observacion: `La observación puede tener hasta ${LARGO_MAXIMO_DE_LA_OBSERVACION} caracteres.` },
+    });
+  });
+
+  it("si el estado y la observación están mal, avisa de los dos", () => {
+    expect(validarCambioDeEstado("recibido", { estado: "cerrado", observacion: "a".repeat(501) })).toEqual({
+      ok: false,
+      errores: {
+        estado: "Elegí uno de los estados de la lista.",
+        observacion: `La observación puede tener hasta ${LARGO_MAXIMO_DE_LA_OBSERVACION} caracteres.`,
+      },
+    });
   });
 });

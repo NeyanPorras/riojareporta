@@ -1,8 +1,9 @@
 // Crea y borra reclamos de prueba para los tests de punta a punta de la bandeja (G3) y de la gestión
-// de un reclamo (G6). Lo corren `bandeja.spec.ts` y `gestion-de-reclamo.spec.ts` en un proceso aparte,
+// de un reclamo (G6 y G7). Lo corren `bandeja.spec.ts` y `gestion-de-reclamo.spec.ts` en un proceso aparte,
 // con tsx, por lo mismo que `reclamos-de-prueba.ts`.
 //
-//   node --import tsx e2e/bandeja-de-prueba.ts crear            → imprime { usuarioId, reclamos } como JSON
+//   node --import tsx e2e/bandeja-de-prueba.ts crear                → imprime { usuarioId, reclamos } como JSON
+//   node --import tsx e2e/bandeja-de-prueba.ts recibido <usuarioId> → imprime { id } de un reclamo nuevo, como JSON
 //   node --import tsx e2e/bandeja-de-prueba.ts borrar <usuarioId>
 //
 // El operador de `preparar-base.ts` es del primer área, Mantenimiento vial, que atiende Bache.
@@ -10,6 +11,8 @@
 // nada), uno de Bache anulado y uno de Alumbrado, que es de otra área. Usa la base de DATABASE_URL: por eso borra al terminar.
 // Para la gestión (G6), el recibido tiene descripción, dos fotos y el registro de cuando se hizo; el
 // que está en proceso tiene además el cambio de estado que hizo el operador, con una observación.
+// Para cambiar el estado (G7), `recibido` crea un reclamo de Bache más, del mismo vecino: cada test
+// que cambia un estado usa uno propio, así no cambia lo que miran los demás, ni al repetirse.
 import { loadEnvConfig } from "@next/env";
 
 loadEnvConfig(process.cwd());
@@ -89,12 +92,20 @@ async function main() {
           categorias: { bache: idDe("Bache"), alumbrado: idDe("Alumbrado") },
         }),
       );
+    } else if (accion === "recibido" && usuarioId) {
+      const [bache] = await db.select({ id: categoria.id }).from(categoria).where(eq(categoria.nombre, "Bache"));
+      const [{ id }] = await db
+        .insert(reclamo)
+        .values({ usuarioId, categoriaId: bache.id, ubicacion: PLAZA })
+        .returning({ id: reclamo.id });
+      await db.insert(historialEstado).values({ reclamoId: id, usuarioId, estadoNuevo: "recibido" });
+      console.log(JSON.stringify({ id }));
     } else if (accion === "borrar" && usuarioId) {
       // Las adhesiones, las fotos y el historial se borran con el reclamo (`on delete cascade`).
       await db.delete(reclamo).where(eq(reclamo.usuarioId, usuarioId));
       await db.delete(usuario).where(like(usuario.id, `${usuarioId}%`));
     } else {
-      throw new Error("Uso: bandeja-de-prueba.ts crear | borrar <usuarioId>");
+      throw new Error("Uso: bandeja-de-prueba.ts crear | recibido <usuarioId> | borrar <usuarioId>");
     }
   } finally {
     await db.$client.end();

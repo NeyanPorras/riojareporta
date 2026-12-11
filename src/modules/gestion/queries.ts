@@ -153,6 +153,26 @@ export async function obtenerReclamoParaGestionar(
   return { ...fila, adhesiones, fotos: fotos.map((foto) => foto.url), historial };
 }
 
+/**
+ * El estado de un reclamo que se quiere cambiar (G7), con el mismo límite de área que
+ * `obtenerReclamoParaGestionar`: con un `areaId`, solo si es de una categoría de esa área. Los
+ * anulados no se gestionan, así que no se encuentran.
+ */
+export async function obtenerEstadoParaCambiar(id: number, areaId: number | undefined): Promise<EstadoReclamo | undefined> {
+  const [fila] = await db
+    .select({ estado: reclamo.estado })
+    .from(reclamo)
+    .innerJoin(categoria, eq(reclamo.categoriaId, categoria.id))
+    .where(
+      and(
+        eq(reclamo.id, id),
+        ne(reclamo.estado, "anulado"),
+        areaId === undefined ? undefined : eq(categoria.areaId, areaId),
+      ),
+    );
+  return fila?.estado;
+}
+
 /** Nombre de un área, para mostrarle al operador de qué área es su bandeja. */
 export async function obtenerNombreDelArea(areaId: number): Promise<string | undefined> {
   const [fila] = await db.select({ nombre: area.nombre }).from(area).where(eq(area.id, areaId));
