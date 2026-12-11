@@ -7,7 +7,6 @@ import { ESTADOS_QUE_ACEPTAN_ADHESION } from "./rules";
 /** Distancia máxima, en metros, para considerar que dos reclamos son del mismo problema. */
 export const RADIO_DE_CERCANIA = 30;
 
-
 // Margen en grados para el primer filtro, que usa el índice espacial de `ubicacion` (en grados).
 // 0,001 grados son unos 111 m de latitud y unos 97 m de longitud en La Rioja: sobra para cubrir
 // los 30 m. El segundo filtro mide en metros de verdad, con `geography`, que no usa ese índice.

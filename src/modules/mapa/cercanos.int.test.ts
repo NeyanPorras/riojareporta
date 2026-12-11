@@ -66,7 +66,7 @@ describe("obtenerReclamosCercanos", () => {
     expect(cercano.distancia).toBeCloseTo(25, 0);
   });
 
-  it("incluye el reclamo justo a 30 m y no uno a 31 m", async () => {
+  it("incluye un reclamo a 29,9 m y no uno a 31 m", async () => {
     const a30 = await crearReclamo(aMetros(29.9, "oeste"));
     await crearReclamo(aMetros(31, "este"));
 
