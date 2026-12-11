@@ -92,7 +92,7 @@ npm run db:seed       # carga las áreas y categorías iniciales
 
 La primera vez, después de `docker compose up -d`, hay que correr `npm run db:migrate` para crear las tablas y `npm run db:seed` para cargar las 4 áreas y las 4 categorías iniciales (`src/shared/db/datos-iniciales.ts`). `db:seed` se puede volver a correr: solo agrega lo que falta y no modifica lo que ya existe.
 
-El ingreso de usuarios usa Better Auth, configurado en `src/shared/auth/`, con su ruta en `/api/auth`. Necesita `BETTER_AUTH_SECRET` y `BETTER_AUTH_URL`, que ya están en `.env.example`. En producción, la clave tiene que ser otra, generada con `openssl rand -base64 32`.
+El ingreso de usuarios usa Better Auth, configurado en `src/shared/auth/`, con su ruta en `/api/auth`. Necesita `BETTER_AUTH_SECRET` y `BETTER_AUTH_URL`, que ya están en `.env.example`. La clave de `.env.example` sirve solo para desarrollo: al publicar la app hay que generar una propia (ver [Publicar la app](#publicar-la-app)).
 
 ### Ingreso con correo y contraseña
 
@@ -147,6 +147,28 @@ npm run test:int
 ```
 
 Cada corrida borra la base de tests, la vuelve a crear y le aplica las migraciones; la base de desarrollo no se toca. Para usar otra base, definir `TEST_DATABASE_URL`: su nombre tiene que terminar en `_test`, o los tests no arrancan. Dentro de un test, `limpiarBase()` (`src/shared/db/tests/limpiar-base.ts`) vacía todas las tablas; se llama en un `beforeEach`. El ejemplo está en `src/shared/db/queries.int.test.ts`.
+
+## Publicar la app
+
+Para publicar la app, en el servidor o servicio donde corra, hay que cargar las variables de `.env.example` con valores propios. **No se copia `.env.example` tal cual**: tiene valores de desarrollo que están en el repositorio, así que cualquiera los conoce.
+
+1. **Una `BETTER_AUTH_SECRET` propia.** Better Auth la usa para firmar las cookies de sesión y los enlaces de verificación de correo. Quien la conoce puede firmar un enlace que marque como verificado el correo de una cuenta que registró él mismo con el correo de otra persona, y así un administrador podría hacerla operador (ver G10 y #115). La de `.env.example` es pública, y Better Auth solo rechaza su propia clave de ejemplo, no la nuestra, así que la app arrancaría igual con ella. Se genera una nueva para la app publicada:
+
+   ```bash
+   openssl rand -base64 32
+   ```
+
+   Se carga solo en las variables del servidor: no se sube al repositorio ni se comparte en el chat del equipo, y no se usa la misma en desarrollo. Si alguna vez se filtra, se genera otra: al cambiarla se cierran todas las sesiones abiertas y cada usuario vuelve a entrar.
+2. **`BETTER_AUTH_URL`** con la dirección real de la app, con `https://`.
+3. **`DATABASE_URL`** de una base PostgreSQL con PostGIS. La primera vez se corren `npm run db:migrate` y `npm run db:seed` contra esa base (ver [Base de datos](#base-de-datos)).
+4. **`GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET`**, con el URI de redireccionamiento de la dirección real agregado en Google Cloud (ver [Ingreso con Google](#ingreso-con-google)).
+5. **Las variables `STORAGE_*`** del bucket de fotos (ver [Fotos en Supabase Storage](#fotos-en-supabase-storage)).
+6. Compilar y arrancar la versión de producción:
+
+   ```bash
+   npm run build
+   npm run start
+   ```
 
 ## Cómo trabajamos
 
