@@ -211,6 +211,66 @@ describe("obtenerBandejaDelArea con filtros (G4)", () => {
   });
 });
 
+describe("obtenerBandejaDelArea con el buscador por dirección (G5)", () => {
+  const ids = (reclamos: { id: number }[]) => reclamos.map((r) => r.id).sort((a, b) => a - b);
+
+  it("trae los reclamos con lo buscado en cualquier parte de la dirección, sin distinguir mayúsculas", async () => {
+    const sanMartin = await crearReclamo({ categoriaId: alumbrado, direccion: "Av. San Martín 450" });
+    const pelagio = await crearReclamo({ categoriaId: alumbrado, direccion: "Pelagio B. Luna y San Nicolás" });
+    await crearReclamo({ categoriaId: alumbrado, direccion: "Rivadavia 1200" });
+    await crearReclamo({ categoriaId: alumbrado });
+
+    expect(ids(await obtenerBandejaDelArea(operador.areaId, { direccion: "SAN" }))).toStrictEqual([sanMartin, pelagio]);
+    expect(ids(await obtenerBandejaDelArea(operador.areaId, { direccion: "martín 45" }))).toStrictEqual([sanMartin]);
+  });
+
+  it("no distingue tildes, ni en lo buscado ni en la dirección guardada", async () => {
+    const conTilde = await crearReclamo({ categoriaId: alumbrado, direccion: "Av. San Martín 450" });
+    const sinTilde = await crearReclamo({ categoriaId: alumbrado, direccion: "SAN MARTIN 12" });
+    const conMayuscula = await crearReclamo({ categoriaId: alumbrado, direccion: "Plaza MARTÍN Güemes" });
+
+    for (const buscado of ["martin", "Martín", "MARTÍN"]) {
+      expect(ids(await obtenerBandejaDelArea(operador.areaId, { direccion: buscado }))).toStrictEqual([
+        conTilde,
+        sinTilde,
+        conMayuscula,
+      ]);
+    }
+    expect(ids(await obtenerBandejaDelArea(operador.areaId, { direccion: "guemes" }))).toStrictEqual([conMayuscula]);
+  });
+
+  it("la ñ es otra letra: buscar con n no la encuentra", async () => {
+    const nandu = await crearReclamo({ categoriaId: alumbrado, direccion: "Barrio Ñandú" });
+
+    expect(ids(await obtenerBandejaDelArea(operador.areaId, { direccion: "ñandu" }))).toStrictEqual([nandu]);
+    expect(await obtenerBandejaDelArea(operador.areaId, { direccion: "nandu" })).toStrictEqual([]);
+  });
+
+  it("%, _ y \\ se buscan como letras, no como comodines", async () => {
+    const conGuion = await crearReclamo({ categoriaId: alumbrado, direccion: "Lote_5" });
+    await crearReclamo({ categoriaId: alumbrado, direccion: "Lote 5" });
+    await crearReclamo({ categoriaId: alumbrado, direccion: "Rivadavia 1200" });
+
+    expect(ids(await obtenerBandejaDelArea(operador.areaId, { direccion: "e_5" }))).toStrictEqual([conGuion]);
+    expect(await obtenerBandejaDelArea(operador.areaId, { direccion: "%" })).toStrictEqual([]);
+    expect(await obtenerBandejaDelArea(operador.areaId, { direccion: "\\" })).toStrictEqual([]);
+  });
+
+  it("se suma al área y a los otros filtros", async () => {
+    const recibido = await crearReclamo({ categoriaId: alumbrado, direccion: "Bolívar 100" });
+    await crearReclamo({ categoriaId: alumbrado, estado: "en_proceso", direccion: "Bolívar 200" });
+    const deOtraArea = await crearReclamo({ categoriaId: bache, direccion: "Bolívar 300" });
+
+    expect(ids(await obtenerBandejaDelArea(operador.areaId, { direccion: "bolívar", estado: "recibido" }))).toStrictEqual([
+      recibido,
+    ]);
+    // La bandeja del administrador busca entre todas las áreas.
+    expect(ids(await obtenerBandejaDelArea(undefined, { direccion: "bolívar", categoriaId: bache }))).toStrictEqual([
+      deOtraArea,
+    ]);
+  });
+});
+
 describe("obtenerCategoriasDeLaBandeja", () => {
   it("con un área, devuelve sus categorías por nombre, también las dadas de baja", async () => {
     await db.update(categoria).set({ activa: false }).where(eq(categoria.id, semaforo));

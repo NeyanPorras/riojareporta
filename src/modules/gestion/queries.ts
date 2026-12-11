@@ -1,6 +1,7 @@
-import { and, asc, count, desc, eq, ne, or } from "drizzle-orm";
+import { and, asc, count, desc, eq, ne, or, sql } from "drizzle-orm";
 import { db } from "@/shared/db";
 import { adhesion, area, categoria, reclamo, type EstadoReclamo } from "@/shared/db/schema";
+import { patronDeLaBusqueda, VOCALES_CON_TILDE, VOCALES_SIN_TILDE } from "./busqueda";
 import type { FiltroDeLaBandeja } from "./rules";
 
 /** Una fila de la bandeja (pantalla 8): lo que muestra la tabla del wireframe. */
@@ -21,8 +22,9 @@ export type ReclamoDeLaBandeja = {
  * que atiende esa área: es la bandeja del operador. Con `undefined`, los de todas las áreas: es la
  * bandeja del administrador, que no tiene área. Se pide explícito, para que olvidarse del área no
  * muestre todo por error.
- * Con `filtro`, solo los del estado o la categoría elegidos en la pantalla (G4). El filtro se suma
- * al área: nunca trae reclamos de otra.
+ * Con `filtro`, solo los del estado o la categoría elegidos en la pantalla (G4), y los que tienen lo
+ * buscado en cualquier parte de la dirección, sin distinguir mayúsculas ni tildes (G5). Un reclamo
+ * sin dirección no aparece al buscar. El filtro se suma al área: nunca trae reclamos de otra.
  * Primero los que tienen más adhesiones; si empatan, el más antiguo primero, porque es el que lleva
  * más tiempo esperando.
  */
@@ -52,10 +54,16 @@ export async function obtenerBandejaDelArea(
         ne(reclamo.estado, "anulado"),
         filtro.estado === undefined ? undefined : eq(reclamo.estado, filtro.estado),
         filtro.categoriaId === undefined ? undefined : eq(reclamo.categoriaId, filtro.categoriaId),
+        filtro.direccion === undefined ? undefined : direccionContiene(filtro.direccion),
       ),
     )
     .groupBy(reclamo.id, categoria.nombre, area.nombre)
     .orderBy(desc(adhesiones), asc(reclamo.creadoEn), asc(reclamo.id));
+}
+
+// La dirección del reclamo en minúsculas y sin tildes contiene lo buscado (`patronDeLaBusqueda`).
+function direccionContiene(texto: string) {
+  return sql`translate(lower(${reclamo.direccion}), ${VOCALES_CON_TILDE}, ${VOCALES_SIN_TILDE}) like ${patronDeLaBusqueda(texto)}`;
 }
 
 /** Nombre de un área, para mostrarle al operador de qué área es su bandeja. */
