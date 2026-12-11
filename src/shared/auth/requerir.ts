@@ -23,14 +23,24 @@ export class AccesoDenegado extends Error {
 }
 
 /**
+ * Devuelve el usuario con sesión, o `undefined` si no hay sesión válida. Es para las pantallas
+ * públicas que cambian según quién las mira, como el detalle de un reclamo (M7): no protege nada.
+ * Para cortar el paso a quien no tiene sesión, usar `requerirSesion` o `requerirRol`.
+ */
+export async function obtenerUsuarioConSesion(): Promise<UsuarioConSesion | undefined> {
+  const datos = await auth.api.getSession({ headers: await headers() });
+  return datos?.user;
+}
+
+/**
  * Devuelve el usuario con sesión o, si no hay sesión válida, lo envía al ingreso.
  * Lee la sesión de la base en cada pedido, así que un cambio de rol se aplica enseguida.
  * No llamarla dentro de un `try/catch`, porque el `catch` se tragaría la redirección.
  */
 export async function requerirSesion(): Promise<UsuarioConSesion> {
-  const datos = await auth.api.getSession({ headers: await headers() });
-  if (!datos) redirect(RUTA_INGRESO);
-  return datos.user;
+  const usuario = await obtenerUsuarioConSesion();
+  if (!usuario) redirect(RUTA_INGRESO);
+  return usuario;
 }
 
 /**
