@@ -1,12 +1,13 @@
 import Link from "next/link";
 import { buttonVariants } from "@/shared/ui/button";
 import { cn } from "@/shared/ui/utils";
-import { RUTA_AREAS, RUTA_CATEGORIAS } from "../rules";
+import { RUTA_AREAS, RUTA_CATEGORIAS, RUTA_OPERADORES } from "../rules";
 
-// Secciones de la pantalla 10 (docs/wireframes). Operadores (G10) se suma acá.
+// Secciones de la pantalla 10 (docs/wireframes).
 const SECCIONES = [
   { nombre: "Categorías", ruta: RUTA_CATEGORIAS },
   { nombre: "Áreas", ruta: RUTA_AREAS },
+  { nombre: "Operadores", ruta: RUTA_OPERADORES },
 ] as const;
 
 type Seccion = (typeof SECCIONES)[number]["nombre"];

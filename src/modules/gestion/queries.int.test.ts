@@ -1,5 +1,5 @@
 // Tests de integración de las consultas del módulo: la bandeja del área (G2), la gestión de un
-// reclamo (G6) y la administración de categorías (G8) y áreas (G9), contra la base de tests real
+// reclamo (G6) y la administración de categorías (G8), áreas (G9) y operadores (G10), contra la base de tests real
 // (`npm run test:int`).
 import { eq, sql } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -26,6 +26,8 @@ import {
   obtenerCategoriasParaAdministrar,
   direccionParaBuscar,
   obtenerNombreDelArea,
+  obtenerOperador,
+  obtenerOperadoresParaAdministrar,
   obtenerReclamoParaGestionar,
 } from "./queries";
 
@@ -503,5 +505,34 @@ describe("obtenerArea (G9)", () => {
   it("trae un área, y undefined si no existe", async () => {
     expect(await obtenerArea(vial)).toStrictEqual({ id: vial, nombre: "Mantenimiento vial" });
     expect(await obtenerArea(999)).toBeUndefined();
+  });
+});
+
+describe("obtenerOperadoresParaAdministrar (G10)", () => {
+  it("trae solo los operadores, por nombre, con su área aunque esté dada de baja", async () => {
+    await db.update(area).set({ activa: false }).where(eq(area.id, vial));
+    await db.insert(usuario).values([
+      { id: "ana", nombre: "Ana Díaz", email: "ana@ejemplo.com", rol: "operador", areaId: vial },
+      { id: "admin", nombre: "Administradora", email: "admin@ejemplo.com", rol: "administrador" },
+    ]);
+
+    expect(await obtenerOperadoresParaAdministrar()).toStrictEqual([
+      { id: "ana", nombre: "Ana Díaz", correo: "ana@ejemplo.com", areaId: vial, area: "Mantenimiento vial" },
+      { id: "operador", nombre: "Operador", correo: "operador@ejemplo.com", areaId: electromecanica, area: "Electromecánica" },
+    ]);
+  });
+});
+
+describe("obtenerOperador (G10)", () => {
+  it("trae un operador, y undefined si no existe o no es operador", async () => {
+    expect(await obtenerOperador("operador")).toStrictEqual({
+      id: "operador",
+      nombre: "Operador",
+      correo: "operador@ejemplo.com",
+      areaId: electromecanica,
+      area: "Electromecánica",
+    });
+    expect(await obtenerOperador(vecina)).toBeUndefined();
+    expect(await obtenerOperador("no-existe")).toBeUndefined();
   });
 });

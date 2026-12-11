@@ -4,8 +4,8 @@ import { AREAS_INICIALES, CATEGORIAS_INICIALES } from "@/shared/db/datos-inicial
 import { PREFIJO_DE_ADMINISTRACION_DE_PRUEBA } from "./administracion-de-prueba-prefijo";
 import { ARCHIVO_SESION_ADMINISTRADOR, ARCHIVO_SESION_OPERADOR, ARCHIVO_SESION_VECINO } from "./sesiones";
 
-// Pantalla 10, Administración, secciones Categorías (G8) y Áreas (G9): un administrador las crea,
-// edita y da de baja; un operador no puede entrar.
+// Pantalla 10, Administración, secciones Categorías (G8), Áreas (G9) y Operadores (G10): un
+// administrador las crea, edita y da de baja; un operador no puede entrar.
 //
 // Corre en su propio proyecto, `administracion`, después de `celular` y `escritorio` (ver
 // playwright.config.ts): una categoría nueva aparece en el paso 1 del nuevo reclamo, y
@@ -13,13 +13,17 @@ import { ARCHIVO_SESION_ADMINISTRADOR, ARCHIVO_SESION_OPERADOR, ARCHIVO_SESION_V
 
 const CATEGORIAS = "/administracion/categorias";
 const AREAS = "/administracion/areas";
-// Las categorías y áreas que crea este archivo empiezan así, y se borran al final (`administracion-de-prueba.ts`).
+const OPERADORES = "/administracion/operadores";
+// Las categorías, áreas y usuarios que crea este archivo empiezan así, y se borran al final (`administracion-de-prueba.ts`).
 const PREFIJO = `${PREFIJO_DE_ADMINISTRACION_DE_PRUEBA}${Date.now()}`;
 
-test.afterAll(() => {
-  execFileSync(process.execPath, ["--import", "tsx", "e2e/administracion-de-prueba.ts", "borrar", PREFIJO], {
+const administracionDePrueba = (...argumentos: string[]) =>
+  execFileSync(process.execPath, ["--import", "tsx", "e2e/administracion-de-prueba.ts", ...argumentos], {
     stdio: ["ignore", "inherit", "inherit"],
   });
+
+test.afterAll(() => {
+  administracionDePrueba("borrar", PREFIJO);
 });
 
 const fila = (page: Page, nombre: string) =>
@@ -232,11 +236,108 @@ test.describe("Áreas, con la sesión de un administrador", () => {
   });
 });
 
+test.describe("Operadores, con la sesión de un administrador", () => {
+  test.use({ storageState: ARCHIVO_SESION_ADMINISTRADOR });
+
+  test("llega desde Áreas y ve los operadores con su área", async ({ page }) => {
+    await page.goto(AREAS);
+    await page
+      .getByRole("navigation", { name: "Secciones de administración" })
+      .getByRole("link", { name: "Operadores" })
+      .click();
+
+    await expect(page).toHaveURL(/\/administracion\/operadores$/);
+    await expect(page).toHaveTitle("Operadores · Administración · RiojaReporta");
+    await expect(
+      page.getByRole("navigation", { name: "Secciones de administración" }).getByRole("link", { name: "Operadores" }),
+    ).toHaveAttribute("aria-current", "page");
+    await expect(page.getByRole("columnheader")).toHaveText(["Nombre", "Correo", "Área", "Acciones"]);
+    // El operador que registra `preparar-base.ts`, en la primera área. La vecina y la administradora no
+    // aparecen. En la base de la computadora quedan los de corridas anteriores, con el mismo nombre.
+    const operador = fila(page, "Operador de prueba").first();
+    await expect(operador.getByRole("cell").nth(1)).toHaveText(AREAS_INICIALES[0]);
+    await expect(fila(page, "Vecina de prueba")).toHaveCount(0);
+    await expect(fila(page, "Administradora de prueba")).toHaveCount(0);
+    await expect(operador.getByRole("button", { name: "Dar de baja" })).toHaveAccessibleDescription(/lo vuelve vecino/);
+  });
+
+  test("hace operador a un vecino por su correo, le cambia el área y lo da de baja", async ({ page }) => {
+    const nombre = `${PREFIJO} Juana Pérez`;
+    const correo = `e2e-operador-${PREFIJO.slice(PREFIJO_DE_ADMINISTRACION_DE_PRUEBA.length)}@ejemplo.com`;
+    administracionDePrueba("usuario", nombre, correo);
+    const [primera, segunda] = AREAS_INICIALES;
+    await page.goto(OPERADORES);
+
+    // Alta. Primero con un correo con el que nadie se registró.
+    await page.getByRole("link", { name: "+ Nuevo operador" }).click();
+    await expect(page.getByRole("heading", { level: 2, name: "Nuevo operador" })).toBeVisible();
+    await page.getByLabel("Correo del usuario").fill("nadie@ejemplo.com");
+    await page.getByLabel("Área").selectOption(primera);
+    await page.getByRole("button", { name: "Hacer operador" }).click();
+    await expect(page.getByText("No hay ningún usuario registrado con ese correo.", { exact: false })).toBeVisible();
+    await expect(page.getByLabel("Correo del usuario")).toHaveAttribute("aria-invalid", "true");
+    // Lo que se había escrito y elegido sigue ahí.
+    await expect(page.getByLabel("Correo del usuario")).toHaveValue("nadie@ejemplo.com");
+    await expect(page.getByLabel("Área").locator("option:checked")).toHaveText(primera);
+
+    await page.getByLabel("Correo del usuario").fill(correo.toUpperCase());
+    await page.getByRole("button", { name: "Hacer operador" }).click();
+    await expect(page).toHaveURL(/\/administracion\/operadores$/);
+    await expect(fila(page, nombre).getByRole("cell")).toHaveText([correo, primera, "EditarDar de baja"]);
+
+    // Edición: otra área.
+    await fila(page, nombre).getByRole("link", { name: "Editar" }).click();
+    await expect(page.getByRole("heading", { level: 2, name: "Editar operador" })).toBeVisible();
+    await expect(page.getByText(`(${correo})`, { exact: true })).toBeVisible();
+    await expect(page.getByLabel("Área").locator("option:checked")).toHaveText(primera);
+    await page.getByLabel("Área").selectOption(segunda);
+    await page.getByRole("button", { name: "Guardar cambios" }).click();
+    await expect(page).toHaveURL(/\/administracion\/operadores$/);
+    await expect(fila(page, nombre).getByRole("cell")).toHaveText([correo, segunda, "EditarDar de baja"]);
+
+    // Baja: vuelve a ser vecino, así que sale de la tabla, y se lo puede volver a hacer operador.
+    await fila(page, nombre).getByRole("button", { name: "Dar de baja" }).click();
+    await expect(fila(page, nombre)).toHaveCount(0);
+    await page.goto(`${OPERADORES}/nuevo`);
+    await page.getByLabel("Correo del usuario").fill(correo);
+    await page.getByLabel("Área").selectOption(segunda);
+    await page.getByRole("button", { name: "Hacer operador" }).click();
+    await expect(fila(page, nombre).getByRole("cell")).toHaveText([correo, segunda, "EditarDar de baja"]);
+  });
+
+  test("Cancelar vuelve a la tabla sin guardar", async ({ page }) => {
+    await page.goto(`${OPERADORES}/nuevo`);
+    await page.getByLabel("Correo del usuario").fill("vecina@ejemplo.com");
+
+    await page.getByRole("link", { name: "Cancelar" }).click();
+
+    await expect(page).toHaveURL(/\/administracion\/operadores$/);
+  });
+
+  test("editar a alguien que no es operador vuelve a la tabla", async ({ page }) => {
+    for (const id of ["no-existe", "%E2%80%A6"]) {
+      await page.goto(`${OPERADORES}/${id}`);
+      await expect(page).toHaveURL(/\/administracion\/operadores$/);
+    }
+  });
+});
+
 test.describe("con la sesión de un operador", () => {
   test.use({ storageState: ARCHIVO_SESION_OPERADOR });
 
   test("no puede entrar: vuelve a su bandeja, y la bandeja no muestra Administración", async ({ page }) => {
-    for (const ruta of ["/administracion", CATEGORIAS, `${CATEGORIAS}/nueva`, `${CATEGORIAS}/1`, AREAS, `${AREAS}/nueva`, `${AREAS}/1`]) {
+    for (const ruta of [
+      "/administracion",
+      CATEGORIAS,
+      `${CATEGORIAS}/nueva`,
+      `${CATEGORIAS}/1`,
+      AREAS,
+      `${AREAS}/nueva`,
+      `${AREAS}/1`,
+      OPERADORES,
+      `${OPERADORES}/nuevo`,
+      `${OPERADORES}/1`,
+    ]) {
       await page.goto(ruta);
       await expect(page).toHaveURL(/\/bandeja$/);
     }
@@ -248,7 +349,7 @@ test.describe("con la sesión de un vecino", () => {
   test.use({ storageState: ARCHIVO_SESION_VECINO });
 
   test("no puede entrar: vuelve al mapa", async ({ page }) => {
-    for (const ruta of [CATEGORIAS, AREAS]) {
+    for (const ruta of [CATEGORIAS, AREAS, OPERADORES]) {
       await page.goto(ruta);
       await expect(page).toHaveURL(/\/$/);
     }
@@ -256,7 +357,7 @@ test.describe("con la sesión de un vecino", () => {
 });
 
 test("sin sesión, lleva al ingreso", async ({ page }) => {
-  for (const ruta of [CATEGORIAS, AREAS]) {
+  for (const ruta of [CATEGORIAS, AREAS, OPERADORES]) {
     await page.goto(ruta);
     await expect(page).toHaveURL(/\/ingreso$/);
   }
