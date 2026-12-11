@@ -5,19 +5,87 @@ import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { requerirRol } from "@/shared/auth";
 import { db } from "@/shared/db";
-import { area, categoria } from "@/shared/db/schema";
+import { area, categoria, historialEstado, reclamo } from "@/shared/db/schema";
+import { NOMBRE_DEL_ESTADO } from "@/shared/ui/nombre-del-estado";
+import { obtenerEstadoParaCambiar } from "./queries";
 import {
   RUTA_AREAS,
   RUTA_CATEGORIAS,
   validarArea,
+  validarCambioDeEstado,
   validarCategoria,
   type ErroresDeArea,
   type ErroresDeCategoria,
+  type ErroresDelCambio,
 } from "./rules";
 
-// Acciones de las secciones Categorías (G8) y Áreas (G9) de la pantalla 10, Administración. Solo
-// las puede usar un administrador: cada una lo comprueba en el servidor, porque ocultar la pantalla
-// no alcanza.
+// Acciones del módulo `gestion`. Cada una comprueba el rol en el servidor, porque ocultar la
+// pantalla no alcanza:
+// - el cambio de estado de la pantalla 9 (G7), para operadores y administradores;
+// - las de las secciones Categorías (G8) y Áreas (G9) de la pantalla 10, Administración, solo para
+//   administradores.
+
+/** Lo que el formulario "Cambiar estado" muestra después de enviarlo. */
+export type EstadoDelCambio = {
+  /** `true` si el cambio se guardó. */
+  ok?: boolean;
+  /** El resultado para el operador: el cambio hecho, o por qué no se pudo hacer. */
+  mensaje?: string;
+  errores?: ErroresDelCambio;
+  /** Lo que se había elegido y escrito, para no borrarlo si no se guardó. */
+  valores?: { estado: string; observacion: string };
+};
+
+const RECLAMO_NO_ENCONTRADO = "No encontramos ese reclamo.";
+const CAMBIADO_POR_OTRO =
+  "Mientras tanto, otra persona cambió el estado de este reclamo. Revisá el historial y, si hace falta, volvé a intentarlo.";
+
+/**
+ * Cambia el estado de un reclamo desde la pantalla 9 (G7) y lo anota en el historial, con quién lo
+ * hizo, la observación y la fecha. El formulario la usa con `cambiarEstado.bind(null, id)`.
+ * - Un operador solo cambia los reclamos de su área; un administrador, los de todas, como en la bandeja.
+ * - El cambio tiene que estar permitido y, para Rechazado, llevar el motivo (`validarCambioDeEstado`).
+ */
+export async function cambiarEstado(
+  reclamoId: number,
+  _anterior: EstadoDelCambio,
+  datos: FormData,
+): Promise<EstadoDelCambio> {
+  // Fuera de cualquier `try`: sin sesión, `requerirRol` lleva al ingreso lanzando un error.
+  const usuario = await requerirRol("operador", "administrador");
+  const valores = { estado: texto(datos.get("estado")), observacion: texto(datos.get("observacion")) };
+  // Todo operador tiene un área: la base no admite uno sin área (ver docs/arquitectura.md).
+  const areaId = usuario.rol === "operador" ? (usuario.areaId as number) : undefined;
+  const desde =
+    Number.isSafeInteger(reclamoId) && reclamoId > 0 ? await obtenerEstadoParaCambiar(reclamoId, areaId) : undefined;
+  if (!desde) return { mensaje: RECLAMO_NO_ENCONTRADO, valores };
+
+  const cambio = validarCambioDeEstado(desde, valores);
+  if (!cambio.ok) return { errores: cambio.errores, valores };
+
+  const guardado = await db.transaction(async (tx) => {
+    // Solo cambia si sigue en el estado que se leyó arriba. Si otra persona lo cambió mientras
+    // tanto, no se pisa su cambio: el reclamo queda como lo dejó ella y no se anota nada.
+    const cambiados = await tx
+      .update(reclamo)
+      .set({ estado: cambio.hacia })
+      .where(and(eq(reclamo.id, reclamoId), eq(reclamo.estado, desde)))
+      .returning({ id: reclamo.id });
+    if (cambiados.length === 0) return false;
+    await tx.insert(historialEstado).values({
+      reclamoId,
+      usuarioId: usuario.id,
+      estadoAnterior: desde,
+      estadoNuevo: cambio.hacia,
+      observacion: cambio.observacion,
+    });
+    return true;
+  });
+  // Vuelve a dibujar la pantalla, con el estado y el historial como quedaron.
+  refresh();
+  if (!guardado) return { mensaje: CAMBIADO_POR_OTRO, valores };
+  return { ok: true, mensaje: `El reclamo pasó a ${NOMBRE_DEL_ESTADO[cambio.hacia]}.` };
+}
 
 /** Lo que el formulario de una categoría muestra después de enviarlo, si no se pudo guardar. */
 export type EstadoDelFormulario = {

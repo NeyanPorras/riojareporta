@@ -77,6 +77,7 @@ export function NuevoReclamo({ categorias }: { categorias: CategoriaParaReclamar
       {paso === 3 && (
         <PasoUbicacion
           ubicacion={borrador.ubicacion}
+          categoria={categorias.find((categoria) => categoria.id === borrador.categoriaId)}
           alCambiar={(ubicacion) => setBorrador((anterior) => ({ ...anterior, ubicacion }))}
           alSeguir={() => setPaso(4)}
         />

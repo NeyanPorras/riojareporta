@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { obtenerUsuarioConSesion, RUTA_INGRESO } from "@/shared/auth";
-import type { EstadoReclamo } from "@/shared/db/schema";
+import type { EstadoReclamo, Rol } from "@/shared/db/schema";
 import { NOMBRE_DEL_ESTADO } from "@/shared/ui/nombre-del-estado";
 import { obtenerDetalleDelReclamo } from "../detalle";
 import { obtenerSituacionDeAdhesion } from "../queries";
@@ -81,7 +81,12 @@ async function Adhesion({ reclamoId, estado }: { reclamoId: number; estado: Esta
   const situacion = usuario?.rol === "vecino" ? await obtenerSituacionDeAdhesion(reclamoId, usuario.id) : undefined;
   const boton = botonDeAdhesion(
     estado,
-    usuario && { rol: usuario.rol, esAutor: situacion?.esAutor ?? false, yaAdhirio: situacion?.yaAdhirio ?? false },
+    usuario && {
+      // Better Auth tipa el rol como texto; la base solo admite los de `Rol` (`usuario_rol_valido`).
+      rol: usuario.rol as Rol | null | undefined,
+      esAutor: situacion?.esAutor ?? false,
+      yaAdhirio: situacion?.yaAdhirio ?? false,
+    },
   );
 
   switch (boton.tipo) {

@@ -6,7 +6,7 @@ import { Button, buttonVariants } from "@/shared/ui/button";
 import type { EstadoDelFormulario } from "../actions";
 import type { AreaParaElegir } from "../queries";
 import { LARGO_MAXIMO_DEL_NOMBRE, RUTA_CATEGORIAS } from "../rules";
-import { Campo, estiloDelCampo } from "./campo-del-formulario";
+import { Campo, estiloDelCampo } from "./campo";
 
 type Props = {
   /** `crearCategoria`, o `editarCategoria` con el id ya puesto. */

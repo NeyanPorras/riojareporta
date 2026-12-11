@@ -4,13 +4,15 @@ import { requerirRolEnPantalla, RUTA_BANDEJA } from "@/modules/auth";
 import { idDelDetalle } from "@/modules/mapa";
 import { Mapa } from "@/shared/ui/mapa";
 import { NOMBRE_DEL_ESTADO } from "@/shared/ui/nombre-del-estado";
+import { cambiarEstado } from "../actions";
 import { obtenerReclamoParaGestionar } from "../queries";
-import { fechaDeLaBandeja, lineaDelHistorial, textoDeAdhesionesDeLaGestion } from "../rules";
+import { estadosSiguientes, fechaDeLaBandeja, lineaDelHistorial, textoDeAdhesionesDeLaGestion } from "../rules";
+import { FormularioCambioDeEstado } from "./formulario-cambio-de-estado";
 
 /**
  * Pantalla 9, Gestión de reclamo (docs/wireframes): lo que se abre al tocar una fila de la bandeja.
  * Muestra las fotos, la ubicación en el mapa, la descripción del vecino, los datos del reclamo y su
- * historial de estados. El formulario para cambiar el estado lo agrega G7.
+ * historial de estados, y el formulario para cambiarle el estado (G7).
  * - El operador solo abre los reclamos de su área, como en la bandeja; el administrador, los de todas.
  * - Un reclamo de otra área, uno anulado o una dirección mal escrita muestran "no encontrado".
  * - No muestra quién hizo el reclamo: para gestionarlo no hace falta.
@@ -102,6 +104,17 @@ export async function PantallaGestion({ id }: { id: Promise<string> }) {
             ) : (
               <p className="text-sm text-muted-foreground">Todavía no hay cambios de estado.</p>
             )}
+          </section>
+
+          <section aria-labelledby="titulo-cambiar-estado" className="flex flex-col gap-2">
+            <h2 id="titulo-cambiar-estado" className="text-sm font-semibold">
+              Cambiar estado
+            </h2>
+            <FormularioCambioDeEstado
+              accion={cambiarEstado.bind(null, reclamo.id)}
+              estadoActual={reclamo.estado}
+              opciones={estadosSiguientes(reclamo.estado)}
+            />
           </section>
         </div>
       </div>

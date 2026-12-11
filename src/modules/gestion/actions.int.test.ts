@@ -1,11 +1,12 @@
-// Tests de integración de las acciones de categorías (G8) y áreas (G9), contra la base de tests real
-// (`npm run test:int`). Las sesiones se crean en la base y van en la cookie firmada, como en
-// `src/shared/auth/requerir.int.test.ts`, así se prueba también que solo un administrador puede usarlas.
+// Tests de integración de las acciones del cambio de estado (G7), de categorías (G8) y de áreas (G9),
+// contra la base de tests real (`npm run test:int`). Las sesiones se crean en la base y van en la
+// cookie firmada, como en `src/shared/auth/requerir.int.test.ts`, así se prueba también qué roles
+// pueden usarlas.
 import { serializeSignedCookie } from "better-call";
-import { asc, eq } from "drizzle-orm";
+import { asc, eq, sql } from "drizzle-orm";
 import { beforeAll, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { db } from "@/shared/db";
-import { area, categoria, reclamo, usuario, type Rol } from "@/shared/db/schema";
+import { area, categoria, historialEstado, reclamo, usuario, type EstadoReclamo, type Rol } from "@/shared/db/schema";
 import { limpiarBase } from "@/shared/db/tests/limpiar-base";
 
 const CLAVE = "clave-solo-para-tests";
@@ -43,7 +44,7 @@ beforeEach(async () => {
   [{ id: bache }] = await db.insert(categoria).values({ nombre: "Bache", areaId: vial }).returning({ id: categoria.id });
 });
 
-// Crea un usuario con ese rol, le abre una sesión y la deja en la cookie del pedido.
+// Crea un usuario con ese rol, le abre una sesión y la deja en la cookie del pedido. Devuelve su id.
 async function ingresarComo(rol: Rol) {
   const { internalAdapter } = await auth.auth.$context;
   const nuevo = await internalAdapter.createUser(
@@ -55,6 +56,7 @@ async function ingresarComo(rol: Rol) {
   const sesion = await internalAdapter.createSession(nuevo.id);
   const cookie = await serializeSignedCookie("better-auth.session_token", sesion.token, CLAVE);
   cookieDelPedido = cookie.split(";")[0];
+  return nuevo.id;
 }
 
 function formulario(nombre: string, areaId: number | string) {
@@ -441,5 +443,212 @@ describe("dos administradores a la vez (G9)", () => {
 
     expect(await alta).toMatchObject({ errores: { areaId: "Esa área ya no está disponible. Elegí otra." } });
     expect(await categorias()).toEqual([{ nombre: "Bache", areaId: vial, activa: true }]);
+  });
+});
+
+/** Si algún pedido a la base está esperando que otro suelte una fila. */
+async function esperandoUnBloqueo(): Promise<boolean> {
+  const filas = await db.execute<{ esperando: boolean }>(sql`select exists(select 1 from pg_locks where not granted) as esperando`);
+  return filas.rows[0]?.esperando === true;
+}
+
+describe("cambiarEstado", () => {
+  let vecina: string;
+  let alumbrado: number;
+
+  beforeEach(async () => {
+    [{ id: vecina }] = await db
+      .insert(usuario)
+      .values({ id: "vecina", nombre: "Vecina de La Rioja", email: "vecina@ejemplo.com" })
+      .returning({ id: usuario.id });
+    [{ id: alumbrado }] = await db
+      .insert(categoria)
+      .values({ nombre: "Alumbrado", areaId: ambiente })
+      .returning({ id: categoria.id });
+  });
+
+  function crearReclamo(datos: { estado?: EstadoReclamo; categoriaId?: number } = {}) {
+    return db
+      .insert(reclamo)
+      .values({ usuarioId: vecina, categoriaId: bache, ubicacion: { x: -66.8558, y: -29.4131 }, ...datos })
+      .returning({ id: reclamo.id })
+      .then(([fila]) => fila.id);
+  }
+
+  function cambio(estado: string, observacion = "") {
+    const datos = new FormData();
+    datos.set("estado", estado);
+    datos.set("observacion", observacion);
+    return datos;
+  }
+
+  const estadoDe = (id: number) =>
+    db
+      .select({ estado: reclamo.estado })
+      .from(reclamo)
+      .where(eq(reclamo.id, id))
+      .then(([fila]) => fila.estado);
+
+  const historialDe = (id: number) =>
+    db
+      .select({
+        usuarioId: historialEstado.usuarioId,
+        estadoAnterior: historialEstado.estadoAnterior,
+        estadoNuevo: historialEstado.estadoNuevo,
+        observacion: historialEstado.observacion,
+        creadoEn: historialEstado.creadoEn,
+      })
+      .from(historialEstado)
+      .where(eq(historialEstado.reclamoId, id))
+      .orderBy(asc(historialEstado.id));
+
+  it("guarda el cambio en el reclamo y en el historial, con el operador, la observación y la fecha", async () => {
+    const operador = await ingresarComo("operador");
+    const id = await crearReclamo();
+    const antes = Date.now();
+
+    expect(await acciones.cambiarEstado(id, {}, cambio("en_proceso", "  Se asignó cuadrilla "))).toEqual({
+      ok: true,
+      mensaje: "El reclamo pasó a En proceso.",
+    });
+
+    expect(await estadoDe(id)).toBe("en_proceso");
+    const historial = await historialDe(id);
+    expect(historial).toEqual([
+      {
+        usuarioId: operador,
+        estadoAnterior: "recibido",
+        estadoNuevo: "en_proceso",
+        observacion: "Se asignó cuadrilla",
+        creadoEn: expect.any(Date),
+      },
+    ]);
+    expect(historial[0].creadoEn.getTime()).toBeGreaterThanOrEqual(antes - 1000);
+    expect(historial[0].creadoEn.getTime()).toBeLessThanOrEqual(Date.now() + 1000);
+    // Vuelve a dibujar la pantalla, con el estado y el historial nuevos.
+    expect(refresh).toHaveBeenCalledOnce();
+  });
+
+  it("sin observación, la guarda vacía", async () => {
+    await ingresarComo("operador");
+    const id = await crearReclamo({ estado: "en_proceso" });
+
+    expect(await acciones.cambiarEstado(id, {}, cambio("resuelto"))).toMatchObject({ ok: true });
+
+    expect(await historialDe(id)).toMatchObject([{ estadoAnterior: "en_proceso", estadoNuevo: "resuelto", observacion: null }]);
+  });
+
+  it("no rechaza un reclamo sin el motivo, y no cambia nada", async () => {
+    await ingresarComo("operador");
+    const id = await crearReclamo();
+
+    expect(await acciones.cambiarEstado(id, {}, cambio("rechazado", "  "))).toEqual({
+      errores: { observacion: "Para rechazar el reclamo, escribí el motivo." },
+      valores: { estado: "rechazado", observacion: "  " },
+    });
+
+    expect(await estadoDe(id)).toBe("recibido");
+    expect(await historialDe(id)).toEqual([]);
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it("con el motivo, lo rechaza", async () => {
+    await ingresarComo("operador");
+    const id = await crearReclamo();
+
+    expect(await acciones.cambiarEstado(id, {}, cambio("rechazado", "No es en la vía pública."))).toEqual({
+      ok: true,
+      mensaje: "El reclamo pasó a Rechazado.",
+    });
+
+    expect(await estadoDe(id)).toBe("rechazado");
+    expect(await historialDe(id)).toMatchObject([{ estadoNuevo: "rechazado", observacion: "No es en la vía pública." }]);
+  });
+
+  it("no hace un cambio que no está permitido, y no cambia nada", async () => {
+    await ingresarComo("operador");
+    const resuelto = await crearReclamo({ estado: "resuelto" });
+    const enProceso = await crearReclamo({ estado: "en_proceso" });
+
+    expect(await acciones.cambiarEstado(resuelto, {}, cambio("en_proceso"))).toEqual({
+      errores: { estado: "Este reclamo ya está Resuelto: su estado no se puede cambiar." },
+      valores: { estado: "en_proceso", observacion: "" },
+    });
+    expect(await acciones.cambiarEstado(enProceso, {}, cambio("recibido"))).toMatchObject({
+      errores: { estado: "Elegí uno de los estados de la lista." },
+    });
+
+    expect(await estadoDe(resuelto)).toBe("resuelto");
+    expect(await estadoDe(enProceso)).toBe("en_proceso");
+    expect(await historialDe(resuelto)).toEqual([]);
+    expect(await historialDe(enProceso)).toEqual([]);
+  });
+
+  it("un operador no puede cambiar un reclamo de otra área, ni uno anulado o que no existe", async () => {
+    await ingresarComo("operador");
+    const deOtraArea = await crearReclamo({ categoriaId: alumbrado });
+    const anulado = await crearReclamo({ estado: "anulado" });
+    const noEncontrado = { mensaje: "No encontramos ese reclamo.", valores: { estado: "en_proceso", observacion: "" } };
+
+    for (const id of [deOtraArea, anulado, 999_999, -1, 1.5, Number.NaN]) {
+      expect(await acciones.cambiarEstado(id, {}, cambio("en_proceso"))).toEqual(noEncontrado);
+    }
+
+    expect(await estadoDe(deOtraArea)).toBe("recibido");
+    expect(await estadoDe(anulado)).toBe("anulado");
+    expect(await db.select().from(historialEstado)).toEqual([]);
+  });
+
+  it("un administrador puede cambiar un reclamo de cualquier área", async () => {
+    const administrador = await ingresarComo("administrador");
+    const id = await crearReclamo({ categoriaId: alumbrado });
+
+    expect(await acciones.cambiarEstado(id, {}, cambio("resuelto"))).toMatchObject({ ok: true });
+
+    expect(await estadoDe(id)).toBe("resuelto");
+    expect(await historialDe(id)).toMatchObject([{ usuarioId: administrador, estadoNuevo: "resuelto" }]);
+  });
+
+  it("si otra persona lo cambia mientras tanto, no pisa su cambio y avisa", async () => {
+    await ingresarComo("operador");
+    const id = await crearReclamo();
+
+    // Otra persona lo rechaza en otra conexión, y su cambio queda sin confirmar hasta `confirmar()`.
+    let confirmar!: () => void;
+    let cambiado!: () => void;
+    const yaCambio = new Promise<void>((listo) => (cambiado = listo));
+    const otraPersona = db.transaction(async (tx) => {
+      await tx.update(reclamo).set({ estado: "rechazado" }).where(eq(reclamo.id, id));
+      cambiado();
+      await new Promise<void>((listo) => (confirmar = listo));
+    });
+    await yaCambio;
+
+    // La acción lee el reclamo todavía en Recibido y queda esperando para cambiarlo.
+    const resultado = acciones.cambiarEstado(id, {}, cambio("en_proceso"));
+    await expect.poll(esperandoUnBloqueo).toBe(true);
+    confirmar();
+    await otraPersona;
+
+    expect(await resultado).toEqual({
+      mensaje:
+        "Mientras tanto, otra persona cambió el estado de este reclamo. Revisá el historial y, si hace falta, volvé a intentarlo.",
+      valores: { estado: "en_proceso", observacion: "" },
+    });
+    expect(await estadoDe(id)).toBe("rechazado");
+    expect(await historialDe(id)).toEqual([]);
+    // Vuelve a dibujar la pantalla, para que se vea el estado que dejó la otra persona.
+    expect(refresh).toHaveBeenCalledOnce();
+  });
+
+  it("un vecino no puede cambiar el estado, y sin sesión lleva al ingreso", async () => {
+    const id = await crearReclamo();
+
+    await expect(acciones.cambiarEstado(id, {}, cambio("en_proceso"))).rejects.toEqual(redireccionA("/ingreso"));
+    await ingresarComo("vecino");
+    await expect(acciones.cambiarEstado(id, {}, cambio("en_proceso"))).rejects.toBeInstanceOf(auth.AccesoDenegado);
+
+    expect(await estadoDe(id)).toBe("recibido");
+    expect(await historialDe(id)).toEqual([]);
   });
 });

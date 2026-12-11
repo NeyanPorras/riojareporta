@@ -34,6 +34,7 @@ src/
 | `rules.ts` | Reglas de negocio como funciones puras, sin base de datos ni pantalla | Cualquiera |
 | `schema.ts` | Validación de los datos que llegan desde los formularios | Cualquiera |
 | `index.ts` | Lo que el módulo expone a los demás | — |
+| `client.ts` | Lo que el módulo expone a los componentes del navegador de otros módulos, si hace falta (por ejemplo, `mapa/client.ts`) | Navegador |
 
 ## 2. Reglas de dependencia
 
@@ -41,6 +42,7 @@ src/
 - `modules/` usa `shared/`.
 - `shared/` no usa ningún módulo.
 - **Un módulo no importa archivos internos de otro.** Si necesita algo, lo toma del `index.ts` del otro módulo. Ejemplo: `mapa` usa la consulta de reclamos que expone `reclamos/index.ts`.
+- **Un componente del navegador (`"use client"`) toma lo de otro módulo de su `client.ts`, no de su `index.ts`.** El `index.ts` también exporta consultas y pantallas del servidor: importado desde el navegador, arrastra la base y `next/headers`, y el build falla. Es lo mismo que pasa con `@/shared/auth` y `@/shared/auth/client` (sección 5). Ejemplo: el paso 3 del nuevo reclamo usa el aviso de reclamo cercano de `mapa/client.ts`. El `client.ts` exporta solo componentes del navegador y Server Actions.
 - Solo `queries.ts` y `actions.ts` acceden a la base de datos.
 
 Estas reglas evitan que un cambio en un módulo rompa otro sin que nadie se entere.
@@ -96,7 +98,8 @@ Un reclamo se considera cercano a otro si es de **la misma categoría** y está 
 - **Cambios de esquema con migraciones** generadas por Drizzle. Nadie modifica la base de datos a mano.
 - El esquema sigue el [diagrama entidad-relación](diagrama-entidad-relacion.png), con nombres en castellano: tablas y columnas en `snake_case` en la base (`creado_en`) y en `camelCase` en el código (`creadoEn`).
 - **Valores fijos con restricción en la base:** los roles (`vecino`, `operador`, `administrador`) y los estados del reclamo (`recibido`, `en_proceso`, `resuelto`, `rechazado`, `anulado`) se exportan como `ROLES` y `ESTADOS_RECLAMO` desde `shared/db/schema.ts`, y la base rechaza cualquier otro valor. Solo los operadores tienen área, y todo operador tiene una.
-- **Cambios de estado:** un operador puede pasar un reclamo de Recibido a En proceso, Resuelto o Rechazado, y de En proceso a Resuelto o Rechazado. Resuelto, Rechazado y Anulado son finales: un reclamo no se reabre, y si el problema vuelve se hace otro. Anular lo hace solo el vecino, mientras el reclamo está en Recibido. Las reglas son `puedeCambiarEstado` y `estadosSiguientes`, en `modules/gestion/rules.ts`, y la de anular es `puedeAnular` (tarea R2), en el módulo `reclamos`.
+- **Cambios de estado:** un operador puede pasar un reclamo de Recibido a En proceso, Resuelto o Rechazado, y de En proceso a Resuelto o Rechazado. Resuelto, Rechazado y Anulado son finales: un reclamo no se reabre, y si el problema vuelve se hace otro. Anular lo hace solo el vecino, mientras el reclamo está en Recibido. Las reglas son `puedeCambiarEstado` y `estadosSiguientes`, en `modules/gestion/rules.ts`, y la de anular es `puedeAnular` (tarea R2), en el módulo `reclamos`. El cambio lo hace la acción `cambiarEstado` (tarea G7): un operador, en los reclamos de su área, o un administrador, en todos. Cada cambio se anota en `historial_estado`, con quién lo hizo, la fecha y la observación.
+- **Observación al cambiar el estado:** es obligatoria solo al pasar a Rechazado, para que el vecino sepa por qué se rechazó su reclamo y pueda decidir si lo vuelve a cargar. En los demás cambios es opcional, para no obligar al operador a escribir algo que el estado ya dice. Tiene hasta 500 caracteres. La controla `validarCambioDeEstado`, en `modules/gestion/rules.ts` (#134).
 - **Ubicación:** la columna `reclamo.ubicacion` es un punto PostGIS con SRID 4326 (coordenadas GPS), definido con el tipo `puntoGps` de `shared/db/punto-gps.ts`. En el código es `{ x: longitud, y: latitud }`. Tiene un índice espacial para la búsqueda de reclamos cercanos.
 - **Adhesiones ("Yo también"):** solo adhiere un vecino, una sola vez por reclamo, nunca a su propio reclamo y solo a reclamos recibidos o en proceso. La regla es `motivoParaNoAdherir`, del módulo `mapa`. Además, la base no admite dos adhesiones del mismo usuario al mismo reclamo: si dos pedidos pasan el control a la vez, se guarda uno solo.
 

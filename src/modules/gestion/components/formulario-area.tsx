@@ -5,7 +5,7 @@ import { useActionState } from "react";
 import { Button, buttonVariants } from "@/shared/ui/button";
 import type { EstadoDelFormularioDeArea } from "../actions";
 import { LARGO_MAXIMO_DEL_NOMBRE_DE_AREA, RUTA_AREAS } from "../rules";
-import { Campo, estiloDelCampo } from "./campo-del-formulario";
+import { Campo, estiloDelCampo } from "./campo";
 
 type Props = {
   /** `crearArea`, o `editarArea` con el id ya puesto. */

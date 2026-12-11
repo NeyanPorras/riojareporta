@@ -1,4 +1,4 @@
-// Test de integración de la acción de adhesión (M6), contra la base de tests real
+// Test de integración de las acciones del módulo: la adhesión (M6) y la búsqueda del reclamo cercano (M9), contra la base de tests real
 // (`npm run test:int`). La sesión se crea en la base y se manda en la cookie firmada, como en
 // `shared/auth/requerir.int.test.ts`, así se prueba también el control de rol de la acción.
 import { serializeSignedCookie } from "better-call";
@@ -30,9 +30,10 @@ const consultas = await import("./queries");
 
 let auth: typeof import("@/shared/auth").auth;
 let adherirAReclamo: typeof import("./actions").adherirAReclamo;
+let buscarReclamoCercano: typeof import("./actions").buscarReclamoCercano;
 beforeAll(async () => {
   ({ auth } = await import("@/shared/auth"));
-  ({ adherirAReclamo } = await import("./actions"));
+  ({ adherirAReclamo, buscarReclamoCercano } = await import("./actions"));
 });
 
 let bache: number;
@@ -172,5 +173,77 @@ describe("adherirAReclamo", () => {
 
     await expect(adherirAReclamo(id)).rejects.toThrow("No tenés permiso para hacer esto.");
     expect(await adhesionesDe(id)).toStrictEqual([]);
+  });
+});
+
+describe("buscarReclamoCercano (M9)", () => {
+  // `crearReclamo` los pone en la plaza 25 de Mayo.
+  const plaza = { latitud: -29.4131, longitud: -66.8558 };
+  // Unos 20 m al norte de la plaza: 0,00018 grados de latitud son unos 20 m.
+  const cerca = { latitud: -29.4131 + 0.00018, longitud: -66.8558 };
+
+  it("al vecino le devuelve el reclamo más cercano de la misma categoría, con la distancia", async () => {
+    const id = await crearReclamo();
+    await ingresarComo("vecino");
+
+    const encontrado = await buscarReclamoCercano({ ubicacion: cerca, categoriaId: bache });
+
+    expect(encontrado).toStrictEqual({ id, distancia: expect.any(Number) });
+    expect(encontrado?.distancia).toBeCloseTo(20, 0);
+  });
+
+  it("si hay varios, devuelve el más cercano", async () => {
+    await db.insert(reclamo).values({
+      usuarioId: autora,
+      categoriaId: bache,
+      ubicacion: { x: cerca.longitud, y: cerca.latitud + 0.00009 },
+    });
+    const masCerca = await crearReclamo();
+    await ingresarComo("vecino");
+
+    expect(await buscarReclamoCercano({ ubicacion: plaza, categoriaId: bache })).toMatchObject({ id: masCerca });
+  });
+
+  it("sin reclamos cerca, o de otra categoría, no devuelve nada", async () => {
+    await crearReclamo();
+    const [{ id: otraCategoria }] = await db
+      .insert(categoria)
+      .values({ nombre: "Alumbrado", areaId: (await db.select().from(area))[0].id })
+      .returning({ id: categoria.id });
+    await ingresarComo("vecino");
+
+    expect(await buscarReclamoCercano({ ubicacion: plaza, categoriaId: otraCategoria })).toBeUndefined();
+    expect(
+      await buscarReclamoCercano({ ubicacion: { latitud: -29.42, longitud: -66.8558 }, categoriaId: bache }),
+    ).toBeUndefined();
+  });
+
+  it("con datos que no son una ubicación y una categoría válidas, no consulta y no devuelve nada", async () => {
+    await crearReclamo();
+    await ingresarComo("vecino");
+
+    for (const consulta of [
+      { ubicacion: { latitud: 200, longitud: -66.8558 }, categoriaId: bache },
+      { ubicacion: plaza, categoriaId: -1 },
+      { ubicacion: plaza },
+    ]) {
+      // Llega desde el navegador: puede traer cualquier cosa aunque TypeScript diga otra.
+      expect(await buscarReclamoCercano(consulta as never)).toBeUndefined();
+    }
+  });
+
+  it("solo la usan los vecinos: a otro rol la corta con AccesoDenegado", async () => {
+    await crearReclamo();
+    await ingresarComo("operador");
+
+    await expect(buscarReclamoCercano({ ubicacion: plaza, categoriaId: bache })).rejects.toThrow(
+      "No tenés permiso para hacer esto.",
+    );
+  });
+
+  it("sin sesión, envía al ingreso", async () => {
+    await expect(buscarReclamoCercano({ ubicacion: plaza, categoriaId: bache })).rejects.toEqual(
+      expect.objectContaining({ digest: expect.stringContaining(";/ingreso;") }),
+    );
   });
 });

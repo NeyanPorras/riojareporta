@@ -36,6 +36,58 @@ export function estadosSiguientes(desde: EstadoReclamo): EstadoReclamo[] {
   return ESTADOS_RECLAMO.filter((hacia) => puedeCambiarEstado(desde, hacia));
 }
 
+/** Largo máximo de la observación de un cambio de estado (G7). */
+export const LARGO_MAXIMO_DE_LA_OBSERVACION = 500;
+
+/**
+ * Estados a los que solo se pasa con una observación (#134). Rechazado la exige, para que el vecino
+ * sepa por qué: así puede decidir si vuelve a cargar el reclamo. En los demás es opcional.
+ */
+const ESTADOS_CON_OBSERVACION_OBLIGATORIA: readonly EstadoReclamo[] = ["rechazado"];
+
+/** Lo que dice la pantalla 9 en lugar del formulario "Cambiar estado" cuando el estado es final. */
+export function avisoDeEstadoFinal(estado: EstadoReclamo): string {
+  return `Este reclamo ya está ${NOMBRE_DEL_ESTADO[estado]}: su estado no se puede cambiar.`;
+}
+
+/** Lo que llega del formulario "Cambiar estado" de la pantalla 9. */
+export type DatosDelCambio = { estado: unknown; observacion: unknown };
+
+/** El mensaje de cada campo del formulario "Cambiar estado" que no está bien. */
+export type ErroresDelCambio = { estado?: string; observacion?: string };
+
+export type CambioValidado =
+  | { ok: true; hacia: EstadoReclamo; observacion: string | null }
+  | { ok: false; errores: ErroresDelCambio };
+
+/**
+ * Revisa un cambio de estado pedido desde la pantalla 9 (G7), para un reclamo que está en `desde`:
+ * - el nuevo estado tiene que ser uno de `estadosSiguientes(desde)`;
+ * - la observación es opcional, salvo para Rechazado, y tiene hasta `LARGO_MAXIMO_DE_LA_OBSERVACION`
+ *   caracteres. Se guarda sin espacios al principio ni al final, o `null` si queda vacía.
+ * Que quien lo pide sea del área del reclamo lo controla la acción `cambiarEstado`.
+ */
+export function validarCambioDeEstado(desde: EstadoReclamo, datos: DatosDelCambio): CambioValidado {
+  const errores: ErroresDelCambio = {};
+  const opciones = estadosSiguientes(desde);
+  const hacia = opciones.find((estado) => estado === datos.estado);
+  if (opciones.length === 0) {
+    errores.estado = avisoDeEstadoFinal(desde);
+  } else if (!hacia) {
+    errores.estado = "Elegí uno de los estados de la lista.";
+  }
+
+  const observacion = typeof datos.observacion === "string" ? datos.observacion.trim() : "";
+  if (observacion.length > LARGO_MAXIMO_DE_LA_OBSERVACION) {
+    errores.observacion = `La observación puede tener hasta ${LARGO_MAXIMO_DE_LA_OBSERVACION} caracteres.`;
+  } else if (hacia && !observacion && ESTADOS_CON_OBSERVACION_OBLIGATORIA.includes(hacia)) {
+    errores.observacion = "Para rechazar el reclamo, escribí el motivo.";
+  }
+
+  if (!hacia || errores.estado || errores.observacion) return { ok: false, errores };
+  return { ok: true, hacia, observacion: observacion || null };
+}
+
 /** Dirección de la pantalla 9, Gestión de reclamo (G6). */
 export function direccionDeLaGestion(id: number): string {
   return `/bandeja/${id}`;
