@@ -2,7 +2,8 @@ import { execFileSync } from "node:child_process";
 import { expect, test, type Page } from "@playwright/test";
 import { ARCHIVO_SESION_ADMINISTRADOR, ARCHIVO_SESION_OPERADOR, ARCHIVO_SESION_VECINO } from "./sesiones";
 
-// Pantalla 9, Gestión de reclamo (G6): los datos del reclamo, sus fotos, la ubicación y el historial.
+// Pantalla 9, Gestión de reclamo (G6): los datos del reclamo, sus fotos, la ubicación y el historial,
+// y el formulario para cambiar el estado (G7).
 // Usa los reclamos de prueba de la bandeja (ver `bandeja-de-prueba.ts`): el operador es del área de
 // Bache, y el reclamo de Alumbrado es de otra área.
 
@@ -49,6 +50,11 @@ const historial = (page: Page) => page.getByRole("list", { name: "Historial" }).
 
 // Fecha y hora como las muestra el historial: "12/03/2026 10:41".
 const FECHA_Y_HORA = String.raw`\d{2}/\d{2}/\d{4} \d{2}:\d{2}`;
+
+/** Un reclamo recibido nuevo, para cambiarle el estado sin tocar los que miran los demás tests. */
+function reclamoRecibido(): number {
+  return JSON.parse(bandejaDePrueba("recibido", datos.usuarioId).trim().split("\n").at(-1)!).id;
+}
 
 const noEncontrado = (page: Page) => page.getByRole("heading", { name: "No encontramos ese reclamo" });
 
@@ -141,5 +147,62 @@ test.describe("con la sesión de un vecino", () => {
     await page.goto(`/bandeja/${datos.reclamos.conAdhesiones}`);
 
     await expect(page).toHaveURL(/\/$/);
+  });
+});
+
+test.describe("cambiar el estado, con la sesión de un operador", () => {
+  test.use({ storageState: ARCHIVO_SESION_OPERADOR });
+
+  test("pasa el reclamo a En proceso con una observación, y se ve en los datos y en el historial", async ({ page }) => {
+    const id = reclamoRecibido();
+    await page.goto(`/bandeja/${id}`);
+    const estado = page.getByLabel("Nuevo estado");
+    await expect(estado.getByRole("option")).toHaveText(["En proceso", "Resuelto", "Rechazado"]);
+
+    await estado.selectOption("En proceso");
+    await page.getByLabel("Observación").fill("Se asignó cuadrilla");
+    await page.getByRole("button", { name: "Guardar cambio" }).click();
+
+    await expect(page.getByRole("status")).toHaveText("El reclamo pasó a En proceso.");
+    await expect(dato(page, "Estado")).toHaveText("En proceso");
+    await expect(historial(page)).toHaveText([
+      new RegExp(`^Recibido · ${FECHA_Y_HORA}$`),
+      new RegExp(`^En proceso · ${FECHA_Y_HORA} · operador Operador de prueba · "Se asignó cuadrilla"$`),
+    ]);
+    // El formulario queda limpio, con los estados a los que puede pasar ahora.
+    await expect(estado.getByRole("option")).toHaveText(["Resuelto", "Rechazado"]);
+    await expect(page.getByLabel("Observación")).toHaveValue("");
+
+    // El cambio quedó guardado: al volver a abrir la pantalla, sigue igual.
+    await page.reload();
+    await expect(dato(page, "Estado")).toHaveText("En proceso");
+    await expect(historial(page)).toHaveCount(2);
+  });
+
+  test("para rechazar pide el motivo; con el motivo, lo rechaza y el estado ya no se puede cambiar", async ({ page }) => {
+    const id = reclamoRecibido();
+    await page.goto(`/bandeja/${id}`);
+    const observacion = page.getByLabel("Observación");
+
+    await page.getByLabel("Nuevo estado").selectOption("Rechazado");
+    await page.getByRole("button", { name: "Guardar cambio" }).click();
+
+    await expect(page.getByText("Para rechazar el reclamo, escribí el motivo.")).toBeVisible();
+    await expect(observacion).toHaveAttribute("aria-invalid", "true");
+    // No se guardó nada, y lo elegido sigue elegido.
+    await expect(page.getByLabel("Nuevo estado")).toHaveValue("rechazado");
+    await expect(dato(page, "Estado")).toHaveText("Recibido");
+    await expect(historial(page)).toHaveCount(1);
+
+    await observacion.fill("No es en la vía pública.");
+    await page.getByRole("button", { name: "Guardar cambio" }).click();
+
+    await expect(page.getByRole("status")).toHaveText("El reclamo pasó a Rechazado.");
+    await expect(dato(page, "Estado")).toHaveText("Rechazado");
+    await expect(historial(page).last()).toHaveText(
+      new RegExp(`^Rechazado · ${FECHA_Y_HORA} · operador Operador de prueba · "No es en la vía pública."$`),
+    );
+    await expect(page.getByText("Este reclamo ya está Rechazado: su estado no se puede cambiar.")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Guardar cambio" })).toHaveCount(0);
   });
 });
