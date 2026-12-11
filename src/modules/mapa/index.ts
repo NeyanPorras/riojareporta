@@ -3,6 +3,6 @@
 export { adherirAReclamo, type ResultadoAdhesion } from "./actions";
 export { PantallaMapa } from "./components/pantalla-mapa";
 export { obtenerReclamosDelMapa, type ReclamoDelMapa } from "./queries";
-export { direccionDelDetalle, marcadorDeReclamo, NOMBRE_DEL_ESTADO } from "./rules";
+export { direccionDelDetalle, idDelDetalle, marcadorDeReclamo, NOMBRE_DEL_ESTADO } from "./rules";
 export { PantallaDetalleReclamo } from "./components/pantalla-detalle";
 export { obtenerDetalleDelReclamo, type DetalleDelReclamo } from "./detalle";
