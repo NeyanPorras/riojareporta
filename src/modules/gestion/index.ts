@@ -4,5 +4,7 @@ export { PantallaBandeja } from "./components/pantalla-bandeja";
 export { CargandoGestion, PantallaGestion } from "./components/pantalla-gestion";
 export { PantallaCategorias } from "./components/pantalla-categorias";
 export { PantallaEditarCategoria, PantallaNuevaCategoria } from "./components/pantalla-categoria";
+export { PantallaAreas } from "./components/pantalla-areas";
+export { PantallaEditarArea, PantallaNuevaArea } from "./components/pantalla-area";
 export { obtenerBandejaDelArea, type ReclamoDeLaBandeja } from "./queries";
 export { estadosSiguientes, puedeCambiarEstado, RUTA_CATEGORIAS } from "./rules";
