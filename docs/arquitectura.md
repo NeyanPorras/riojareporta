@@ -103,6 +103,23 @@ Un reclamo se considera cercano a otro si es de **la misma categoría** y está 
 - **Ubicación:** la columna `reclamo.ubicacion` es un punto PostGIS con SRID 4326 (coordenadas GPS), definido con el tipo `puntoGps` de `shared/db/punto-gps.ts`. En el código es `{ x: longitud, y: latitud }`. Tiene un índice espacial para la búsqueda de reclamos cercanos.
 - **Adhesiones ("Yo también"):** solo adhiere un vecino, una sola vez por reclamo, nunca a su propio reclamo y solo a reclamos recibidos o en proceso. La regla es `motivoParaNoAdherir`, del módulo `mapa`. Además, la base no admite dos adhesiones del mismo usuario al mismo reclamo: si dos pedidos pasan el control a la vez, se guarda uno solo.
 
+### Qué pasa al borrar un usuario
+
+Hoy la app no borra usuarios: el borrado de cuenta de Better Auth (`user.deleteUser`) no está activado, y dar de baja a un operador lo vuelve vecino sin borrarlo (tarea G10). Las claves foráneas de `shared/db/schema.ts` deciden qué pasaría si se borrara uno:
+
+| Tabla | Al borrar el usuario | Por qué |
+|---|---|---|
+| `sesion` | Se borran (`on delete cascade`) | Sin usuario no sirven para nada. |
+| `cuenta` | Se borran (`on delete cascade`) | Son sus formas de ingreso: Google o correo y contraseña. |
+| `adhesion` | Se borran (`on delete cascade`) | Son solo un "Yo también": los reclamos a los que adhirió pierden una adhesión y pueden bajar en la bandeja. |
+| `reclamo` | **Impide el borrado** (sin `on delete`) | Un reclamo es un pedido a la Municipalidad, con su historial: no puede desaparecer porque el vecino se vaya. |
+| `historial_estado` | **Impide el borrado** (sin `on delete`) | El historial dice quién cambió cada estado: un operador o administrador que hizo un cambio tiene que seguir existiendo. |
+| `verificacion` | No cambia | No apunta al usuario: guarda códigos temporales por correo, que vencen solos. |
+
+O sea: un usuario sin reclamos ni cambios de estado se puede borrar, y se lleva sus sesiones, cuentas y adhesiones. Uno con reclamos o con cambios de estado no: PostgreSQL rechaza el borrado con el error `23503` (violación de clave foránea), y no se borra nada.
+
+Antes de activar `deleteUser`, o de agregar cualquier otra forma de borrar un usuario, hay que decidir qué hacer en ese segundo caso. Por ejemplo, anonimizar al usuario (cambiarle el nombre y el correo, y borrar sus sesiones y cuentas) en lugar de borrarlo, para que los reclamos y el historial se conserven. Agregar `on delete cascade` a `reclamo` o `historial_estado` borraría reclamos y su historial: no es una opción.
+
 ### Tablas de Better Auth
 
 Las tablas `usuario`, `sesion`, `cuenta` y `verificacion` tienen los campos que exige Better Auth, con nombres en castellano. Al configurarlo (tarea A1), hay que indicarle estos nombres, que son las propiedades de cada tabla en `schema.ts`:
