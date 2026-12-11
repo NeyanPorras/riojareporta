@@ -1,6 +1,6 @@
 // Tests de integración de las consultas del módulo: la bandeja del área (G2) y la administración
 // de categorías (G8), contra la base de tests real (`npm run test:int`).
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { db } from "@/shared/db";
 import { adhesion, area, categoria, ESTADOS_RECLAMO, reclamo, usuario, type EstadoReclamo } from "@/shared/db/schema";
@@ -11,6 +11,7 @@ import {
   obtenerCategoria,
   obtenerCategoriasDeLaBandeja,
   obtenerCategoriasParaAdministrar,
+  direccionParaBuscar,
   obtenerNombreDelArea,
 } from "./queries";
 
@@ -237,6 +238,20 @@ describe("obtenerBandejaDelArea con el buscador por dirección (G5)", () => {
       ]);
     }
     expect(ids(await obtenerBandejaDelArea(operador.areaId, { direccion: "guemes" }))).toStrictEqual([conMayuscula]);
+  });
+
+  it("compara igual aunque la base no pase a minúscula las letras con tilde (LC_CTYPE C)", async () => {
+    // Con la colación "C", `lower` de PostgreSQL deja "MARTÍN" como "martÍn" y no cambia la Ñ.
+    const enC = (texto: string) => sql`(${texto}::text collate "C")`;
+    const [{ comun, enColacionC }] = await db
+      .execute<{ comun: string; enColacionC: string }>(
+        sql`select ${direccionParaBuscar(sql`${"AV. SAN MARTÍN, ÑANDÚ"}::text`)} as comun,
+                   ${direccionParaBuscar(enC("AV. SAN MARTÍN, ÑANDÚ"))} as "enColacionC"`,
+      )
+      .then((resultado) => resultado.rows);
+
+    expect(comun).toBe("av. san martin, ñandu");
+    expect(enColacionC).toBe("av. san martin, ñandu");
   });
 
   it("la ñ es otra letra: buscar con n no la encuentra", async () => {

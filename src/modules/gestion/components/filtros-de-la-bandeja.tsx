@@ -39,13 +39,16 @@ export function FiltrosDeLaBandeja({
   const [elegido, setElegido] = useState(filtro);
   // Lo que está escrito en el buscador, tal cual: con espacios, aunque todavía no se haya buscado.
   const [texto, setTexto] = useState(filtro.direccion ?? "");
+  // La última búsqueda que mandó el buscador. Cuando llega su tabla, el buscador no se toca: el
+  // operador puede haber seguido escribiendo mientras cargaba.
+  const [enviada, setEnviada] = useState(filtro.direccion);
   const [cargando, iniciarCarga] = useTransition();
   const busquedaPendiente = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(busquedaPendiente.current), []);
 
   // Si la dirección cambia por otro camino, por ejemplo con "Atrás", los filtros toman el filtro
   // nuevo. Se compara con el filtro anterior al dibujar, como recomienda React, sin `useEffect`.
-  // El buscador se cambia solo si busca otra cosa: así no se le borra un espacio que se está escribiendo.
+  // El buscador se cambia solo si la búsqueda no es la última que mandó él.
   const [filtroAnterior, setFiltroAnterior] = useState(filtro);
   if (
     filtroAnterior.estado !== filtro.estado ||
@@ -54,11 +57,15 @@ export function FiltrosDeLaBandeja({
   ) {
     setFiltroAnterior(filtro);
     setElegido(filtro);
-    if (textoDeLaBusqueda(texto) !== filtro.direccion) setTexto(filtro.direccion ?? "");
+    if (filtro.direccion !== enviada) {
+      setTexto(filtro.direccion ?? "");
+      setEnviada(filtro.direccion);
+    }
   }
 
   function filtrar(nuevo: FiltroDeLaBandeja) {
     clearTimeout(busquedaPendiente.current);
+    setEnviada(nuevo.direccion);
     const parametros = new URLSearchParams();
     // "Todos", "Todas" y un buscador vacío no van en la dirección.
     if (nuevo.estado) parametros.set("estado", nuevo.estado);
@@ -78,8 +85,9 @@ export function FiltrosDeLaBandeja({
     setTexto(valor);
     clearTimeout(busquedaPendiente.current);
     const direccion = textoDeLaBusqueda(valor);
-    // Un espacio de más no cambia lo que se busca: no hace falta volver a pedir la tabla.
-    if (direccion === filtro.direccion) return;
+    // Un espacio de más no cambia lo que se busca: no hace falta volver a pedir la tabla. Se compara
+    // con la última búsqueda enviada, no con la de la dirección, que puede no haber llegado todavía.
+    if (direccion === enviada) return;
     busquedaPendiente.current = setTimeout(() => filtrar({ ...elegido, direccion }), ESPERA_AL_ESCRIBIR_MS);
   }
 

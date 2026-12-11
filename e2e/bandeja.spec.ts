@@ -37,6 +37,19 @@ const fila = (page: Page, id: number) =>
 // Texto de la columna `columna` (contando desde 0) en todas las filas de la tabla.
 const columna = (page: Page, indice: number) => page.locator(`tbody tr td:nth-child(${indice + 1})`).allTextContents();
 
+/**
+ * El buscador por dirección (G5), listo para escribir: visible y ya conectado a React. Si se escribe
+ * antes, las letras quedan en el campo pero no se busca nada.
+ */
+async function buscadorListo(page: Page) {
+  const buscador = page.getByLabel("Buscar por dirección");
+  await expect(buscador).toBeVisible();
+  await expect
+    .poll(() => buscador.evaluate((campo) => Object.keys(campo).some((clave) => clave.startsWith("__reactProps"))))
+    .toBe(true);
+  return buscador;
+}
+
 // Números de reclamo en el orden en que aparecen en la tabla.
 const numerosEnLaTabla = async (page: Page) =>
   (await page.getByRole("table").getByRole("link").allTextContents()).map(Number);
@@ -157,8 +170,7 @@ test.describe("filtros de la bandeja, con la sesión de un operador", () => {
   test("buscar parte de una dirección filtra la tabla mientras se escribe, sin perder el foco", async ({ page }) => {
     const { conAdhesiones, sinAdhesiones } = datos.reclamos;
     await page.goto("/bandeja");
-    const buscador = page.getByLabel("Buscar por dirección");
-    await expect(buscador).toBeVisible();
+    const buscador = await buscadorListo(page);
 
     // En mayúsculas y sin el principio: busca en cualquier parte, sin distinguir mayúsculas.
     const buscado = `PRUEBA ${datos.usuarioId.toUpperCase()}`;
@@ -188,8 +200,7 @@ test.describe("filtros de la bandeja, con la sesión de un operador", () => {
 
   test("lo que se sigue escribiendo mientras llega la tabla no se borra, ni siquiera un espacio", async ({ page }) => {
     await page.goto("/bandeja");
-    const buscador = page.getByLabel("Buscar por dirección");
-    await expect(buscador).toBeVisible();
+    const buscador = await buscadorListo(page);
 
     // Se demora la respuesta de la primera búsqueda, como con una base lejos.
     let soltar = () => {};
@@ -212,11 +223,59 @@ test.describe("filtros de la bandeja, con la sesión de un operador", () => {
     await expect.poll(() => new URL(page.url()).searchParams.get("buscar")).toBe("Av. de");
   });
 
+  test("una letra escrita mientras llega la tabla no se pierde", async ({ page }) => {
+    await page.goto("/bandeja");
+    const buscador = await buscadorListo(page);
+
+    let soltar = () => {};
+    const demora = new Promise<void>((resolver) => (soltar = resolver));
+    // Next.js suma `_rsc` a la consulta: el patrón admite más parámetros después de la búsqueda.
+    await page.route(/\/bandeja\?buscar=Av\.(&|$)/, async (ruta) => {
+      await demora;
+      await ruta.continue();
+    });
+
+    await buscador.pressSequentially("Av.");
+    await expect(page.getByRole("status")).toHaveText("Cargando…");
+    await buscador.press("d");
+    soltar();
+    // Se escribe la siguiente letra apenas llega la tabla de "Av.".
+    await expect(page.getByRole("status")).toHaveText("");
+    await buscador.pressSequentially("e");
+
+    await expect(buscador).toHaveValue("Av.de");
+    await expect.poll(() => new URL(page.url()).searchParams.get("buscar")).toBe("Av.de");
+  });
+
+  test("si se borra una letra mientras se busca, se busca lo que quedó", async ({ page }) => {
+    await page.goto("/bandeja?buscar=Av.");
+    const buscador = await buscadorListo(page);
+    await expect(buscador).toHaveValue("Av.");
+
+    // Se demora la búsqueda de "Av.d", así se borra la letra antes de que llegue su tabla.
+    let soltar = () => {};
+    const demora = new Promise<void>((resolver) => (soltar = resolver));
+    await page.route(/\/bandeja\?buscar=Av\.d(&|$)/, async (ruta) => {
+      await demora;
+      await ruta.continue();
+    });
+
+    await buscador.press("End");
+    await buscador.press("d");
+    await expect(page.getByRole("status")).toHaveText("Cargando…");
+    await buscador.press("Backspace");
+    soltar();
+
+    // Primero se espera a que termine de cargar: la tabla de "Av.d" llega y después la de "Av.".
+    await expect(page.getByRole("status")).toHaveText("");
+    await expect(buscador).toHaveValue("Av.");
+    await expect.poll(() => new URL(page.url()).searchParams.get("buscar")).toBe("Av.");
+  });
+
   test("elegir un estado justo después de escribir no pierde lo escrito", async ({ page }) => {
     const { sinAdhesiones } = datos.reclamos;
     await page.goto("/bandeja");
-    const buscador = page.getByLabel("Buscar por dirección");
-    await expect(buscador).toBeVisible();
+    const buscador = await buscadorListo(page);
 
     // Se elige el estado antes de que pase la espera del buscador: la búsqueda va igual.
     await buscador.fill(`de prueba ${datos.usuarioId}`);
@@ -234,12 +293,13 @@ test.describe("filtros de la bandeja, con la sesión de un operador", () => {
     const { conAdhesiones, sinAdhesiones } = datos.reclamos;
     await page.goto(`/bandeja?buscar=${encodeURIComponent(`de prueba ${datos.usuarioId}`)}`);
 
-    await expect(page.getByLabel("Buscar por dirección")).toHaveValue(`de prueba ${datos.usuarioId}`);
+    const buscador = await buscadorListo(page);
+    await expect(buscador).toHaveValue(`de prueba ${datos.usuarioId}`);
     await expect(fila(page, conAdhesiones)).toBeVisible();
     await expect(fila(page, sinAdhesiones)).toHaveCount(0);
 
-    await page.getByLabel("Buscar por dirección").fill(`no existe ${datos.usuarioId}`);
-    await page.getByLabel("Buscar por dirección").press("Enter");
+    await buscador.fill(`no existe ${datos.usuarioId}`);
+    await buscador.press("Enter");
 
     await expect(page.getByText("No hay reclamos con estos filtros.")).toBeVisible();
     await page.reload();

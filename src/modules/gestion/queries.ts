@@ -1,7 +1,7 @@
-import { and, asc, count, desc, eq, ne, or, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, ne, or, sql, type SQLWrapper } from "drizzle-orm";
 import { db } from "@/shared/db";
 import { adhesion, area, categoria, reclamo, type EstadoReclamo } from "@/shared/db/schema";
-import { patronDeLaBusqueda, VOCALES_CON_TILDE, VOCALES_SIN_TILDE } from "./busqueda";
+import { LETRAS_A_CAMBIAR, LETRAS_CAMBIADAS, patronDeLaBusqueda } from "./busqueda";
 import type { FiltroDeLaBandeja } from "./rules";
 
 /** Una fila de la bandeja (pantalla 8): lo que muestra la tabla del wireframe. */
@@ -61,9 +61,17 @@ export async function obtenerBandejaDelArea(
     .orderBy(desc(adhesiones), asc(reclamo.creadoEn), asc(reclamo.id));
 }
 
-// La dirección del reclamo en minúsculas y sin tildes contiene lo buscado (`patronDeLaBusqueda`).
+/**
+ * Una dirección como se compara al buscar: en minúsculas y sin tildes (ver `LETRAS_A_CAMBIAR`).
+ * Se exporta para probarla también con una base que no pasa a minúscula las letras con tilde.
+ */
+export function direccionParaBuscar(direccion: SQLWrapper) {
+  return sql`translate(lower(${direccion}), ${LETRAS_A_CAMBIAR}, ${LETRAS_CAMBIADAS})`;
+}
+
+// La dirección del reclamo contiene lo buscado (`patronDeLaBusqueda`).
 function direccionContiene(texto: string) {
-  return sql`translate(lower(${reclamo.direccion}), ${VOCALES_CON_TILDE}, ${VOCALES_SIN_TILDE}) like ${patronDeLaBusqueda(texto)}`;
+  return sql`${direccionParaBuscar(reclamo.direccion)} like ${patronDeLaBusqueda(texto)}`;
 }
 
 /** Nombre de un área, para mostrarle al operador de qué área es su bandeja. */

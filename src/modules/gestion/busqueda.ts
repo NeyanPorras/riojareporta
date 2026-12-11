@@ -15,12 +15,16 @@ export function textoDeLaBusqueda(texto: string): string | undefined {
 }
 
 /**
- * Las vocales con tilde o diéresis y su versión sin ella, en el mismo orden. La consulta las cambia
- * en la dirección guardada con `translate` de PostgreSQL, y `patronDeLaBusqueda` en lo que se busca:
- * así "martin" encuentra "San Martín", y "Martín", "San Martin". La ñ no se cambia: es otra letra.
+ * Las letras que se cambian para buscar, y cómo quedan, en el mismo orden: las vocales con tilde o
+ * diéresis pasan a la vocal sin tilde. La consulta las cambia en la dirección guardada, con
+ * `translate` después de `lower`, y `patronDeLaBusqueda` en lo que se busca: así "martin" encuentra
+ * "San Martín", y "Martín", "SAN MARTIN". La ñ no se cambia, porque es otra letra.
+ *
+ * Están también las mayúsculas, y la Ñ pasa a ñ: `lower` de PostgreSQL pasa a minúscula las letras
+ * con tilde según el `LC_CTYPE` de la base, y con `C` las deja como están ("MARTÍN" queda "martÍn").
  */
-export const VOCALES_CON_TILDE = "áàäâéèëêíìïîóòöôúùüû";
-export const VOCALES_SIN_TILDE = "aaaaeeeeiiiioooouuuu";
+export const LETRAS_A_CAMBIAR = "áàäâéèëêíìïîóòöôúùüûÁÀÄÂÉÈËÊÍÌÏÎÓÒÖÔÚÙÜÛÑ";
+export const LETRAS_CAMBIADAS = "aaaaeeeeiiiioooouuuuaaaaeeeeiiiioooouuuuñ";
 
 /**
  * El patrón de `like` para buscar `texto` en cualquier parte de la dirección, sin distinguir
@@ -28,8 +32,8 @@ export const VOCALES_SIN_TILDE = "aaaaeeeeiiiioooouuuu";
  */
 export function patronDeLaBusqueda(texto: string): string {
   const sinTildes = Array.from(texto.toLowerCase(), (letra) => {
-    const posicion = VOCALES_CON_TILDE.indexOf(letra);
-    return posicion === -1 ? letra : VOCALES_SIN_TILDE[posicion];
+    const posicion = LETRAS_A_CAMBIAR.indexOf(letra);
+    return posicion === -1 ? letra : LETRAS_CAMBIADAS[posicion];
   }).join("");
   return `%${sinTildes.replace(/[\\%_]/g, (comodin) => `\\${comodin}`)}%`;
 }

@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
   LARGO_MAXIMO_DE_LA_BUSQUEDA,
+  LETRAS_A_CAMBIAR,
+  LETRAS_CAMBIADAS,
   patronDeLaBusqueda,
   textoDeLaBusqueda,
-  VOCALES_CON_TILDE,
-  VOCALES_SIN_TILDE,
 } from "./busqueda";
 
 describe("textoDeLaBusqueda", () => {
@@ -39,9 +39,17 @@ describe("patronDeLaBusqueda", () => {
     expect(patronDeLaBusqueda("a\\b")).toBe("%a\\\\b%");
   });
 
-  it("cada vocal con tilde tiene su vocal sin tilde", () => {
-    expect(VOCALES_CON_TILDE).toHaveLength(VOCALES_SIN_TILDE.length);
-    expect(VOCALES_SIN_TILDE).toMatch(/^[aeiou]+$/);
-    expect(VOCALES_CON_TILDE.normalize("NFD").replace(/\p{Diacritic}/gu, "")).toBe(VOCALES_SIN_TILDE);
+  it("cada letra cambia a su vocal sin tilde, en minúscula, y la Ñ a ñ", () => {
+    expect(LETRAS_A_CAMBIAR).toHaveLength(LETRAS_CAMBIADAS.length);
+    const esperada = (letra: string) =>
+      letra === "Ñ" ? "ñ" : letra.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
+    expect(Array.from(LETRAS_A_CAMBIAR, esperada).join("")).toBe(LETRAS_CAMBIADAS);
+    expect(LETRAS_CAMBIADAS).toMatch(/^[aeiouñ]+$/);
+  });
+
+  it("están las mayúsculas de cada vocal con tilde, para una base que no las pasa a minúscula", () => {
+    const minusculas = Array.from(LETRAS_A_CAMBIAR).filter((letra) => letra === letra.toLowerCase());
+    for (const letra of minusculas) expect(LETRAS_A_CAMBIAR).toContain(letra.toUpperCase());
+    expect(LETRAS_A_CAMBIAR).toContain("Ñ");
   });
 });
