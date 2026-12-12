@@ -64,6 +64,11 @@ test("lista solo los reclamos de la vecina, del más nuevo al más viejo, con su
   // La miniatura es la foto del reclamo; los que no tienen foto muestran un recuadro vacío.
   await expect(filas.first().locator("img")).toHaveAttribute("src", FOTO_DE_MIS_RECLAMOS);
   await expect(filas.nth(1).locator("img")).toHaveCount(0);
+  // Solo el anulado no es un enlace: el detalle público no muestra los anulados (ver `seAbreDesdeMisReclamos`).
+  await expect(filas.nth(0).getByRole("link")).toHaveCount(1);
+  await expect(filas.nth(1).getByRole("link")).toHaveCount(1);
+  await expect(filas.nth(2).getByRole("link")).toHaveCount(1);
+  await expect(filas.nth(3).getByRole("link")).toHaveCount(0);
 });
 
 test("tocar un reclamo abre su detalle", async ({ page, context, baseURL }) => {

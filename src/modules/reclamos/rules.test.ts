@@ -3,10 +3,10 @@ import { ESTADOS_RECLAMO } from "@/shared/db/schema";
 import {
   ESTADO_INICIAL,
   esRutaDeFotoDeReclamo,
-  fechaDeMisReclamos,
   MAX_FOTOS,
   mensajeSinUbicacion,
   rutaDeFotoNueva,
+  seAbreDesdeMisReclamos,
   puedeAnular,
   TAMANO_MAXIMO_FOTO,
   TIPOS_FOTO_PERMITIDOS,
@@ -157,13 +157,12 @@ describe("mensajeSinUbicacion", () => {
   });
 });
 
-describe("fechaDeMisReclamos", () => {
-  it("muestra el día, el mes y el año del reclamo", () => {
-    expect(fechaDeMisReclamos(new Date("2026-03-12T13:41:00Z"))).toBe("12/03/2026");
+describe("seAbreDesdeMisReclamos", () => {
+  it("un reclamo anulado no abre el detalle: el detalle público no muestra los anulados", () => {
+    expect(seAbreDesdeMisReclamos("anulado")).toBe(false);
   });
 
-  it("usa la hora de La Rioja: un reclamo de las 23:30 sigue siendo de ese día", () => {
-    // 02:30 en UTC es 23:30 del día anterior en La Rioja (UTC-3).
-    expect(fechaDeMisReclamos(new Date("2026-03-13T02:30:00Z"))).toBe("12/03/2026");
+  it.each(ESTADOS_RECLAMO.filter((estado) => estado !== "anulado"))("un reclamo %s abre su detalle", (estado) => {
+    expect(seAbreDesdeMisReclamos(estado)).toBe(true);
   });
 });
