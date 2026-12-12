@@ -1,10 +1,11 @@
-// Crea y borra los datos de prueba de "Mis reclamos" (R9). Lo corre `mis-reclamos.spec.ts` en un
+// Crea y borra los datos de prueba de "Mis reclamos" (R9) y del detalle de mi reclamo (R10). Lo corre `mis-reclamos.spec.ts` en un
 // proceso aparte, con tsx, por lo mismo que `reclamos-de-prueba.ts`.
 //
 //   node --import tsx e2e/mis-reclamos-de-prueba.ts crear   → imprime los datos como JSON
 //   node --import tsx e2e/mis-reclamos-de-prueba.ts borrar <id> <id> ...
 //
 // Registra dos vecinas con sesión: una con cuatro reclamos, uno en cada estado, y otra sin reclamos.
+// El reclamo en proceso y el anulado tienen su historial, y el en proceso, descripción y dirección.
 // También un vecino con un reclamo, que no tiene que aparecer en la lista de ninguna. Cada corrida
 // usa sus propios usuarios, así no la afectan los reclamos de otros tests. Usa la base de
 // DATABASE_URL, que en la computadora es la de desarrollo: por eso borra al terminar.
@@ -20,7 +21,7 @@ async function main() {
   const { inArray } = await import("drizzle-orm");
   const { db } = await import("@/shared/db");
   const { cargarDatosIniciales } = await import("@/shared/db/datos-iniciales");
-  const { categoria, reclamo, reclamoFoto, usuario } = await import("@/shared/db/schema");
+  const { categoria, historialEstado, reclamo, reclamoFoto, usuario } = await import("@/shared/db/schema");
   const { auth } = await import("@/shared/auth");
   const [accion, ...argumentos] = process.argv.slice(2);
   try {
@@ -43,13 +44,41 @@ async function main() {
         .insert(reclamo)
         .values([
           { usuarioId: vecina.id, categoriaId: bache, ubicacion: PLAZA, estado: "recibido", creadoEn: new Date("2026-03-12T13:41:00Z") },
-          { usuarioId: vecina.id, categoriaId: poda, ubicacion: PLAZA, estado: "en_proceso", creadoEn: new Date("2026-03-02T13:00:00Z") },
+          {
+            usuarioId: vecina.id,
+            categoriaId: poda,
+            ubicacion: PLAZA,
+            estado: "en_proceso",
+            direccion: "Calle Flor del Aire 450",
+            descripcion: "Una rama grande tapa la vereda.",
+            creadoEn: new Date("2026-03-02T13:00:00Z"),
+          },
           { usuarioId: vecina.id, categoriaId: bache, ubicacion: PLAZA, estado: "resuelto", creadoEn: new Date("2026-02-20T13:00:00Z") },
           { usuarioId: vecina.id, categoriaId: poda, ubicacion: PLAZA, estado: "anulado", creadoEn: new Date("2026-02-11T13:00:00Z") },
           { usuarioId: otro, categoriaId: bache, ubicacion: PLAZA, estado: "recibido", creadoEn: new Date("2026-03-13T13:00:00Z") },
         ])
         .returning({ id: reclamo.id });
       await db.insert(reclamoFoto).values({ reclamoId: recibido.id, url: FOTO_DE_MIS_RECLAMOS });
+      // El historial: quién hizo cada cambio no importa, porque el detalle de mi reclamo no lo muestra.
+      await db.insert(historialEstado).values([
+        { reclamoId: enProceso.id, usuarioId: vecina.id, estadoNuevo: "recibido", creadoEn: new Date("2026-03-02T13:00:00Z") },
+        {
+          reclamoId: enProceso.id,
+          usuarioId: otro,
+          estadoAnterior: "recibido",
+          estadoNuevo: "en_proceso",
+          observacion: "Se asignó cuadrilla",
+          creadoEn: new Date("2026-03-03T12:12:00Z"),
+        },
+        { reclamoId: anulado.id, usuarioId: vecina.id, estadoNuevo: "recibido", creadoEn: new Date("2026-02-11T13:00:00Z") },
+        {
+          reclamoId: anulado.id,
+          usuarioId: vecina.id,
+          estadoAnterior: "recibido",
+          estadoNuevo: "anulado",
+          creadoEn: new Date("2026-02-11T14:30:00Z"),
+        },
+      ]);
 
       console.log(
         JSON.stringify({

@@ -1,12 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { ESTADOS_RECLAMO } from "@/shared/db/schema";
 import {
+  direccionDeMiReclamo,
   ESTADO_INICIAL,
+  lineaDeMiHistorial,
   esRutaDeFotoDeReclamo,
   MAX_FOTOS,
   mensajeSinUbicacion,
   rutaDeFotoNueva,
-  seAbreDesdeMisReclamos,
   puedeAnular,
   TAMANO_MAXIMO_FOTO,
   TIPOS_FOTO_PERMITIDOS,
@@ -157,12 +158,27 @@ describe("mensajeSinUbicacion", () => {
   });
 });
 
-describe("seAbreDesdeMisReclamos", () => {
-  it("un reclamo anulado no abre el detalle: el detalle público no muestra los anulados", () => {
-    expect(seAbreDesdeMisReclamos("anulado")).toBe(false);
+describe("direccionDeMiReclamo", () => {
+  it("es /mis-reclamos/ con el número del reclamo", () => {
+    expect(direccionDeMiReclamo(131)).toBe("/mis-reclamos/131");
+  });
+});
+
+describe("lineaDeMiHistorial", () => {
+  // 13:41 en UTC son las 10:41 en La Rioja (UTC−3).
+  const creadoEn = new Date("2026-03-12T13:41:00Z");
+
+  it("muestra el estado y la fecha y hora del cambio, como en el wireframe", () => {
+    expect(lineaDeMiHistorial({ estadoNuevo: "recibido", observacion: null, creadoEn })).toBe("Recibido · 12/03/2026 10:41");
   });
 
-  it.each(ESTADOS_RECLAMO.filter((estado) => estado !== "anulado"))("un reclamo %s abre su detalle", (estado) => {
-    expect(seAbreDesdeMisReclamos(estado)).toBe(true);
+  it("agrega la observación del operador, entre comillas", () => {
+    expect(lineaDeMiHistorial({ estadoNuevo: "rechazado", observacion: "No es un espacio público", creadoEn })).toBe(
+      'Rechazado · 12/03/2026 10:41 · "No es un espacio público"',
+    );
+  });
+
+  it("no muestra una observación vacía o de solo espacios", () => {
+    expect(lineaDeMiHistorial({ estadoNuevo: "en_proceso", observacion: "   ", creadoEn })).toBe("En proceso · 12/03/2026 10:41");
   });
 });
