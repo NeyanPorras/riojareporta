@@ -1,4 +1,4 @@
-import { HeadObjectCommand, NotFound, S3Client } from "@aws-sdk/client-s3";
+import { DeleteObjectCommand, HeadObjectCommand, NotFound, S3Client } from "@aws-sdk/client-s3";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { crearAlmacenamiento, leerConfiguracion, MINUTOS_PARA_SUBIR } from "./almacenamiento";
 
@@ -116,5 +116,38 @@ describe("leerFoto", () => {
     enviar.mockRejectedValue(new Error("sin conexión") as never);
 
     await expect(crearAlmacenamiento(config).leerFoto("reclamos/foto.jpg")).rejects.toThrow("sin conexión");
+  });
+});
+
+describe("enlaceDeRuta", () => {
+  it("arma el enlace público de una foto a partir de su ruta, el mismo que entrega la URL de subida", async () => {
+    const almacenamiento = crearAlmacenamiento(config);
+    const { enlace } = await almacenamiento.crearUrlDeSubida({ ruta: "reclamos/foto.jpg", tipo: "image/jpeg" });
+
+    expect(almacenamiento.enlaceDeRuta("reclamos/foto.jpg")).toBe(enlace);
+    expect(almacenamiento.rutaDeEnlace(almacenamiento.enlaceDeRuta("reclamos/foto.jpg"))).toBe("reclamos/foto.jpg");
+  });
+});
+
+describe("borrarFoto", () => {
+  // Como en `leerFoto`, se reemplaza el pedido al almacenamiento. Contra el bucket real lo prueba
+  // `almacenamiento.int.test.ts`.
+  const enviar = vi.spyOn(S3Client.prototype, "send");
+  afterEach(() => enviar.mockReset());
+
+  it("le pide al almacenamiento borrar la foto de esa ruta", async () => {
+    enviar.mockResolvedValue({} as never);
+
+    await crearAlmacenamiento(config).borrarFoto("reclamos/foto.jpg");
+
+    const [comando] = enviar.mock.calls[0];
+    expect(comando).toBeInstanceOf(DeleteObjectCommand);
+    expect(comando.input).toEqual({ Bucket: "fotos", Key: "reclamos/foto.jpg" });
+  });
+
+  it("si el almacenamiento falla, lanza el error", async () => {
+    enviar.mockRejectedValue(new Error("sin conexión") as never);
+
+    await expect(crearAlmacenamiento(config).borrarFoto("reclamos/foto.jpg")).rejects.toThrow("sin conexión");
   });
 });

@@ -186,6 +186,24 @@ export const reclamoFoto = pgTable(
   (t) => [index("reclamo_foto_reclamo_id_idx").on(t.reclamoId)],
 );
 
+// Fotos con URL de subida pedida (#140). Sirve para limitar cuántas pide cada vecino por día y para
+// borrar del almacenamiento las que no quedaron en ningún reclamo (docs/arquitectura.md, "Fotos").
+// Al crear el reclamo, sus fotos dejan de estar acá.
+export const subidaFoto = pgTable(
+  "subida_foto",
+  {
+    id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+    // Si se borrara el usuario, la fila queda sin él: la foto se sigue pudiendo limpiar.
+    usuarioId: text("usuario_id").references(() => usuario.id, { onDelete: "set null" }),
+    ruta: text("ruta").notNull().unique(),
+    creadoEn: creadoEn(),
+  },
+  (t) => [
+    index("subida_foto_usuario_id_creado_en_idx").on(t.usuarioId, t.creadoEn),
+    index("subida_foto_creado_en_idx").on(t.creadoEn),
+  ],
+);
+
 // Adhesiones ("Yo también"). Un vecino adhiere una sola vez a cada reclamo.
 export const adhesion = pgTable(
   "adhesion",

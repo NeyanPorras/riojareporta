@@ -60,6 +60,20 @@ const NOMBRE_TIPO_FOTO: Record<TipoFoto, string> = {
 export const TAMANO_MAXIMO_FOTO = 5 * 1024 * 1024;
 
 /**
+ * Cuántas URLs de subida puede tener un vecino sin usar en un reclamo, entre las que pidió en las
+ * últimas `HORAS_PARA_USAR_UNA_FOTO` horas (#140). Las fotos de un reclamo enviado dejan de contar,
+ * así que no limita cuántos reclamos se hacen: frena a quien quiera llenar el almacenamiento con
+ * fotos que no usa.
+ */
+export const FOTOS_POR_DIA = 50;
+
+/**
+ * Horas que tiene un vecino para usar en un reclamo una foto que subió (#140). Después, si no está
+ * en ningún reclamo, se borra del almacenamiento, y deja de contar para `FOTOS_POR_DIA`.
+ */
+export const HORAS_PARA_USAR_UNA_FOTO = 24;
+
+/**
  * Lo que `validarFotos` necesita saber de cada foto. Un `File` del navegador ya tiene
  * esta forma, así que se le puede pasar directo la lista que eligió el vecino.
  */

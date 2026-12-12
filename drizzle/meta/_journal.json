@@ -8,6 +8,13 @@
       "when": 1796757569455,
       "tag": "0000_esquema_inicial",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797053244982,
+      "tag": "0001_subida_foto",
+      "breakpoints": true
     }
   ]
 }

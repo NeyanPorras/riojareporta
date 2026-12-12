@@ -1,4 +1,4 @@
-import { HeadObjectCommand, NotFound, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import { DeleteObjectCommand, HeadObjectCommand, NotFound, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 
 // Subida de fotos a Supabase Storage por su protocolo compatible con S3 (ver docs/arquitectura.md, "Fotos").
@@ -59,7 +59,12 @@ export function crearAlmacenamiento(config: ConfiguracionAlmacenamiento) {
     forcePathStyle: true,
   });
 
+  const enlaceDeRuta = (ruta: string) => `${config.urlPublica}/${ruta}`;
+
   return {
+    /** Enlace público con el que se ve la foto guardada en `ruta`. */
+    enlaceDeRuta,
+
     /**
      * Firma una URL para subir una foto a `ruta`. El tipo queda dentro de la firma: si el navegador
      * manda otro `Content-Type`, el almacenamiento rechaza la subida. El tamaño máximo y los tipos
@@ -72,7 +77,7 @@ export function crearAlmacenamiento(config: ConfiguracionAlmacenamiento) {
         // Por defecto el SDK no firma el tipo; sin esto, la misma URL serviría para subir cualquier archivo.
         signableHeaders: new Set(["content-type"]),
       });
-      return { url, enlace: `${config.urlPublica}/${ruta}` };
+      return { url, enlace: enlaceDeRuta(ruta) };
     },
 
     /**
@@ -96,6 +101,14 @@ export function crearAlmacenamiento(config: ConfiguracionAlmacenamiento) {
         if (error instanceof NotFound) return null;
         throw error;
       }
+    },
+
+    /**
+     * Borra la foto guardada en `ruta`. Si ya no estaba, no es un error: S3 responde igual. Lo usa la
+     * limpieza de las fotos que no quedaron en ningún reclamo (#140).
+     */
+    async borrarFoto(ruta: string): Promise<void> {
+      await cliente.send(new DeleteObjectCommand({ Bucket: config.bucket, Key: ruta }));
     },
   };
 }

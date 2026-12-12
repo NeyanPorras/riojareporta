@@ -9,6 +9,10 @@ vi.mock("@/shared/storage", () => ({ obtenerAlmacenamiento: () => ({ crearUrlDeS
 // `crearReclamo`, del mismo archivo, usa la base: acá no se llama, y se prueba contra la base real
 // en `crear-reclamo.int.test.ts`.
 vi.mock("@/shared/db", () => ({ db: {} }));
+// El límite por vecino y la limpieza de fotos sin usar usan la base: se prueban contra la base real
+// en `subidas.int.test.ts`. Acá el vecino nunca llega al límite, y la limpieza no se corre.
+vi.mock("./subidas", () => ({ anotarSubida: async () => true, limpiarFotosSinUsar: vi.fn(), olvidarSubidas: vi.fn() }));
+vi.mock("next/server", () => ({ after: vi.fn() }));
 
 const { pedirUrlDeSubidaDeFoto } = await import("./actions");
 
