@@ -5,12 +5,12 @@ import { fechaDelReclamo } from "@/shared/ui/fecha";
 import { NOMBRE_DEL_ESTADO } from "@/shared/ui/nombre-del-estado";
 import { cn } from "@/shared/ui/utils";
 import { obtenerMisReclamos, type MiReclamo } from "../queries";
-import { seAbreDesdeMisReclamos } from "../rules";
+import { direccionDeMiReclamo } from "../rules";
 
 /**
  * Pantalla 5, Mis reclamos (docs/wireframes): los reclamos del vecino, del más nuevo al más viejo,
- * con su categoría, su fecha y su estado (R9). Tocar uno abre su detalle, salvo los anulados
- * (`seAbreDesdeMisReclamos`). Solo la abre un vecino: sin sesión lleva al ingreso, y otro rol
+ * con su categoría, su fecha y su estado (R9). Tocar uno abre el detalle de mi reclamo (pantalla 6,
+ * R10), también si está anulado. Solo la abre un vecino: sin sesión lleva al ingreso, y otro rol
  * vuelve a su pantalla principal.
  */
 export async function PantallaMisReclamos() {
@@ -37,18 +37,12 @@ export async function PantallaMisReclamos() {
           <ul aria-label="Mis reclamos" className="flex flex-col gap-2">
             {reclamos.map((reclamo) => (
               <li key={reclamo.id}>
-                {seAbreDesdeMisReclamos(reclamo.estado) ? (
-                  <Link
-                    href={`/reclamos/${reclamo.id}`}
-                    className={cn(fila, "hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none")}
-                  >
-                    <ContenidoDeLaFila reclamo={reclamo} />
-                  </Link>
-                ) : (
-                  <div className={fila}>
-                    <ContenidoDeLaFila reclamo={reclamo} />
-                  </div>
-                )}
+                <Link
+                  href={direccionDeMiReclamo(reclamo.id)}
+                  className="flex items-center gap-3 rounded-lg border p-2 hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                >
+                  <ContenidoDeLaFila reclamo={reclamo} />
+                </Link>
               </li>
             ))}
           </ul>
@@ -57,8 +51,6 @@ export async function PantallaMisReclamos() {
     </main>
   );
 }
-
-const fila = "flex items-center gap-3 rounded-lg border p-2";
 
 /** La miniatura, la categoría, el número, la fecha y el estado de un reclamo de la lista. */
 function ContenidoDeLaFila({ reclamo }: { reclamo: MiReclamo }) {

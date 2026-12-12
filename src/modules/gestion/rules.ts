@@ -1,6 +1,6 @@
 // Reglas de negocio del módulo `gestion`: funciones puras, sin base de datos ni pantalla.
 import { ESTADOS_RECLAMO, type EstadoReclamo, type Rol } from "@/shared/db/schema";
-import { fechaDelReclamo } from "@/shared/ui/fecha";
+import { fechaYHoraDelHistorial } from "@/shared/ui/fecha";
 import { NOMBRE_DEL_ESTADO } from "@/shared/ui/nombre-del-estado";
 import { textoDeLaBusqueda } from "./busqueda";
 
@@ -92,18 +92,6 @@ export function validarCambioDeEstado(desde: EstadoReclamo, datos: DatosDelCambi
 /** Dirección de la pantalla 9, Gestión de reclamo (G6). */
 export function direccionDeLaGestion(id: number): string {
   return `/bandeja/${id}`;
-}
-
-const FORMATO_HORA = new Intl.DateTimeFormat("es-AR", {
-  hour: "2-digit",
-  minute: "2-digit",
-  hourCycle: "h23",
-  timeZone: "America/Argentina/La_Rioja",
-});
-
-/** Fecha y hora de un cambio del historial (pantalla 9, G6), en la hora de La Rioja: "12/03/2026 10:41". */
-export function fechaYHoraDelHistorial(fecha: Date): string {
-  return `${fechaDelReclamo(fecha)} ${FORMATO_HORA.format(fecha)}`;
 }
 
 /** Un registro del historial de estados de un reclamo, como lo muestra la gestión (G6). */
