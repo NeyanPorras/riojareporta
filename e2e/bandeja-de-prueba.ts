@@ -14,6 +14,7 @@
 // Para cambiar el estado (G7), `recibido` crea un reclamo de Bache más, del mismo vecino: cada test
 // que cambia un estado usa uno propio, así no cambia lo que miran los demás, ni al repetirse.
 import { loadEnvConfig } from "@next/env";
+import { idDeCategoria } from "./categoria-de-prueba";
 
 loadEnvConfig(process.cwd());
 
@@ -29,7 +30,9 @@ async function main() {
     if (accion === "crear") {
       await cargarDatosIniciales(db);
       const categorias = await db.select({ id: categoria.id, nombre: categoria.nombre }).from(categoria);
-      const idDe = (nombre: string) => categorias.find((c) => c.nombre === nombre)!.id;
+      // Antes de crear nada: si falta una categoría, el script falla sin dejar usuarios a medio crear.
+      const bache = idDeCategoria(categorias, "Bache");
+      const alumbrado = idDeCategoria(categorias, "Alumbrado");
       const id = `e2e-bandeja-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
       // Quien hace los reclamos y dos vecinos que adhieren. Todos empiezan con `id`, así se borran juntos.
       await db.insert(usuario).values(
@@ -40,14 +43,14 @@ async function main() {
         .values([
           {
             usuarioId: id,
-            categoriaId: idDe("Bache"),
+            categoriaId: bache,
             ubicacion: PLAZA,
             direccion: `Av. de prueba ${id}`,
             descripcion: "Pozo grande frente a la plaza.",
           },
-          { usuarioId: id, categoriaId: idDe("Bache"), ubicacion: PLAZA, estado: "en_proceso" },
-          { usuarioId: id, categoriaId: idDe("Bache"), ubicacion: PLAZA, estado: "anulado" },
-          { usuarioId: id, categoriaId: idDe("Alumbrado"), ubicacion: PLAZA },
+          { usuarioId: id, categoriaId: bache, ubicacion: PLAZA, estado: "en_proceso" },
+          { usuarioId: id, categoriaId: bache, ubicacion: PLAZA, estado: "anulado" },
+          { usuarioId: id, categoriaId: alumbrado, ubicacion: PLAZA },
         ])
         .returning({ id: reclamo.id });
       await db.insert(adhesion).values([
@@ -89,14 +92,14 @@ async function main() {
             deOtraArea: deOtraArea.id,
           },
           // Para los filtros por categoría (G4).
-          categorias: { bache: idDe("Bache"), alumbrado: idDe("Alumbrado") },
+          categorias: { bache, alumbrado },
         }),
       );
     } else if (accion === "recibido" && usuarioId) {
-      const [bache] = await db.select({ id: categoria.id }).from(categoria).where(eq(categoria.nombre, "Bache"));
+      const categorias = await db.select({ id: categoria.id, nombre: categoria.nombre }).from(categoria);
       const [{ id }] = await db
         .insert(reclamo)
-        .values({ usuarioId, categoriaId: bache.id, ubicacion: PLAZA })
+        .values({ usuarioId, categoriaId: idDeCategoria(categorias, "Bache"), ubicacion: PLAZA })
         .returning({ id: reclamo.id });
       await db.insert(historialEstado).values({ reclamoId: id, usuarioId, estadoNuevo: "recibido" });
       console.log(JSON.stringify({ id }));
