@@ -1,6 +1,7 @@
 "use server";
 
 import { randomUUID } from "node:crypto";
+import { after } from "next/server";
 import { requerirRol } from "@/shared/auth";
 import { db } from "@/shared/db";
 import { historialEstado, reclamo, reclamoFoto } from "@/shared/db/schema";
@@ -8,6 +9,7 @@ import { obtenerAlmacenamiento } from "@/shared/storage";
 import { enlacesDeFotosYaUsados, esCategoriaActiva } from "./queries";
 import {
   ESTADO_INICIAL,
+  FOTOS_POR_DIA,
   esRutaDeFotoDeReclamo,
   rutaDeFotoNueva,
   TIPOS_FOTO_PERMITIDOS,
@@ -16,6 +18,7 @@ import {
   type TipoFoto,
 } from "./rules";
 import { esquemaNuevoReclamo, type DatosNuevoReclamo } from "./schema";
+import { anotarSubida, limpiarFotosSinUsar, olvidarSubidas } from "./subidas";
 
 function esTipoFoto(tipo: string): tipo is TipoFoto {
   return (TIPOS_FOTO_PERMITIDOS as readonly string[]).includes(tipo);
@@ -30,15 +33,27 @@ export type ResultadoUrlDeSubida = { ok: true; url: string; enlace: string } | {
  * Solo la puede pedir un vecino: sin sesión, `requerirRol` lo envía al ingreso.
  * El nombre del archivo lo arma el servidor con un UUID, así nadie puede reemplazar una foto ajena.
  * La ruta no lleva el id del usuario: el enlace es público y no tiene que decir quién hizo el reclamo.
+ * Cada vecino puede pedir hasta `FOTOS_POR_DIA` por día, y después de responder se borran del
+ * almacenamiento algunas fotos viejas que no quedaron en ningún reclamo (#140).
  */
 export async function pedirUrlDeSubidaDeFoto(tipo: string): Promise<ResultadoUrlDeSubida> {
   // Fuera del `try`: si no, el `catch` se tragaría la redirección al ingreso (docs/arquitectura.md, sección 5).
-  await requerirRol("vecino");
+  const usuario = await requerirRol("vecino");
 
   if (!esTipoFoto(tipo)) return { ok: false, mensaje: "La foto tiene que ser una imagen JPG, PNG o WebP." };
 
+  // Después de responder, para no demorar al vecino. Si falla, no le afecta: se reintenta la próxima vez.
+  after(() =>
+    limpiarFotosSinUsar(obtenerAlmacenamiento()).catch((error) =>
+      console.error("No se pudieron limpiar las fotos que no se usaron", error),
+    ),
+  );
+
   const ruta = rutaDeFotoNueva(randomUUID(), tipo);
   try {
+    if (!(await anotarSubida(usuario.id, ruta))) {
+      return { ok: false, mensaje: `Llegaste al límite de ${FOTOS_POR_DIA} fotos por día. Probá de nuevo más tarde.` };
+    }
     const { url, enlace } = await obtenerAlmacenamiento().crearUrlDeSubida({ ruta, tipo });
     return { ok: true, url, enlace };
   } catch (error) {
@@ -79,6 +94,7 @@ export async function crearReclamo(datos: DatosNuevoReclamo): Promise<ResultadoC
 
     const fotos = await revisarFotos(enlaces);
     if (!fotos.ok) return fotos;
+    const { rutas } = fotos;
 
     const id = await db.transaction(async (tx) => {
       const [nuevo] = await tx
@@ -94,6 +110,8 @@ export async function crearReclamo(datos: DatosNuevoReclamo): Promise<ResultadoC
         .returning({ id: reclamo.id });
       // En el orden en que el vecino eligió las fotos: la primera es la que se muestra primero.
       await tx.insert(reclamoFoto).values(enlaces.map((url) => ({ reclamoId: nuevo.id, url })));
+      // Ya están en un reclamo: la limpieza de las fotos sin usar no las tiene que tocar (#140).
+      await olvidarSubidas(tx, rutas);
       await tx.insert(historialEstado).values({
         reclamoId: nuevo.id,
         usuarioId: usuario.id,
@@ -115,7 +133,9 @@ export async function crearReclamo(datos: DatosNuevoReclamo): Promise<ResultadoC
  * estar ya en otro reclamo. Su tipo y su tamaño se leen del almacenamiento y se controlan con
  * `validarFotos`, la única comprobación de fotos (docs/arquitectura.md, "Fotos"), igual que la cantidad.
  */
-async function revisarFotos(enlaces: readonly string[]): Promise<{ ok: true } | { ok: false; mensaje: string }> {
+async function revisarFotos(
+  enlaces: readonly string[],
+): Promise<{ ok: true; rutas: string[] } | { ok: false; mensaje: string }> {
   if (new Set(enlaces).size !== enlaces.length) {
     return { ok: false, mensaje: "Elegiste la misma foto más de una vez." };
   }
@@ -144,5 +164,5 @@ async function revisarFotos(enlaces: readonly string[]): Promise<{ ok: true } | 
     return { ok: false, mensaje: `La foto ${repetida + 1} ya está en otro reclamo. Elegí otra.` };
   }
 
-  return { ok: true };
+  return { ok: true, rutas };
 }

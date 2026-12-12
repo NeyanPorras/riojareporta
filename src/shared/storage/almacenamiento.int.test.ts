@@ -54,6 +54,17 @@ describe.skipIf(!configurado)("subida a Supabase Storage", () => {
     expect(Buffer.from(await descarga.arrayBuffer())).toEqual(FOTO_DE_PRUEBA);
   });
 
+  it("borra una foto subida, y borrar una que ya no está no es un error", async () => {
+    const ruta = nuevaRuta("png");
+    const { url } = await almacenamiento.crearUrlDeSubida({ ruta, tipo: "image/png" });
+    expect((await subir(url, "image/png", FOTO_DE_PRUEBA)).ok).toBe(true);
+
+    await almacenamiento.borrarFoto(ruta);
+
+    expect(await almacenamiento.leerFoto(ruta)).toBeNull();
+    await expect(almacenamiento.borrarFoto(ruta)).resolves.toBeUndefined();
+  });
+
   it("lee el tipo y el tamaño de una foto subida, y null si la ruta no tiene ninguna", async () => {
     const ruta = nuevaRuta("png");
     const { url } = await almacenamiento.crearUrlDeSubida({ ruta, tipo: "image/png" });
