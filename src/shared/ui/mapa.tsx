@@ -3,7 +3,7 @@
 import "maplibre-gl/dist/maplibre-gl.css";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { CENTRO_LA_RIOJA, ESTILO_MAPA, ZOOM_INICIAL } from "./mapa-config";
+import { CENTRO_LA_RIOJA, ESTILO_MAPA, TEXTOS_DEL_MAPA, ZOOM_INICIAL } from "./mapa-config";
 import { desplazarPunto, direccionDeLaTecla, type Direccion, type PuntoDelMapa } from "./punto-del-mapa";
 import { cn } from "./utils";
 
@@ -72,6 +72,7 @@ export function Mapa({ className, marcadores = SIN_MARCADORES, pinAjustable, cen
         style: ESTILO_MAPA,
         center: CENTRO_LA_RIOJA,
         zoom: ZOOM_INICIAL,
+        locale: TEXTOS_DEL_MAPA,
       });
       setMapa({ instancia, Marker });
     }).catch((error) => {

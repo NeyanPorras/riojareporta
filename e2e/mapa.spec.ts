@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { expect, test, type Page } from "@playwright/test";
 import { ESTILO_MAPA } from "@/shared/ui/mapa-config";
+import { comprobarTextosDelMapaEnEspanol } from "./textos-del-mapa";
 
 // Pantalla 2, Mapa (M3): cada reclamo aparece como un pin y tocarlo abre su detalle.
 // Los reclamos se crean en la base antes de los tests y se borran al final (ver `reclamos-de-prueba.ts`).
@@ -51,6 +52,12 @@ test("muestra cada reclamo como un pin, sin los anulados", async ({ page }) => {
   );
   await expect(pin(page, reclamo("en_proceso"))).toBeVisible();
   await expect(pin(page, reclamo("anulado"))).toHaveCount(0);
+});
+
+test("los textos de MapLibre están en español", async ({ page }) => {
+  await page.goto("/");
+
+  await comprobarTextosDelMapaEnEspanol(page);
 });
 
 test("tocar un pin abre el detalle del reclamo", async ({ page }) => {

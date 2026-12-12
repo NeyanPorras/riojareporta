@@ -3,6 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { ESTILO_MAPA } from "@/shared/ui/mapa-config";
 import { foto, simularAlmacenamiento } from "./fotos-de-prueba";
 import { ARCHIVO_SESION_VECINO } from "./sesiones";
+import { comprobarTextosDelMapaEnEspanol } from "./textos-del-mapa";
 
 // Pantalla 4, Nuevo reclamo, paso 3 (R7): la ubicación por GPS con el pin ajustable, y el aviso de
 // reclamo cercano (M9). Playwright
@@ -130,6 +131,7 @@ test.describe("sin permiso para usar la ubicación", () => {
     // Se toca el mapa una vez que MapLibre lo dibujó: antes, todavía no escucha los toques.
     const mapa = page.getByRole("region", { name: /^Mapa para marcar dónde está el problema/ });
     await expect(mapa.locator("canvas")).toBeVisible();
+    await comprobarTextosDelMapaEnEspanol(page);
     await mapa.click();
 
     await expect(pin(page)).toBeVisible();
