@@ -1,7 +1,9 @@
 import { execFileSync } from "node:child_process";
 import { expect, test, type Page } from "@playwright/test";
+import { AVISO_SIN_MAPA, ESTILO_MAPA } from "@/shared/ui/mapa-config";
 import { ARCHIVO_SESION_ADMINISTRADOR, ARCHIVO_SESION_OPERADOR, ARCHIVO_SESION_VECINO } from "./sesiones";
 import { comprobarTextosDelMapaEnEspanol } from "./textos-del-mapa";
+import { esperarQueNoSeSuperpongan } from "./superposicion";
 
 // Pantalla 9, Gestión de reclamo (G6): los datos del reclamo, sus fotos, la ubicación y el historial,
 // y el formulario para cambiar el estado (G7).
@@ -89,6 +91,19 @@ test.describe("con la sesión de un operador", () => {
 
     await expect(historial(page)).toHaveCount(1);
     await expect(historial(page)).toHaveText([new RegExp(`^Recibido · ${FECHA_Y_HORA}$`)]);
+  });
+
+  test("si el mapa no se puede cargar, el aviso no tapa el pin del reclamo", async ({ page }) => {
+    // El mapa se centra en el reclamo, así que su pin queda en el medio.
+    const id = datos.reclamos.conAdhesiones;
+    await page.route(ESTILO_MAPA, (ruta) => ruta.abort());
+    await page.goto(`/bandeja/${id}`);
+
+    const aviso = page.getByRole("alert").filter({ hasText: AVISO_SIN_MAPA });
+    await expect(aviso).toBeVisible();
+    await expect(page.getByRole("img", { name: `Reclamo ${id}: Bache, Recibido` })).toBeVisible();
+    await esperarQueNoSeSuperpongan(aviso, page.getByRole("img", { name: `Reclamo ${id}: Bache, Recibido` }));
+    await esperarQueNoSeSuperpongan(aviso, page.locator("summary.maplibregl-ctrl-attrib-button"));
   });
 
   test("el historial muestra cada cambio con quién lo hizo y la observación", async ({ page }) => {

@@ -79,7 +79,8 @@ async function MapaConReclamos({ categoria }: { categoria: ParametroCategoria })
 
   return (
     <div className="relative flex flex-1 flex-col">
-      <Mapa className="h-auto flex-1" marcadores={reclamos.map(marcadorDeReclamo)} />
+      {/* El aviso de "No se pudo cargar el mapa" va por encima del botón "+ Nuevo reclamo". */}
+      <Mapa className="h-auto flex-1" claseDelAviso="bottom-28" marcadores={reclamos.map(marcadorDeReclamo)} />
       {/* Siempre está en la página, así el lector de pantalla anuncia el aviso cuando cambia el filtro. */}
       <p
         role="status"
