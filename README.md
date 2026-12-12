@@ -90,7 +90,7 @@ npm run db:migrate    # aplica las migraciones pendientes a la base
 npm run db:seed       # carga las áreas y categorías iniciales
 ```
 
-La primera vez, después de `docker compose up -d`, hay que correr `npm run db:migrate` para crear las tablas y `npm run db:seed` para cargar las 4 áreas y las 4 categorías iniciales (`src/shared/db/datos-iniciales.ts`). `db:seed` se puede volver a correr: solo agrega lo que falta y no modifica lo que ya existe.
+La primera vez, después de `docker compose up -d`, hay que correr `npm run db:migrate` para crear las tablas y `npm run db:seed` para cargar las 4 áreas y las 4 categorías iniciales (`src/shared/db/datos-iniciales.ts`). `db:seed` solo carga datos en una base sin áreas: si ya hay alguna, no hace nada y lo avisa. Así no vuelve a crear un área o una categoría que un administrador renombró, ni cambia lo que ya existe.
 
 El ingreso de usuarios usa Better Auth, configurado en `src/shared/auth/`, con su ruta en `/api/auth`. Necesita `BETTER_AUTH_SECRET` y `BETTER_AUTH_URL`, que ya están en `.env.example`. La clave de `.env.example` sirve solo para desarrollo: al publicar la app hay que generar una propia (ver [Publicar la app](#publicar-la-app)).
 

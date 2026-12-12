@@ -11,7 +11,9 @@ async function main() {
   try {
     const agregadas = await cargarDatosIniciales(db);
     console.log(
-      `Datos iniciales cargados: ${agregadas.areas} áreas y ${agregadas.categorias} categorías nuevas (las que ya existían no se tocaron).`,
+      agregadas.areas > 0
+        ? `Datos iniciales cargados: ${agregadas.areas} áreas y ${agregadas.categorias} categorías.`
+        : "La base ya tiene áreas, así que no se cargó nada: los datos iniciales solo se cargan en una base sin áreas.",
     );
   } finally {
     await db.$client.end();
