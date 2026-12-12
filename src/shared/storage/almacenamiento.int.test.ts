@@ -1,6 +1,6 @@
 // Prueba contra el bucket real de Supabase Storage (`npm run test:int`): sube una foto con la URL
 // firmada y comprueba que se ve por su enlace y que se leen su tipo y su tamaño, y que el bucket
-// rechaza otro tipo y las fotos grandes.
+// rechaza otro tipo y las fotos grandes, cada una por su motivo.
 // Necesita las variables `STORAGE_*` (ver README, «Fotos en Supabase Storage»). Sin ellas, se saltea:
 // GitHub Actions no tiene las claves del bucket.
 import { randomUUID } from "node:crypto";
@@ -31,6 +31,16 @@ describe.skipIf(!configurado)("subida a Supabase Storage", () => {
 
   function subir(url: string, tipo: string, contenido: Buffer) {
     return fetch(url, { method: "PUT", headers: { "Content-Type": tipo }, body: new Uint8Array(contenido) });
+  }
+
+  // Por qué el bucket rechazó una subida: el código de error que Supabase devuelve en el XML, como
+  // `<Error><Code>EntityTooLarge</Code>...</Error>`. Mirar solo que la respuesta no sea exitosa no
+  // alcanza: con una clave mal copiada, Supabase rechaza todo, y esos tests pasarían igual (#141).
+  async function motivoDelRechazo(respuesta: Response) {
+    const xml = await respuesta.text();
+    expect(respuesta.ok, "el bucket aceptó la subida").toBe(false);
+    // Si no viene el código, devuelve la respuesta entera, para que el test muestre qué llegó.
+    return xml.match(/<Code>([^<]*)<\/Code>/)?.[1] ?? xml;
   }
 
   afterAll(async () => {
@@ -66,18 +76,20 @@ describe.skipIf(!configurado)("subida a Supabase Storage", () => {
   it("no deja subir otro tipo con una URL firmada para PNG", async () => {
     const { url } = await almacenamiento.crearUrlDeSubida({ ruta: nuevaRuta("png"), tipo: "image/png" });
 
-    expect((await subir(url, "text/html", FOTO_DE_PRUEBA)).ok).toBe(false);
+    // La firma incluye el tipo: con otro, no coincide. Si el tipo no fuera en la firma, el bucket
+    // igual la rechazaría, pero por el tipo (`InvalidMimeType`), y este test fallaría.
+    expect(await motivoDelRechazo(await subir(url, "text/html", FOTO_DE_PRUEBA))).toBe("SignatureDoesNotMatch");
   });
 
   it("el bucket rechaza los tipos que no son JPG, PNG o WebP", async () => {
     const { url } = await almacenamiento.crearUrlDeSubida({ ruta: nuevaRuta("gif"), tipo: "image/gif" });
 
-    expect((await subir(url, "image/gif", FOTO_DE_PRUEBA)).ok).toBe(false);
+    expect(await motivoDelRechazo(await subir(url, "image/gif", FOTO_DE_PRUEBA))).toBe("InvalidMimeType");
   });
 
   it("el bucket rechaza las fotos de más de 5 MB", async () => {
     const { url } = await almacenamiento.crearUrlDeSubida({ ruta: nuevaRuta("jpg"), tipo: "image/jpeg" });
 
-    expect((await subir(url, "image/jpeg", FOTO_GRANDE)).ok).toBe(false);
+    expect(await motivoDelRechazo(await subir(url, "image/jpeg", FOTO_GRANDE))).toBe("EntityTooLarge");
   });
 });
