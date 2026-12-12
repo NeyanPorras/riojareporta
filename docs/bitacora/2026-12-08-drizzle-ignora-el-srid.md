@@ -1,9 +1,9 @@
 # Drizzle crea la columna de ubicación sin SRID
 
 - **Fecha:** 2026-12-08
-- **Integrante:** Uriel
+- **Integrante:** Victor
 - **Módulo:** base técnica
-- **Pull request:** #
+- **Pull request:** #93
 
 ## Qué pasó
 Al definir `reclamo.ubicacion` con la columna `geometry` de Drizzle y la opción `srid: 4326`, la migración generada creaba `geometry(point)`, sin sistema de coordenadas. No hubo ningún error ni aviso.
