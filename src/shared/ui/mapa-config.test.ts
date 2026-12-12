@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
-import { CENTRO_LA_RIOJA, ESTILO_MAPA, ZOOM_INICIAL } from "./mapa-config";
+import { CENTRO_LA_RIOJA, ESTILO_MAPA, TEXTOS_DEL_MAPA, ZOOM_INICIAL } from "./mapa-config";
 
 // Devuelve los archivos .ts y .tsx de una carpeta y sus subcarpetas.
 function archivosDeCodigo(carpeta: string): string[] {
@@ -29,6 +29,15 @@ describe("configuración del mapa", () => {
 
   it("usa el estilo de OpenFreeMap por HTTPS", () => {
     expect(ESTILO_MAPA).toMatch(/^https:\/\/tiles\.openfreemap\.org\/styles\//);
+  });
+
+  it("traduce al español los textos de MapLibre que se ven o se leen en la app (#158)", () => {
+    expect(TEXTOS_DEL_MAPA).toEqual({
+      "AttributionControl.ToggleAttribution": "Mostrar u ocultar la atribución",
+      "AttributionControl.MapFeedback": "Opinar sobre el mapa",
+      "Map.Title": "Mapa",
+      "Marker.Title": "Marcador del mapa",
+    });
   });
 
   it("define la URL del estilo en un solo archivo", () => {

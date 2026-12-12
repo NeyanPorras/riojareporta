@@ -15,3 +15,17 @@ export const ETIQUETA_DEL_MAPA = "Mapa de la ciudad de La Rioja";
 
 /** Lo que se muestra sobre el mapa si no se pudo cargar (#106). */
 export const AVISO_SIN_MAPA = "No se pudo cargar el mapa. Revisá tu conexión y volvé a abrir la página.";
+
+// Textos que MapLibre pone en el mapa, en español (#158). Los lee un lector de pantalla y aparecen
+// al pasar el mouse. Con esta configuración, MapLibre muestra el botón de la atribución y el nombre
+// del mapa; los otros dos se traducen por si se usan más adelante. Las claves son las de
+// `node_modules/maplibre-gl/src/ui/default_locale.ts`: las que no están acá quedan en inglés. Si
+// MapLibre cambia el nombre de una, TypeScript lo marca, en lugar de que deje de traducirse sin avisar.
+export const TEXTOS_DEL_MAPA = {
+  "AttributionControl.ToggleAttribution": "Mostrar u ocultar la atribución",
+  "AttributionControl.MapFeedback": "Opinar sobre el mapa",
+  "Map.Title": "Mapa",
+  "Marker.Title": "Marcador del mapa",
+} as const satisfies Partial<Record<ClaveDeTextoDelMapa, string>>;
+
+type ClaveDeTextoDelMapa = Parameters<import("maplibre-gl").Map["_getUIString"]>[0];

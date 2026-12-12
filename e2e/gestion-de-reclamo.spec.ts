@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { expect, test, type Page } from "@playwright/test";
 import { ARCHIVO_SESION_ADMINISTRADOR, ARCHIVO_SESION_OPERADOR, ARCHIVO_SESION_VECINO } from "./sesiones";
+import { comprobarTextosDelMapaEnEspanol } from "./textos-del-mapa";
 
 // Pantalla 9, Gestión de reclamo (G6): los datos del reclamo, sus fotos, la ubicación y el historial,
 // y el formulario para cambiar el estado (G7).
@@ -75,6 +76,7 @@ test.describe("con la sesión de un operador", () => {
     await expect(fotos.first()).toHaveAttribute("src", "https://almacenamiento.e2e.test/fotos/bandeja-primera.jpg");
 
     await expect(page.getByRole("region", { name: "Mapa con la ubicación del reclamo" })).toBeVisible();
+    await comprobarTextosDelMapaEnEspanol(page);
     // El pin marca dónde está, pero no es un enlace: ya se está en la gestión de ese reclamo.
     await expect(page.getByRole("img", { name: `Reclamo ${id}: Bache, Recibido` })).toBeVisible();
     await expect(page.getByRole("link", { name: `Reclamo ${id}: Bache, Recibido` })).toHaveCount(0);

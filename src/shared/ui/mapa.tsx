@@ -3,7 +3,7 @@
 import "maplibre-gl/dist/maplibre-gl.css";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { AVISO_SIN_MAPA, CENTRO_LA_RIOJA, ESTILO_MAPA, ETIQUETA_DEL_MAPA, ZOOM_INICIAL } from "./mapa-config";
+import { AVISO_SIN_MAPA, CENTRO_LA_RIOJA, ESTILO_MAPA, ETIQUETA_DEL_MAPA, TEXTOS_DEL_MAPA, ZOOM_INICIAL } from "./mapa-config";
 import { desplazarPunto, direccionDeLaTecla, type Direccion, type PuntoDelMapa } from "./punto-del-mapa";
 import { cn } from "./utils";
 
@@ -46,10 +46,6 @@ type MapaProps = {
   etiqueta?: string;
 };
 
-// Textos propios de MapLibre que se leen o se ven en la app, en castellano. "Map.Title" es el
-// nombre que MapLibre le pone a la parte del mapa que se enfoca con Tab y se mueve con las flechas.
-const TEXTOS_DE_MAPLIBRE = { "Map.Title": "Mapa" };
-
 // Mapa base de la aplicación, centrado en la ciudad de La Rioja.
 // Las pantallas que lo usan (M3, R7, G6) le pasan sus pines y le agregan sus controles.
 // Constante para que el valor por defecto sea siempre el mismo arreglo y no vuelva a dibujar los pines.
@@ -85,7 +81,7 @@ export function Mapa({
         style: ESTILO_MAPA,
         center: CENTRO_LA_RIOJA,
         zoom: ZOOM_INICIAL,
-        locale: TEXTOS_DE_MAPLIBRE,
+        locale: TEXTOS_DEL_MAPA,
       });
       // MapLibre avisa con `error` tanto si no pudo cargar el estilo (el mapa queda en blanco) como si
       // falló una tesela suelta. Solo lo primero deja al mapa sin cargar: lo segundo no se avisa.

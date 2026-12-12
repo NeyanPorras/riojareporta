@@ -85,6 +85,8 @@ OpenFreeMap no garantiza el servicio. Por eso **la URL del estilo del mapa se de
 
 - Se descartó MapTiler: requiere clave, permite 5.000 sesiones de mapa por mes en el plan gratuito y solo admite uso no comercial.
 
+Los textos que MapLibre pone en el mapa, como el nombre del botón de la atribución o el del mapa, vienen en inglés. Se traducen en `TEXTOS_DEL_MAPA`, del mismo archivo, que el componente base le pasa a MapLibre con la opción `locale` (#158). Si se agrega un control de MapLibre, como el de zoom o el de ubicación, hay que sumar ahí sus textos: los que faltan quedan en inglés.
+
 ### Reclamos cercanos
 
 Un reclamo se considera cercano a otro si es de **la misma categoría** y está a **30 metros o menos**. La distancia es una constante en `modules/mapa/rules.ts`.
