@@ -4,9 +4,9 @@ import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { db } from "@/shared/db";
 import { cargarDatosIniciales } from "@/shared/db/datos-iniciales";
-import { area, categoria } from "@/shared/db/schema";
+import { area, categoria, reclamo, reclamoFoto, usuario } from "@/shared/db/schema";
 import { limpiarBase } from "@/shared/db/tests/limpiar-base";
-import { obtenerCategoriasParaReclamar } from "./queries";
+import { obtenerCategoriasParaReclamar, obtenerMisReclamos } from "./queries";
 
 beforeEach(limpiarBase);
 
@@ -45,5 +45,76 @@ describe("obtenerCategoriasParaReclamar", () => {
 
   it("sin categorías cargadas devuelve una lista vacía", async () => {
     expect(await obtenerCategoriasParaReclamar()).toEqual([]);
+  });
+});
+
+describe("obtenerMisReclamos", () => {
+  const PLAZA = { x: -66.8558, y: -29.4131 };
+  let bache: number;
+  let poda: number;
+
+  beforeEach(async () => {
+    await cargarDatosIniciales(db);
+    const categorias = await db.select({ id: categoria.id, nombre: categoria.nombre }).from(categoria);
+    bache = categorias.find((c) => c.nombre === "Bache")!.id;
+    poda = categorias.find((c) => c.nombre === "Poda")!.id;
+    await db.insert(usuario).values([
+      { id: "vecina", nombre: "Vecina", email: "vecina@ejemplo.com" },
+      { id: "vecino", nombre: "Vecino", email: "vecino@ejemplo.com" },
+    ]);
+  });
+
+  async function crear(usuarioId: string, categoriaId: number, estado: "recibido" | "en_proceso" | "resuelto" | "rechazado" | "anulado", creadoEn: string) {
+    const [{ id }] = await db
+      .insert(reclamo)
+      .values({ usuarioId, categoriaId, ubicacion: PLAZA, estado, creadoEn: new Date(creadoEn) })
+      .returning({ id: reclamo.id });
+    return id;
+  }
+
+  it("devuelve solo los reclamos de ese vecino, del más nuevo al más viejo, con su categoría, estado y fecha", async () => {
+    const viejo = await crear("vecina", poda, "resuelto", "2026-02-11T12:00:00Z");
+    const nuevo = await crear("vecina", bache, "recibido", "2026-03-12T12:00:00Z");
+    await crear("vecino", bache, "recibido", "2026-03-13T12:00:00Z");
+
+    expect(await obtenerMisReclamos("vecina")).toStrictEqual([
+      { id: nuevo, categoria: "Bache", estado: "recibido", creadoEn: new Date("2026-03-12T12:00:00Z"), foto: null },
+      { id: viejo, categoria: "Poda", estado: "resuelto", creadoEn: new Date("2026-02-11T12:00:00Z"), foto: null },
+    ]);
+  });
+
+  it("incluye los reclamos en todos los estados, también los anulados y rechazados", async () => {
+    for (const [i, estado] of (["recibido", "en_proceso", "resuelto", "rechazado", "anulado"] as const).entries()) {
+      await crear("vecina", bache, estado, `2026-03-0${i + 1}T12:00:00Z`);
+    }
+
+    const estados = (await obtenerMisReclamos("vecina")).map((r) => r.estado);
+
+    expect(estados).toEqual(["anulado", "rechazado", "resuelto", "en_proceso", "recibido"]);
+  });
+
+  it("trae la primera foto que eligió el vecino, para la miniatura", async () => {
+    const id = await crear("vecina", bache, "recibido", "2026-03-12T12:00:00Z");
+    await db.insert(reclamoFoto).values([
+      { reclamoId: id, url: "https://fotos/primera.jpg" },
+      { reclamoId: id, url: "https://fotos/segunda.jpg" },
+    ]);
+
+    const [mio] = await obtenerMisReclamos("vecina");
+
+    expect(mio.foto).toBe("https://fotos/primera.jpg");
+  });
+
+  it("con dos reclamos de la misma hora, muestra primero el último que se creó", async () => {
+    const primero = await crear("vecina", bache, "recibido", "2026-03-12T12:00:00Z");
+    const segundo = await crear("vecina", poda, "recibido", "2026-03-12T12:00:00Z");
+
+    expect((await obtenerMisReclamos("vecina")).map((r) => r.id)).toEqual([segundo, primero]);
+  });
+
+  it("sin reclamos devuelve una lista vacía", async () => {
+    await crear("vecino", bache, "recibido", "2026-03-12T12:00:00Z");
+
+    expect(await obtenerMisReclamos("vecina")).toEqual([]);
   });
 });

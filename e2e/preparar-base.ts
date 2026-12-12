@@ -17,10 +17,9 @@
 //    BETTER_AUTH_SECRET, la misma clave que usa la app que se prueba.
 import { loadEnvConfig } from "@next/env";
 import { PREFIJO_DE_ADMINISTRACION_DE_PRUEBA } from "./administracion-de-prueba-prefijo";
+import { COOKIE_DE_SESION, registrarConSesion } from "./registrar-de-prueba";
 
 loadEnvConfig(process.cwd());
-
-const COOKIE_DE_SESION = "better-auth.session_token";
 
 async function main() {
   // Se importan después de leer los `.env`: necesitan DATABASE_URL y BETTER_AUTH_SECRET al cargarse.
@@ -30,20 +29,7 @@ async function main() {
   const { area, usuario } = await import("@/shared/db/schema");
   const { auth } = await import("@/shared/auth");
 
-  // Registra a alguien y devuelve su id y el valor de la cookie de su sesión.
-  async function registrar(nombre: string, prefijo: string) {
-    const { headers, response } = await auth.api.signUpEmail({
-      body: { name: nombre, email: `e2e-${prefijo}-${Date.now()}@ejemplo.com`, password: "una-clave-segura" },
-      returnHeaders: true,
-    });
-    // Cada `Set-Cookie` es "nombre=valor; Path=/; ...". El valor puede tener "=", así que se corta en el primero.
-    const cookie = headers
-      .getSetCookie()
-      .map((linea) => linea.split(";")[0])
-      .find((par) => par.startsWith(`${COOKIE_DE_SESION}=`));
-    if (!cookie) throw new Error(`Better Auth no devolvió la cookie ${COOKIE_DE_SESION}.`);
-    return { id: response.user.id, valor: cookie.slice(cookie.indexOf("=") + 1) };
-  }
+  const registrar = (nombre: string, prefijo: string) => registrarConSesion(auth, nombre, prefijo);
 
   try {
     // Si quedara una, `nuevo-reclamo.spec.ts` fallaría: espera que el paso 1 muestre solo las iniciales.

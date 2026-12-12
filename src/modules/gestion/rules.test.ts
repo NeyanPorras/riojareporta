@@ -6,7 +6,6 @@ import {
   direccionDeLaGestion,
   ESTADOS_DE_LA_BANDEJA,
   estadosSiguientes,
-  fechaDeLaBandeja,
   filtroDeLaBandeja,
   fechaYHoraDelHistorial,
   LARGO_MAXIMO_DE_LA_OBSERVACION,
@@ -80,17 +79,6 @@ describe("estadosSiguientes", () => {
 describe("direccionDeLaGestion", () => {
   it("lleva a la gestión del reclamo, dentro de la bandeja", () => {
     expect(direccionDeLaGestion(128)).toBe("/bandeja/128");
-  });
-});
-
-describe("fechaDeLaBandeja", () => {
-  it("muestra día, mes y año", () => {
-    expect(fechaDeLaBandeja(new Date("2026-03-12T15:00:00Z"))).toBe("12/03/2026");
-  });
-
-  it("usa la hora de La Rioja: un reclamo de las 22 h del 11 sigue siendo del 11", () => {
-    // 01:00 UTC del 12 son las 22:00 del 11 en La Rioja (UTC-3).
-    expect(fechaDeLaBandeja(new Date("2026-03-12T01:00:00Z"))).toBe("11/03/2026");
   });
 });
 

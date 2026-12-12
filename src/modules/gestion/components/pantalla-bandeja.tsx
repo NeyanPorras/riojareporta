@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { requerirRolEnPantalla } from "@/modules/auth";
 import { buttonVariants } from "@/shared/ui/button";
+import { fechaDelReclamo } from "@/shared/ui/fecha";
 import { NOMBRE_DEL_ESTADO } from "@/shared/ui/nombre-del-estado";
 import { cn } from "@/shared/ui/utils";
 import {
@@ -13,7 +14,6 @@ import {
   avisoDeBandejaVacia,
   direccionDeLaGestion,
   ESTADOS_DE_LA_BANDEJA,
-  fechaDeLaBandeja,
   filtroDeLaBandeja,
   RUTA_CATEGORIAS,
 } from "../rules";
@@ -105,7 +105,7 @@ function TablaDeReclamos({ reclamos, mostrarArea }: { reclamos: ReclamoDeLaBande
               <td className={celda}>{reclamo.categoria}</td>
               {mostrarArea && <td className={celda}>{reclamo.area}</td>}
               <td className={celda}>{reclamo.direccion ?? <span className="text-muted-foreground">Sin dirección</span>}</td>
-              <td className={celda}>{fechaDeLaBandeja(reclamo.creadoEn)}</td>
+              <td className={celda}>{fechaDelReclamo(reclamo.creadoEn)}</td>
               <td className={cn(celda, "text-right tabular-nums")}>{reclamo.adhesiones}</td>
               <td className={celda}>
                 <span className="inline-block rounded-md border px-2 py-0.5 text-xs">{NOMBRE_DEL_ESTADO[reclamo.estado]}</span>

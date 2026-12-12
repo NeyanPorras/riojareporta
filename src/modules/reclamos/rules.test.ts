@@ -6,6 +6,7 @@ import {
   MAX_FOTOS,
   mensajeSinUbicacion,
   rutaDeFotoNueva,
+  seAbreDesdeMisReclamos,
   puedeAnular,
   TAMANO_MAXIMO_FOTO,
   TIPOS_FOTO_PERMITIDOS,
@@ -153,5 +154,15 @@ describe("mensajeSinUbicacion", () => {
     ["el navegador no tiene geolocalización", undefined],
   ])("si %s, le pide marcarla a mano", (_, codigo) => {
     expect(mensajeSinUbicacion(codigo)).toBe("No se pudo obtener tu ubicación. Tocá el mapa donde está el problema.");
+  });
+});
+
+describe("seAbreDesdeMisReclamos", () => {
+  it("un reclamo anulado no abre el detalle: el detalle público no muestra los anulados", () => {
+    expect(seAbreDesdeMisReclamos("anulado")).toBe(false);
+  });
+
+  it.each(ESTADOS_RECLAMO.filter((estado) => estado !== "anulado"))("un reclamo %s abre su detalle", (estado) => {
+    expect(seAbreDesdeMisReclamos(estado)).toBe(true);
   });
 });

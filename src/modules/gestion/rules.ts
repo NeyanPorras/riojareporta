@@ -1,5 +1,6 @@
 // Reglas de negocio del módulo `gestion`: funciones puras, sin base de datos ni pantalla.
 import { ESTADOS_RECLAMO, type EstadoReclamo, type Rol } from "@/shared/db/schema";
+import { fechaDelReclamo } from "@/shared/ui/fecha";
 import { NOMBRE_DEL_ESTADO } from "@/shared/ui/nombre-del-estado";
 import { textoDeLaBusqueda } from "./busqueda";
 
@@ -93,19 +94,6 @@ export function direccionDeLaGestion(id: number): string {
   return `/bandeja/${id}`;
 }
 
-// La fecha se muestra con la hora de La Rioja, aunque el servidor esté en otro huso horario.
-const FORMATO_FECHA = new Intl.DateTimeFormat("es-AR", {
-  day: "2-digit",
-  month: "2-digit",
-  year: "numeric",
-  timeZone: "America/Argentina/La_Rioja",
-});
-
-/** Fecha de un reclamo en la tabla de la bandeja, por ejemplo "12/03/2026". */
-export function fechaDeLaBandeja(fecha: Date): string {
-  return FORMATO_FECHA.format(fecha);
-}
-
 const FORMATO_HORA = new Intl.DateTimeFormat("es-AR", {
   hour: "2-digit",
   minute: "2-digit",
@@ -115,7 +103,7 @@ const FORMATO_HORA = new Intl.DateTimeFormat("es-AR", {
 
 /** Fecha y hora de un cambio del historial (pantalla 9, G6), en la hora de La Rioja: "12/03/2026 10:41". */
 export function fechaYHoraDelHistorial(fecha: Date): string {
-  return `${FORMATO_FECHA.format(fecha)} ${FORMATO_HORA.format(fecha)}`;
+  return `${fechaDelReclamo(fecha)} ${FORMATO_HORA.format(fecha)}`;
 }
 
 /** Un registro del historial de estados de un reclamo, como lo muestra la gestión (G6). */

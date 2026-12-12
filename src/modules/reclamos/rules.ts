@@ -153,3 +153,12 @@ export const ESTADO_ANULABLE: EstadoReclamo = "recibido";
 export function puedeAnular(estado: EstadoReclamo): boolean {
   return estado === ESTADO_ANULABLE;
 }
+
+/**
+ * Indica si un reclamo de "Mis reclamos" (R9) abre su detalle al tocarlo. Los anulados no: el
+ * detalle público (pantalla 3) no los muestra. Cuando exista el detalle de mi reclamo (R10,
+ * pantalla 6), los anulados pueden abrirlo.
+ */
+export function seAbreDesdeMisReclamos(estado: EstadoReclamo): boolean {
+  return estado !== "anulado";
+}

@@ -2,11 +2,12 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requerirRolEnPantalla, RUTA_BANDEJA } from "@/modules/auth";
 import { idDelDetalle } from "@/modules/mapa";
+import { fechaDelReclamo } from "@/shared/ui/fecha";
 import { Mapa } from "@/shared/ui/mapa";
 import { NOMBRE_DEL_ESTADO } from "@/shared/ui/nombre-del-estado";
 import { cambiarEstado } from "../actions";
 import { obtenerReclamoParaGestionar } from "../queries";
-import { estadosSiguientes, fechaDeLaBandeja, lineaDelHistorial, textoDeAdhesionesDeLaGestion } from "../rules";
+import { estadosSiguientes, lineaDelHistorial, textoDeAdhesionesDeLaGestion } from "../rules";
 import { FormularioCambioDeEstado } from "./formulario-cambio-de-estado";
 
 /**
@@ -88,7 +89,7 @@ export async function PantallaGestion({ id }: { id: Promise<string> }) {
             <dt className="text-muted-foreground">Área</dt>
             <dd>{reclamo.area}</dd>
             <dt className="text-muted-foreground">Fecha</dt>
-            <dd>{fechaDeLaBandeja(reclamo.creadoEn)}</dd>
+            <dd>{fechaDelReclamo(reclamo.creadoEn)}</dd>
           </dl>
 
           <section aria-labelledby="titulo-historial" className="flex flex-col gap-2">
