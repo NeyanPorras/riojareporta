@@ -25,6 +25,7 @@
 ## Decisiones de diseño
 
 - El mapa es la pantalla principal del vecino: primero ve lo que ya está reportado y después carga lo suyo.
+- En el paso 3, la ubicación tiene que estar dentro de la ciudad de La Rioja (#151): el mapa no sale de la ciudad, y si el GPS ubica al vecino afuera, se lo avisa y marca el lugar en el mapa.
 - El aviso de reclamo cercano aparece en el paso 3 del nuevo reclamo, cuando ya se conoce la ubicación, para que el vecino pueda adherir en lugar de duplicar.
 - Administración es una sola pantalla con tres secciones.
 - El ingreso es el mismo para todos: según el rol, el usuario entra al mapa (vecino) o a la bandeja (operador o administrador).

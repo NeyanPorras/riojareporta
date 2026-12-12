@@ -44,6 +44,11 @@ describe("esquemaNuevoReclamo", () => {
     ["sin ubicación", { ...VALIDO, ubicacion: undefined }, "Marcá en el mapa dónde está el problema."],
     ["con una latitud imposible", { ...VALIDO, ubicacion: { latitud: 91, longitud: 0 } }, "Marcá en el mapa dónde está el problema."],
     ["con una longitud imposible", { ...VALIDO, ubicacion: { latitud: 0, longitud: -181 } }, "Marcá en el mapa dónde está el problema."],
+    [
+      "fuera de la ciudad de La Rioja",
+      { ...VALIDO, ubicacion: { latitud: -29.1619, longitud: -67.4975 } },
+      "La ubicación tiene que estar dentro de la ciudad de La Rioja.",
+    ],
     ["sin un número en la ubicación", { ...VALIDO, ubicacion: { latitud: Number.NaN, longitud: 0 } }, "Marcá en el mapa dónde está el problema."],
     [
       "con una descripción demasiado larga",

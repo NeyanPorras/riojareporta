@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
-import { CENTRO_LA_RIOJA, ESTILO_MAPA, TEXTOS_DEL_MAPA, ZOOM_INICIAL } from "./mapa-config";
+import { CENTRO_LA_RIOJA, ESTILO_MAPA, LIMITES_LA_RIOJA, TEXTOS_DEL_MAPA, ZOOM_INICIAL } from "./mapa-config";
 
 // Devuelve los archivos .ts y .tsx de una carpeta y sus subcarpetas.
 function archivosDeCodigo(carpeta: string): string[] {
@@ -20,6 +20,10 @@ describe("configuración del mapa", () => {
     expect(longitud).toBeLessThan(-66.8);
     expect(latitud).toBeGreaterThan(-29.46);
     expect(latitud).toBeLessThan(-29.37);
+  });
+
+  it("limita los reclamos al rectángulo de la ciudad de La Rioja de OpenStreetMap (#151)", () => {
+    expect(LIMITES_LA_RIOJA).toEqual({ oeste: -66.933, sur: -29.481, este: -66.776, norte: -29.379 });
   });
 
   it("usa un zoom que muestra la ciudad y no toda la provincia", () => {

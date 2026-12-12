@@ -4,23 +4,28 @@ import { useEffect, useRef, useState } from "react";
 import { AvisoReclamoCercano } from "@/modules/mapa/client";
 import { Button } from "@/shared/ui/button";
 import { Mapa } from "@/shared/ui/mapa";
-import type { PuntoDelMapa } from "@/shared/ui/punto-del-mapa";
+import { estaEnLaCiudad, type PuntoDelMapa } from "@/shared/ui/punto-del-mapa";
 import { mensajeSinUbicacion } from "../rules";
 import type { UbicacionDelReclamo } from "../schema";
 
 // Cuánto espera al GPS y cuán vieja puede ser una ubicación que el celular ya tenía.
 const OPCIONES_GPS: PositionOptions = { enableHighAccuracy: true, timeout: 15_000, maximumAge: 30_000 };
 
+// Solo se aceptan reclamos dentro de la ciudad (#151).
+const GPS_FUERA_DE_LA_CIUDAD = "Tu ubicación está fuera de la ciudad de La Rioja. Tocá el mapa donde está el problema.";
+const PIN_FUERA_DE_LA_CIUDAD = "Ese lugar está fuera de la ciudad de La Rioja. Marcá un lugar dentro de la ciudad.";
+
 type Estado =
   | { tipo: "buscando" }
   | { tipo: "gps" }
   | { tipo: "en-el-mapa" }
-  | { tipo: "sin-gps"; mensaje: string };
+  | { tipo: "aviso"; mensaje: string };
 
 /**
  * Paso 3 del nuevo reclamo (R7, docs/wireframes 4c): la ubicación del problema. Al entrar toma la
  * ubicación del GPS y pone el pin ahí; el vecino lo puede arrastrar, correr con las flechas o tocar
- * el mapa donde está el problema. Si el GPS falla o no hay permiso, la marca a mano tocando el mapa.
+ * el mapa donde está el problema. Si el GPS falla, no hay permiso o el vecino está fuera de la ciudad,
+ * la marca a mano tocando el mapa, que no deja salir de la ciudad (#151).
  * La ubicación queda en el borrador con cada cambio, así no se pierde al volver a un paso anterior.
  * Si ya hay un reclamo de la misma categoría cerca, lo avisa (M9) para que el vecino adhiera.
  */
@@ -51,20 +56,25 @@ export function PasoUbicacion({
   function pedirGps() {
     if (!("geolocation" in navigator)) {
       // Fuera de la ejecución actual, igual que la respuesta del GPS.
-      queueMicrotask(() => setEstado({ tipo: "sin-gps", mensaje: mensajeSinUbicacion() }));
+      queueMicrotask(() => setEstado({ tipo: "aviso", mensaje: mensajeSinUbicacion() }));
       return;
     }
     marcoAMano.current = false;
     navigator.geolocation.getCurrentPosition(
       ({ coords }) => {
         if (marcoAMano.current) return;
+        // Fuera de la ciudad no se pone el pin: el vecino lo marca en el mapa, que no sale de la ciudad.
+        if (!estaEnLaCiudad([coords.longitude, coords.latitude])) {
+          setEstado({ tipo: "aviso", mensaje: GPS_FUERA_DE_LA_CIUDAD });
+          return;
+        }
         alCambiarActual.current({ latitud: coords.latitude, longitud: coords.longitude });
         setCentro([coords.longitude, coords.latitude]);
         setEstado({ tipo: "gps" });
       },
       (error) => {
         if (marcoAMano.current) return;
-        setEstado({ tipo: "sin-gps", mensaje: mensajeSinUbicacion(error.code) });
+        setEstado({ tipo: "aviso", mensaje: mensajeSinUbicacion(error.code) });
       },
       OPCIONES_GPS,
     );
@@ -80,6 +90,12 @@ export function PasoUbicacion({
 
   function moverPin([longitud, latitud]: PuntoDelMapa) {
     marcoAMano.current = true;
+    // El mapa no deja ver afuera de la ciudad, pero con las flechas el pin podría pasar el borde:
+    // se queda en el último lugar válido.
+    if (!estaEnLaCiudad([longitud, latitud])) {
+      setEstado({ tipo: "aviso", mensaje: PIN_FUERA_DE_LA_CIUDAD });
+      return;
+    }
     alCambiar({ latitud, longitud });
     setEstado({ tipo: "en-el-mapa" });
   }
@@ -91,6 +107,7 @@ export function PasoUbicacion({
         className="h-72 overflow-hidden rounded-lg border"
         etiqueta="Mapa para marcar dónde está el problema. Tocá el mapa para poner el pin."
         centro={centro}
+        soloLaCiudad
         pinAjustable={{
           posicion: ubicacion ? [ubicacion.longitud, ubicacion.latitud] : null,
           etiqueta: "Ubicación del problema. Movela con las flechas del teclado.",
@@ -101,7 +118,7 @@ export function PasoUbicacion({
         {estado.tipo === "buscando" && "Buscando tu ubicación…"}
         {estado.tipo === "gps" && "Ubicación tomada por GPS. Mové el pin si hace falta."}
         {estado.tipo === "en-el-mapa" && "Ubicación marcada en el mapa. Podés moverla si hace falta."}
-        {estado.tipo === "sin-gps" && estado.mensaje}
+        {estado.tipo === "aviso" && estado.mensaje}
       </p>
       <Button
         variant="outline"
