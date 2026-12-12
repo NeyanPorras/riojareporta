@@ -1,6 +1,7 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import type { Rol } from "@/shared/db/schema";
+import { AccesoDenegado } from "./acceso-denegado";
 import { auth } from "./index";
 
 // Controles de acceso que usan todos los módulos (docs/arquitectura.md, sección 5).
@@ -14,13 +15,8 @@ export const RUTA_INGRESO = "/ingreso";
 /** El usuario con sesión, con su rol y su área. */
 export type UsuarioConSesion = typeof auth.$Infer.Session.user;
 
-/** Se lanza cuando el usuario tiene sesión pero no tiene el rol que pide la acción. */
-export class AccesoDenegado extends Error {
-  constructor() {
-    super("No tenés permiso para hacer esto.");
-    this.name = "AccesoDenegado";
-  }
-}
+// Está en su propio archivo para que el navegador también lo pueda reconocer (ver `acceso-denegado.ts`).
+export { AccesoDenegado };
 
 /**
  * Devuelve el usuario con sesión, o `undefined` si no hay sesión válida. Es para las pantallas
