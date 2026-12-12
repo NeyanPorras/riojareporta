@@ -9,7 +9,7 @@
 | 1 | Ingreso | Botones "Entrar con Google" y "Entrar con correo" | Autenticación |
 | 2 | Mapa (pantalla principal) | Mapa con los reclamos, filtro por categoría y botón "+ Nuevo reclamo" | Mapa |
 | 3 | Detalle de reclamo | Fotos, categoría, estado, dirección, cantidad de adhesiones y botón "Yo también" | Mapa |
-| 4 | Nuevo reclamo (en pasos) | 1. Categoría → 2. Fotos (1 a 3) → 3. Ubicación por GPS con pin ajustable y aviso si ya hay un reclamo cerca → 4. Descripción → 5. Confirmar | Reclamos (aviso: Mapa) |
+| 4 | Nuevo reclamo (en pasos) | 1. Categoría → 2. Fotos (1 a 3) → 3. Ubicación por GPS con pin ajustable y aviso si ya hay un reclamo cerca → 4. Descripción y dirección o referencia, las dos opcionales → 5. Confirmar: resumen y envío, que abre el detalle del reclamo | Reclamos (aviso: Mapa) |
 | 5 | Mis reclamos | Lista de los reclamos propios con su estado | Reclamos |
 | 6 | Detalle de mi reclamo | Igual que la 3, más el historial de estados y el botón "Anular" (solo en estado Recibido) | Reclamos |
 | 7 | Perfil | Nombre, correo y cerrar sesión | Autenticación |
