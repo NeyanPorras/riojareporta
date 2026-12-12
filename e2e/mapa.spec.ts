@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { expect, test, type Page } from "@playwright/test";
 import { AVISO_SIN_MAPA, ESTILO_MAPA } from "@/shared/ui/mapa-config";
+import { esperarQueNoSeSuperpongan } from "./superposicion";
 
 // Pantalla 2, Mapa (M3): cada reclamo aparece como un pin y tocarlo abre su detalle. También, el
 // nombre del mapa para un lector de pantalla y el aviso si no se puede cargar (#106).
@@ -130,6 +131,12 @@ test("el mapa tiene nombre en castellano, también donde se llega con Tab", asyn
   await expect(page.getByRole("region", { name: "Mapa de la ciudad de La Rioja", exact: true })).toBeVisible();
   // MapLibre nombra "Map" a la parte del mapa que se enfoca con Tab y se mueve con las flechas.
   await expect(page.locator("canvas.maplibregl-canvas")).toHaveAttribute("aria-label", "Mapa");
+  // El botón de los créditos del mapa es el único control de MapLibre que usa la app (#158). Es un
+  // `<summary>`, no un `<button>`: por eso se busca por su clase y no por su rol.
+  const creditos = page.locator("summary.maplibregl-ctrl-attrib-button");
+  await expect(creditos).toBeVisible();
+  await expect(creditos).toHaveAccessibleName("Mostrar u ocultar los créditos del mapa");
+  await expect(creditos).toHaveAttribute("title", "Mostrar u ocultar los créditos del mapa");
   await expect(pin(page, reclamo("recibido"))).toBeVisible();
   await expect(page.getByText(AVISO_SIN_MAPA)).toHaveCount(0);
 });
@@ -139,8 +146,15 @@ test("si el mapa no se puede cargar, lo avisa y los pines se siguen viendo", asy
   await page.route(ESTILO_MAPA, (ruta) => ruta.abort());
   await page.goto("/");
 
-  await expect(page.getByRole("alert").filter({ hasText: AVISO_SIN_MAPA })).toBeVisible();
-  await expect(pin(page, reclamo("recibido"))).toBeVisible();
+  const aviso = page.getByRole("alert").filter({ hasText: AVISO_SIN_MAPA });
+  await expect(aviso).toBeVisible();
+  // Con el mapa en blanco, los pines son lo único que queda: el aviso no los tapa, ni al botón.
+  for (const estado of ["recibido", "en_proceso"]) {
+    await expect(pin(page, reclamo(estado))).toBeVisible();
+    await esperarQueNoSeSuperpongan(aviso, pin(page, reclamo(estado)));
+  }
+  await esperarQueNoSeSuperpongan(aviso, page.getByRole("link", { name: "+ Nuevo reclamo" }));
+  await esperarQueNoSeSuperpongan(aviso, page.locator("summary.maplibregl-ctrl-attrib-button"));
 });
 
 test("si falla una tesela suelta, no avisa: el mapa se cargó", async ({ page }) => {

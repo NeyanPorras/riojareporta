@@ -81,7 +81,7 @@ Todas las comprobaciones de fotos pasan por una única función, `validarFotos`,
 
 MapLibre GL JS dibuja el mapa con los mapas vectoriales de **OpenFreeMap**: no requiere registro, clave ni tarjeta, y no tiene límite de visualizaciones. Hay que mostrar el crédito de OpenStreetMap, cosa que MapLibre hace por defecto.
 
-OpenFreeMap no garantiza el servicio. Por eso **la URL del estilo del mapa se define en un solo lugar**, `shared/ui/mapa-config.ts`, junto al componente base de mapa: cambiar de proveedor es modificar esa línea. Si el estilo no se puede cargar, el componente `Mapa` muestra "No se pudo cargar el mapa…" en el medio del mapa, y los pines se siguen dibujando. Si solo falla alguna tesela, no avisa: el mapa ya se cargó (#106).
+OpenFreeMap no garantiza el servicio. Por eso **la URL del estilo del mapa se define en un solo lugar**, `shared/ui/mapa-config.ts`, junto al componente base de mapa: cambiar de proveedor es modificar esa línea. Si el estilo no se puede cargar, el componente `Mapa` muestra "No se pudo cargar el mapa…" en la parte de abajo del mapa, sobre los créditos, donde no tapa los pines (en M3, por encima del botón "+ Nuevo reclamo"), y los pines se siguen dibujando. Si solo falla alguna tesela, no avisa: el mapa ya se cargó (#106).
 
 - Se descartó MapTiler: requiere clave, permite 5.000 sesiones de mapa por mes en el plan gratuito y solo admite uso no comercial.
 
