@@ -21,11 +21,19 @@ export const CATEGORIAS_INICIALES: readonly { nombre: string; area: AreaInicial 
   { nombre: "Poda", area: "Dirección de Arbolado" },
 ];
 
-// Agrega las áreas y categorías que falten, buscándolas por nombre. Se puede correr más de una
-// vez: lo que ya existe no se duplica ni se modifica, aunque un administrador lo haya editado o
-// dado de baja. Devuelve cuántas filas agregó.
+// Carga las áreas y categorías iniciales, pero solo en una base sin áreas: la primera vez, o en una
+// base de tests recién vaciada. Si ya hay alguna área, no hace nada. Así no vuelve a crear un área
+// o una categoría que un administrador renombró (#113): buscarlas por nombre no la encontraría y la
+// crearía otra vez. Tampoco toca lo que ya existe, aunque esté editado o dado de baja.
+// Devuelve cuántas filas agregó.
 export async function cargarDatosIniciales(base: typeof baseDeLaApp) {
   return base.transaction(async (tx) => {
+    // Una categoría siempre tiene su área: sin áreas, tampoco hay categorías.
+    const [alguna] = await tx.select({ id: area.id }).from(area).limit(1);
+    if (alguna) return { areas: 0, categorias: 0 };
+
+    // `onConflictDoNothing`: si dos procesos cargan a la vez una base vacía, como los tests de punta
+    // a punta, los dos ven la tabla vacía. El segundo espera al primero y no agrega nada, en lugar de fallar.
     const areasNuevas = await tx
       .insert(area)
       .values(AREAS_INICIALES.map((nombre) => ({ nombre })))

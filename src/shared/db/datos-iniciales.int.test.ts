@@ -52,6 +52,45 @@ describe("cargarDatosIniciales", () => {
     expect(poda.activa).toBe(false);
   });
 
+  it("no vuelve a crear un área que un administrador renombró (#113)", async () => {
+    await cargarDatosIniciales(db);
+    await db.update(area).set({ nombre: "Vialidad" }).where(eq(area.nombre, "Mantenimiento vial"));
+
+    await cargarDatosIniciales(db);
+
+    expect(await db.$count(area)).toBe(4);
+    expect(await db.$count(area, eq(area.nombre, "Mantenimiento vial"))).toBe(0);
+    expect(await categoriasConArea()).toContainEqual({ nombre: "Bache", area: "Vialidad", activa: true });
+  });
+
+  it("tampoco vuelve a crear una categoría renombrada", async () => {
+    await cargarDatosIniciales(db);
+    await db.update(categoria).set({ nombre: "Baches" }).where(eq(categoria.nombre, "Bache"));
+
+    await cargarDatosIniciales(db);
+
+    expect(await db.$count(categoria)).toBe(4);
+    expect(await db.$count(categoria, eq(categoria.nombre, "Bache"))).toBe(0);
+  });
+
+  it("en una base que ya tiene alguna área no carga nada, aunque falten las iniciales", async () => {
+    await db.insert(area).values({ nombre: "Tránsito" });
+
+    expect(await cargarDatosIniciales(db)).toEqual({ areas: 0, categorias: 0 });
+
+    expect(await db.select({ nombre: area.nombre }).from(area)).toEqual([{ nombre: "Tránsito" }]);
+    expect(await db.$count(categoria)).toBe(0);
+  });
+
+  it("si dos procesos cargan a la vez una base vacía, los dos terminan bien y no se duplica nada", async () => {
+    const resultados = await Promise.all([cargarDatosIniciales(db), cargarDatosIniciales(db)]);
+
+    expect(resultados.reduce((suma, { areas }) => suma + areas, 0)).toBe(4);
+    expect(resultados.reduce((suma, { categorias }) => suma + categorias, 0)).toBe(4);
+    expect(await db.$count(area)).toBe(4);
+    expect(await db.$count(categoria)).toBe(4);
+  });
+
   it("informa cuántas áreas y categorías agregó", async () => {
     expect(await cargarDatosIniciales(db)).toEqual({ areas: 4, categorias: 4 });
     expect(await cargarDatosIniciales(db)).toEqual({ areas: 0, categorias: 0 });

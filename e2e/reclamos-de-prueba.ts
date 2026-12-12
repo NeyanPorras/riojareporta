@@ -7,6 +7,7 @@
 //
 // Usa la base de DATABASE_URL, que en la computadora es la de desarrollo: por eso borra al terminar.
 import { loadEnvConfig } from "@next/env";
+import { idDeCategoria } from "./categoria-de-prueba";
 
 loadEnvConfig(process.cwd());
 
@@ -36,7 +37,9 @@ async function main() {
       const ubicacion = ubicaciones(Number(argumento ?? 0));
       await cargarDatosIniciales(db);
       const categorias = await db.select({ id: categoria.id, nombre: categoria.nombre }).from(categoria);
-      const idDe = (nombre: string) => categorias.find((c) => c.nombre === nombre)!.id;
+      // Antes de crear nada: si falta una categoría, el script falla sin dejar usuarios a medio crear.
+      const bache = idDeCategoria(categorias, "Bache");
+      const alumbrado = idDeCategoria(categorias, "Alumbrado");
       const id = `e2e-mapa-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
       // El segundo vecino adhiere al reclamo recibido, para el detalle (M5): nadie adhiere a su propio reclamo.
       const vecino = `${id}-adhiere`;
@@ -49,15 +52,15 @@ async function main() {
         .values([
           {
             usuarioId: id,
-            categoriaId: idDe("Bache"),
+            categoriaId: bache,
             ubicacion: ubicacion[0],
             estado: "recibido",
             direccion: "San Nicolás de Bari 500",
           },
-          { usuarioId: id, categoriaId: idDe("Bache"), ubicacion: ubicacion[1], estado: "en_proceso" },
-          { usuarioId: id, categoriaId: idDe("Bache"), ubicacion: ubicacion[2], estado: "anulado" },
+          { usuarioId: id, categoriaId: bache, ubicacion: ubicacion[1], estado: "en_proceso" },
+          { usuarioId: id, categoriaId: bache, ubicacion: ubicacion[2], estado: "anulado" },
           // Para el filtro por categoría (M4).
-          { usuarioId: id, categoriaId: idDe("Alumbrado"), ubicacion: ubicacion[3], estado: "resuelto" },
+          { usuarioId: id, categoriaId: alumbrado, ubicacion: ubicacion[3], estado: "resuelto" },
         ])
         .returning({ id: reclamo.id, estado: reclamo.estado });
       // El reclamo recibido tiene dos fotos y una adhesión, para el detalle (M5). Los enlaces son de un
@@ -77,7 +80,7 @@ async function main() {
         .insert(reclamo)
         .values({
           usuarioId: id,
-          categoriaId: idDe("Bache"),
+          categoriaId: bache,
           ubicacion: { x: ubicacion[0].x, y: ubicacion[0].y + 0.05 },
           estado: "recibido",
         })

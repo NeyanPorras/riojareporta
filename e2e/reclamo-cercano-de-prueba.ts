@@ -6,6 +6,7 @@
 //
 // El reclamo es de Bache, está recibido y lo hizo otra vecina. Usa la base de DATABASE_URL: por eso borra al terminar.
 import { loadEnvConfig } from "@next/env";
+import { idDeCategoria } from "./categoria-de-prueba";
 
 loadEnvConfig(process.cwd());
 
@@ -18,12 +19,14 @@ async function main() {
   try {
     if (accion === "crear" && primero && segundo) {
       await cargarDatosIniciales(db);
-      const [bache] = await db.select({ id: categoria.id }).from(categoria).where(eq(categoria.nombre, "Bache"));
+      const categorias = await db.select({ id: categoria.id, nombre: categoria.nombre }).from(categoria);
+      // Antes de crear nada: si falta una categoría, el script falla sin dejar usuarios a medio crear.
+      const bache = idDeCategoria(categorias, "Bache");
       const usuarioId = `e2e-cercano-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
       await db.insert(usuario).values({ id: usuarioId, nombre: "Vecina que ya reclamó", email: `${usuarioId}@ejemplo.com` });
       const [{ id }] = await db
         .insert(reclamo)
-        .values({ usuarioId, categoriaId: bache.id, ubicacion: { x: Number(primero), y: Number(segundo) } })
+        .values({ usuarioId, categoriaId: bache, ubicacion: { x: Number(primero), y: Number(segundo) } })
         .returning({ id: reclamo.id });
       console.log(JSON.stringify({ usuarioId, id }));
     } else if (accion === "borrar" && primero) {
