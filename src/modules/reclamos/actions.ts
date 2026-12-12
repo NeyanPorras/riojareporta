@@ -33,7 +33,8 @@ export type ResultadoUrlDeSubida = { ok: true; url: string; enlace: string } | {
  * Solo la puede pedir un vecino: sin sesión, `requerirRol` lo envía al ingreso.
  * El nombre del archivo lo arma el servidor con un UUID, así nadie puede reemplazar una foto ajena.
  * La ruta no lleva el id del usuario: el enlace es público y no tiene que decir quién hizo el reclamo.
- * Cada vecino puede pedir hasta `FOTOS_POR_DIA` por día, y después de responder se borran del
+ * Cada vecino puede tener hasta `FOTOS_POR_DIA` sin usar en un reclamo, entre las de las últimas
+ * 24 horas, y después de responder se borran del
  * almacenamiento algunas fotos viejas que no quedaron en ningún reclamo (#140).
  */
 export async function pedirUrlDeSubidaDeFoto(tipo: string): Promise<ResultadoUrlDeSubida> {
