@@ -4,8 +4,10 @@ import { requerirRolEnPantalla } from "@/modules/auth";
 import { idDelDetalle, textoDeAdhesiones } from "@/modules/mapa";
 import { fechaDelReclamo } from "@/shared/ui/fecha";
 import { NOMBRE_DEL_ESTADO } from "@/shared/ui/nombre-del-estado";
+import { anularReclamo } from "../actions";
 import { obtenerMiReclamo } from "../queries";
-import { lineaDeMiHistorial } from "../rules";
+import { lineaDeMiHistorial, puedeAnular } from "../rules";
+import { BotonAnular } from "./boton-anular";
 
 /**
  * Pantalla 6, Detalle de mi reclamo (docs/wireframes): lo que se abre al tocar un reclamo de
@@ -13,7 +15,8 @@ import { lineaDeMiHistorial } from "../rules";
  * que escribió el vecino, la fecha y el historial de estados. También abre los anulados.
  * - Solo la abre un vecino: sin sesión lleva al ingreso, y otro rol vuelve a su pantalla principal.
  * - Un reclamo de otro vecino o una dirección mal escrita muestran "no encontrado".
- * - El botón "Anular" es otra tarea (R11).
+ * - Mientras el reclamo está en Recibido, muestra el botón "Anular reclamo" (R11), que pide
+ *   confirmación. En otro estado no aparece, y la acción `anularReclamo` también lo rechaza.
  */
 export async function PantallaMiReclamo({ id }: { id: Promise<string> }) {
   const usuario = await requerirRolEnPantalla("vecino");
@@ -81,6 +84,8 @@ export async function PantallaMiReclamo({ id }: { id: Promise<string> }) {
             <p className="text-sm text-muted-foreground">Todavía no hay cambios de estado.</p>
           )}
         </section>
+
+        {puedeAnular(reclamo.estado) && <BotonAnular id={reclamo.id} anular={anularReclamo} />}
       </article>
     </main>
   );
