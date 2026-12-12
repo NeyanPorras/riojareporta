@@ -12,6 +12,8 @@ El objetivo de los tests es que ninguna integración rompa lo que ya funciona. E
 | **De integración** | Las acciones y consultas contra una base de datos PostgreSQL con PostGIS real, levantada en Docker | Vitest | `src/modules/<modulo>/*.int.test.ts` |
 | **De punta a punta** | Los recorridos completos de un usuario, en un navegador automatizado | Playwright | `e2e/*.spec.ts` |
 
+Los componentes de React que hacen algo en el navegador sin una pantalla que lo muestre, como `alCargar` del mapa (#107), se prueban con Vitest y Testing Library en un archivo `.test.tsx` al lado del componente. Ese archivo empieza con `// @vitest-environment jsdom`, que simula el navegador, y reemplaza lo que jsdom no tiene, como el WebGL de MapLibre. Ejemplo: `src/shared/ui/mapa.test.tsx`.
+
 ### Por qué una base de datos real en los tests de integración
 
 La búsqueda de reclamos cercanos depende de funciones de PostGIS. Una base de datos simulada no las ejecuta, así que un test contra ella podría pasar aunque la consulta esté mal.
@@ -56,7 +58,7 @@ Son lentos y se rompen cuando cambia una pantalla. Se usan solo para los recorri
 
 > `npm test` y `npm run test:watch` están configurados (B7), igual que `npm run test:int` (B8) y `npm run test:e2e` (B9).
 >
-> Vitest toma como tests unitarios los archivos `src/**/*.test.ts` y deja afuera los `*.int.test.ts`, que necesitan la base de datos. La configuración está en `vitest.config.mts`.
+> Vitest toma como tests unitarios los archivos `src/**/*.test.ts` y los tests de componentes `src/**/*.test.tsx`, y deja afuera los `*.int.test.ts`, que necesitan la base de datos. La configuración está en `vitest.config.mts`.
 >
 > Los `*.int.test.ts` se corren con `vitest.int.config.mts`, contra una base de tests aparte que se crea de cero y se migra en cada corrida (ver la sección Tests de integración del README). Cada test empieza con `limpiarBase()` en un `beforeEach`, para no depender de lo que dejó el anterior.
 >
