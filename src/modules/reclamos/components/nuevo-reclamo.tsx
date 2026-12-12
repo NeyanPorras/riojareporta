@@ -1,31 +1,33 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState, type ChangeEvent } from "react";
 import { Button } from "@/shared/ui/button";
 import { cn } from "@/shared/ui/utils";
-import { pedirUrlDeSubidaDeFoto } from "../actions";
+import { crearReclamo, pedirUrlDeSubidaDeFoto } from "../actions";
+import type { BorradorReclamo } from "../borrador";
 import { comprimirFoto } from "../comprimir-foto";
 import type { CategoriaParaReclamar } from "../queries";
 import { MAX_FOTOS, MIN_FOTOS, validarFotos } from "../rules";
 import { agregarFotos, subirAUrlFirmada, type DependenciasSubida, type FotoSubida } from "../subir-fotos";
-import type { UbicacionDelReclamo } from "../schema";
+import { PasoConfirmar, PasoDescripcion } from "./pasos-finales";
 import { PasoUbicacion } from "./paso-ubicacion";
 
 // Pantalla 4, Nuevo reclamo, en 5 pasos (docs/pantallas.md). Es una sola página: los datos que el
-// vecino va cargando quedan en memoria (`BorradorReclamo`) hasta el envío final (R8), y cada paso
+// vecino va cargando quedan en memoria (`BorradorReclamo`) hasta el envío final, y cada paso
 // muestra solo su parte. Las fotos son la excepción: se suben en el paso 2 (R6), así el borrador
 // guarda solo sus enlaces y el envío final no tiene que mandar archivos.
-// Cada tarea agrega su paso: R6 las fotos, R7 la ubicación y R8 la descripción y la confirmación.
+// Cada tarea agregó su paso: R5 la categoría, R6 las fotos, R7 la ubicación, y R8 la descripción,
+// la confirmación y el envío con `crearReclamo` (R4).
 
 const PASOS = ["Categoría", "Fotos", "Ubicación", "Descripción", "Confirmar"] as const;
 
-/** Lo que el vecino lleva cargado. Cada paso agrega su dato. */
-export type BorradorReclamo = { categoriaId?: number; fotos?: FotoSubida[]; ubicacion?: UbicacionDelReclamo };
-
 export function NuevoReclamo({ categorias }: { categorias: CategoriaParaReclamar[] }) {
+  const router = useRouter();
   const [paso, setPaso] = useState(1);
   const [borrador, setBorrador] = useState<BorradorReclamo>({});
+  const categoria = categorias.find((opcion) => opcion.id === borrador.categoriaId);
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-4 px-4 py-4">
@@ -77,12 +79,27 @@ export function NuevoReclamo({ categorias }: { categorias: CategoriaParaReclamar
       {paso === 3 && (
         <PasoUbicacion
           ubicacion={borrador.ubicacion}
-          categoria={categorias.find((categoria) => categoria.id === borrador.categoriaId)}
+          categoria={categoria}
           alCambiar={(ubicacion) => setBorrador((anterior) => ({ ...anterior, ubicacion }))}
           alSeguir={() => setPaso(4)}
         />
       )}
-      {paso === 4 && <PasoPendiente titulo="Descripción" />}
+      {paso === 4 && (
+        <PasoDescripcion
+          borrador={borrador}
+          alCambiar={(cambio) => setBorrador((anterior) => ({ ...anterior, ...cambio }))}
+          alSeguir={() => setPaso(5)}
+        />
+      )}
+      {paso === 5 && (
+        <PasoConfirmar
+          borrador={borrador}
+          categoria={categoria?.nombre}
+          enviar={crearReclamo}
+          // Se reemplaza la página: con Volver, el vecino no vuelve a un reclamo que ya envió.
+          alCrear={(id) => router.replace(`/reclamos/${id}`)}
+        />
+      )}
     </main>
   );
 }
@@ -257,21 +274,5 @@ function CampoFoto({
         {...(camara ? { capture: "environment" as const } : { multiple: true })}
       />
     </label>
-  );
-}
-
-// Lugar del paso que todavía no está hecho. Lo reemplaza la tarea de cada paso (R8).
-// `alSeguir` deja pasar al paso siguiente mientras tanto, para poder llegar a los que ya están hechos.
-function PasoPendiente({ titulo, alSeguir }: { titulo: string; alSeguir?: () => void }) {
-  return (
-    <section className="flex flex-col gap-3">
-      <h2 className="font-semibold">{titulo}</h2>
-      <p className="text-sm text-muted-foreground">Este paso todavía está en desarrollo.</p>
-      {alSeguir && (
-        <Button className="h-12 w-full text-base" onClick={alSeguir}>
-          Siguiente
-        </Button>
-      )}
-    </section>
   );
 }

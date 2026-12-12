@@ -1,7 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { expect, test, type Page } from "@playwright/test";
-import { ESTILO_MAPA } from "@/shared/ui/mapa-config";
-import { foto, simularAlmacenamiento } from "./fotos-de-prueba";
+import { irAlPaso3, simularMapa } from "./nuevo-reclamo-de-prueba";
 import { ARCHIVO_SESION_VECINO } from "./sesiones";
 import { comprobarTextosDelMapaEnEspanol } from "./textos-del-mapa";
 
@@ -24,11 +23,7 @@ const estado = (page: Page) => page.getByRole("status");
 const siguiente = (page: Page) => page.getByRole("button", { name: "Siguiente" });
 
 test.beforeEach(async ({ page }) => {
-  // El mapa de fondo es de OpenFreeMap. Se reemplaza por un estilo vacío para que el test no
-  // dependa de un servicio externo, como en `mapa.spec.ts`.
-  await page.route(ESTILO_MAPA, (ruta) =>
-    ruta.fulfill({ json: { version: 8, sources: {}, layers: [{ id: "fondo", type: "background" }] } }),
-  );
+  await simularMapa(page);
 });
 
 // Posición del pin en la pantalla una vez que el mapa terminó de acercarse a la ubicación del GPS:
@@ -45,18 +40,6 @@ async function posicionQuieta(page: Page) {
     }, { intervals: [250] })
     .toBe(true);
   return (await pin(page).boundingBox())!;
-}
-
-// Elige una categoría y sube una foto en el paso 2 (R6), sin subirla de verdad al almacenamiento.
-async function irAlPaso3(page: Page) {
-  await simularAlmacenamiento(page);
-  await page.goto("/reclamos/nuevo");
-  await page.getByRole("button", { name: "Bache" }).click();
-  await page.getByLabel("Elegir de la galería").setInputFiles(foto("bache.png"));
-  await expect(page.getByRole("img", { name: "Foto 1" })).toBeVisible();
-  await siguiente(page).click();
-  await expect(page.getByText("Paso 3 de 5")).toBeVisible();
-  await expect(page.getByRole("heading", { level: 2, name: "Ubicación" })).toBeVisible();
 }
 
 test.describe("con el GPS funcionando", () => {
