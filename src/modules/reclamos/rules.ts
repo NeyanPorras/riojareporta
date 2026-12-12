@@ -153,3 +153,15 @@ export const ESTADO_ANULABLE: EstadoReclamo = "recibido";
 export function puedeAnular(estado: EstadoReclamo): boolean {
   return estado === ESTADO_ANULABLE;
 }
+
+const FORMATO_FECHA = new Intl.DateTimeFormat("es-AR", {
+  day: "2-digit",
+  month: "2-digit",
+  year: "numeric",
+  timeZone: "America/Argentina/La_Rioja",
+});
+
+/** Fecha de un reclamo en "Mis reclamos" (R9), en la hora de La Rioja: por ejemplo "12/03/2026". */
+export function fechaDeMisReclamos(fecha: Date): string {
+  return FORMATO_FECHA.format(fecha);
+}

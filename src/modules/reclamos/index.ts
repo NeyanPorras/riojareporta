@@ -6,8 +6,9 @@ export {
   type ResultadoCrearReclamo,
   type ResultadoUrlDeSubida,
 } from "./actions";
+export { PantallaMisReclamos } from "./components/pantalla-mis-reclamos";
 export { PantallaNuevoReclamo } from "./components/pantalla-nuevo-reclamo";
-export { obtenerCategoriasParaReclamar, type CategoriaParaReclamar } from "./queries";
+export { obtenerCategoriasParaReclamar, obtenerMisReclamos, type CategoriaParaReclamar, type MiReclamo } from "./queries";
 export {
   ESTADO_ANULABLE,
   ESTADO_INICIAL,

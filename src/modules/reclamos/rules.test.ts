@@ -3,6 +3,7 @@ import { ESTADOS_RECLAMO } from "@/shared/db/schema";
 import {
   ESTADO_INICIAL,
   esRutaDeFotoDeReclamo,
+  fechaDeMisReclamos,
   MAX_FOTOS,
   mensajeSinUbicacion,
   rutaDeFotoNueva,
@@ -153,5 +154,16 @@ describe("mensajeSinUbicacion", () => {
     ["el navegador no tiene geolocalización", undefined],
   ])("si %s, le pide marcarla a mano", (_, codigo) => {
     expect(mensajeSinUbicacion(codigo)).toBe("No se pudo obtener tu ubicación. Tocá el mapa donde está el problema.");
+  });
+});
+
+describe("fechaDeMisReclamos", () => {
+  it("muestra el día, el mes y el año del reclamo", () => {
+    expect(fechaDeMisReclamos(new Date("2026-03-12T13:41:00Z"))).toBe("12/03/2026");
+  });
+
+  it("usa la hora de La Rioja: un reclamo de las 23:30 sigue siendo de ese día", () => {
+    // 02:30 en UTC es 23:30 del día anterior en La Rioja (UTC-3).
+    expect(fechaDeMisReclamos(new Date("2026-03-13T02:30:00Z"))).toBe("12/03/2026");
   });
 });

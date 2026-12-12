@@ -1,6 +1,6 @@
-import { and, asc, eq, inArray } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 import { db } from "@/shared/db";
-import { categoria, reclamoFoto } from "@/shared/db/schema";
+import { categoria, reclamo, reclamoFoto, type EstadoReclamo } from "@/shared/db/schema";
 
 /** Una categoría que el vecino puede elegir al hacer un reclamo. */
 export type CategoriaParaReclamar = { id: number; nombre: string };
@@ -37,4 +37,40 @@ export async function enlacesDeFotosYaUsados(enlaces: readonly string[]): Promis
     .from(reclamoFoto)
     .where(inArray(reclamoFoto.url, [...enlaces]));
   return usados.map((foto) => foto.url);
+}
+
+/** Un reclamo en la lista de "Mis reclamos" (pantalla 5). */
+export type MiReclamo = {
+  id: number;
+  categoria: string;
+  estado: EstadoReclamo;
+  creadoEn: Date;
+  /** Enlace de la primera foto que eligió el vecino, para la miniatura; `null` si no tiene. */
+  foto: string | null;
+};
+
+/**
+ * Los reclamos de un vecino para "Mis reclamos" (R9), del más nuevo al más viejo, en todos sus
+ * estados: también los anulados y rechazados, para que vea qué pasó con cada uno.
+ */
+export async function obtenerMisReclamos(usuarioId: string): Promise<MiReclamo[]> {
+  // La primera foto es la de id más bajo: `crearReclamo` las guarda en el orden en que se eligieron.
+  const primeraFoto = sql<string | null>`(
+    select ${reclamoFoto.url} from ${reclamoFoto}
+    where ${reclamoFoto.reclamoId} = ${reclamo.id}
+    order by ${reclamoFoto.id}
+    limit 1
+  )`;
+  return db
+    .select({
+      id: reclamo.id,
+      categoria: categoria.nombre,
+      estado: reclamo.estado,
+      creadoEn: reclamo.creadoEn,
+      foto: primeraFoto,
+    })
+    .from(reclamo)
+    .innerJoin(categoria, eq(categoria.id, reclamo.categoriaId))
+    .where(eq(reclamo.usuarioId, usuarioId))
+    .orderBy(desc(reclamo.creadoEn), desc(reclamo.id));
 }
