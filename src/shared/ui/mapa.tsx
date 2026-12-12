@@ -59,10 +59,27 @@ type MapaProps = {
    * libre un botón que la pantalla pone sobre la parte de abajo del mapa.
    */
   claseDelAviso?: string;
+  /**
+   * Se llama con la instancia de MapLibre apenas se crea el mapa, para que la pantalla le agregue lo
+   * que las props no cubren: pines propios, controles o capas (#107). También recibe el módulo ya
+   * cargado, para usar `Marker`, `NavigationControl` o `Popup` sin volver a importar MapLibre.
+   */
+  alCargar?: (mapa: import("maplibre-gl").Map, maplibre: typeof import("maplibre-gl")) => void;
 };
 
 // Mapa base de la aplicación, centrado en la ciudad de La Rioja.
-// Las pantallas que lo usan (M3, R7, G6) le pasan sus pines y le agregan sus controles.
+// Las pantallas que lo usan (M3, R7, G6) le pasan sus pines con `marcadores` y `pinAjustable`.
+// Para lo demás (otros pines, controles, capas) reciben la instancia de MapLibre con `alCargar`:
+//
+//   <Mapa alCargar={(mapa, { Marker, NavigationControl }) => {
+//     mapa.addControl(new NavigationControl());
+//     new Marker().setLngLat([-66.85, -29.41]).addTo(mapa);
+//   }} />
+//
+// Se llama una vez por cada mapa que se crea: al cargar y cuando `soloLaCiudad` cambia, porque
+// entonces se crea otro. Si la pantalla pasa otra función al dibujarse de nuevo, no se vuelve a
+// llamar. Lo que se agrega se borra junto con el mapa al salir de la pantalla, así que no hace
+// falta sacarlo a mano. No se llama si la pantalla se cierra antes de que cargue MapLibre.
 // Constante para que el valor por defecto sea siempre el mismo arreglo y no vuelva a dibujar los pines.
 const SIN_MARCADORES: readonly MarcadorDelMapa[] = [];
 
@@ -74,6 +91,7 @@ export function Mapa({
   etiqueta = ETIQUETA_DEL_MAPA,
   soloLaCiudad = false,
   claseDelAviso,
+  alCargar,
 }: MapaProps) {
   const contenedor = useRef<HTMLDivElement>(null);
   const router = useRouter();
@@ -83,12 +101,20 @@ export function Mapa({
   // blanco. Se avisa, y los pines se siguen dibujando encima.
   const [sinMapa, setSinMapa] = useState(false);
 
+  // El mapa se crea una sola vez: `alCargar` se lee de esta referencia para usar siempre la última
+  // función que pasó la pantalla, sin volver a crearlo cuando cambia.
+  const avisarCarga = useRef(alCargar);
+  useEffect(() => {
+    avisarCarga.current = alCargar;
+  });
+
   useEffect(() => {
     let instancia: import("maplibre-gl").Map | undefined;
     let desmontado = false;
 
     // MapLibre necesita el navegador (WebGL), así que se carga recién en el cliente.
-    import("maplibre-gl").then(({ Map, Marker, setWorkerUrl }) => {
+    import("maplibre-gl").then((maplibre) => {
+      const { Map, Marker, setWorkerUrl } = maplibre;
       if (desmontado || !contenedor.current) return;
       // Desde la versión 6, el worker que procesa las teselas es un archivo aparte.
       // Con este patrón Turbopack lo publica y le pasa a MapLibre su dirección.
@@ -117,6 +143,7 @@ export function Mapa({
         if (!conEstilo) setSinMapa(true);
       });
       setMapa({ instancia, Marker });
+      avisarCarga.current?.(instancia, maplibre);
     }).catch((error) => {
       // Sin MapLibre el mapa queda vacío: se registra para poder diagnosticarlo.
       // Los errores del estilo (por ejemplo, si OpenFreeMap no responde) MapLibre ya los muestra en la consola.

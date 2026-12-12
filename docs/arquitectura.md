@@ -87,6 +87,8 @@ OpenFreeMap no garantiza el servicio. Por eso **la URL del estilo del mapa se de
 
 Los textos que MapLibre pone en el mapa, como el nombre del botón de la atribución o el del mapa, vienen en inglés. Se traducen en `TEXTOS_DEL_MAPA`, del mismo archivo, que el componente base le pasa a MapLibre con la opción `locale` (#158). Si se agrega un control de MapLibre, como el de zoom o el de ubicación, hay que sumar ahí sus textos: los que faltan quedan en inglés.
 
+**Cómo una pantalla le agrega cosas al mapa** (#107): los pines van con las props `marcadores` (pines que llevan a otra pantalla o solo marcan un lugar) y `pinAjustable` (el que ubica el vecino). Para lo que esas props no cubren, como un control o una capa, la pantalla pasa `alCargar={(mapa, maplibre) => …}`: recibe la instancia de MapLibre apenas se crea y el módulo ya cargado, para usar `Marker` o `NavigationControl` sin volver a importarlo. Se llama una vez por cada mapa que se crea, y lo que se agrega se borra con el mapa. El detalle está en el comentario de `shared/ui/mapa.tsx`.
+
 **Los reclamos solo se aceptan dentro de la ciudad de La Rioja** (#151), porque la Municipalidad no atiende otros municipios de la provincia. Los límites son un rectángulo de latitud y longitud, `LIMITES_LA_RIOJA`, en el mismo archivo: el que contiene el límite de la ciudad en OpenStreetMap, redondeado unos 100 m hacia afuera. Para ampliar la zona se cambia ese rectángulo. Lo usan tres lugares:
 
 - `crearReclamo` rechaza en el servidor una ubicación de afuera, con "La ubicación tiene que estar dentro de la ciudad de La Rioja." (`esquemaNuevoReclamo`).
