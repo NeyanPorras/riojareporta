@@ -153,12 +153,13 @@ El rol y el área se declaran como campos adicionales del usuario (`additionalFi
 - `shared/auth/` expone dos funciones que usan todos los módulos:
   - `requerirSesion()`: devuelve el usuario, con su rol y su área, o lo envía al ingreso (`/ingreso`).
   - `requerirRol(...roles)`: devuelve el usuario si tiene alguno de los roles indicados; si no, corta la acción con el error `AccesoDenegado`. Sin sesión, lo envía al ingreso.
-- **En las pantallas, `requerirRolEnPantalla(...roles)`**, del módulo `auth`: en una página, `AccesoDenegado` no lo atrapa nada y el usuario vería un error del servidor. Esta función, en cambio, lleva a quien no tiene el rol a la pantalla principal del suyo (el vecino al mapa; el operador y el administrador, a la bandeja). Sin sesión, también envía al ingreso. Las Server Actions siguen usando `requerirRol`.
+- **En las pantallas, `requerirRolEnPantalla(...roles)`**, del módulo `auth`: en una página, `AccesoDenegado` dejaría al usuario en la pantalla de error. Esta función, en cambio, lleva directamente a quien no tiene el rol a la pantalla principal del suyo (el vecino al mapa; el operador y el administrador, a la bandeja). Sin sesión, también envía al ingreso. Las Server Actions siguen usando `requerirRol`.
+- **Si una Server Action corta con `AccesoDenegado`**, por ejemplo porque a alguien le cambiaron el rol mientras tenía la pantalla abierta, la pantalla de error de la app (`app/error.tsx`) muestra "No tenés permiso para hacer esto." y un enlace para volver a la pantalla principal de su rol. En producción, Next.js no le pasa al navegador el mensaje de un error del servidor, pero sí su `digest`: por eso `AccesoDenegado` trae un `digest` fijo, y la pantalla lo reconoce por ahí. Cualquier otro error muestra un mensaje genérico, sin detalles internos (#120).
 - **Cada acción lista todos los roles que la pueden usar.** El administrador no hereda los permisos del operador: una acción que pueden usar los dos se protege con `requerirRol("operador", "administrador")`.
 - El rol se lee de la base en cada pedido: si la Municipalidad le cambia el rol a alguien, el cambio vale enseguida, aunque tenga la sesión abierta.
 - **Cada Server Action verifica el rol en el servidor.** Ocultar un botón en la pantalla no alcanza: cualquiera puede llamar a la acción igual.
 - **`requerirSesion()`, `requerirRol()` y `requerirRolEnPantalla()` no se llaman dentro de un `try/catch`.** Para enviar al ingreso, `redirect()` corta lanzando un error: un `catch` se lo tragaría y la acción seguiría sin sesión.
-- **`@/shared/auth` solo se importa en el servidor**, porque usa `next/headers`. Los componentes del navegador (`"use client"`) usan `@/shared/auth/client`.
+- **`@/shared/auth` solo se importa en el servidor**, porque usa `next/headers`. Los componentes del navegador (`"use client"`) usan `@/shared/auth/client`. La excepción es `@/shared/auth/acceso-denegado`, que no usa nada del servidor: así la pantalla de error puede reconocer `AccesoDenegado`.
 
 ## 6. Pruebas
 

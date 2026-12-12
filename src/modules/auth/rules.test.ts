@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { ROLES } from "@/shared/db/schema";
-import { destinoSegunRol, inicialDelUsuario, mensajeDeErrorDeIngreso, RUTA_BANDEJA, RUTA_MAPA } from "./rules";
+import { AccesoDenegado, DIGEST_ACCESO_DENEGADO } from "@/shared/auth/acceso-denegado";
+import {
+  destinoSegunRol,
+  inicialDelUsuario,
+  mensajeDeErrorDeIngreso,
+  RUTA_BANDEJA,
+  RUTA_MAPA,
+  textosDelError,
+} from "./rules";
 
 describe("destinoSegunRol", () => {
   it("un vecino va al mapa", () => {
@@ -78,5 +86,41 @@ describe("inicialDelUsuario", () => {
 
   it("no corta una letra que ocupa dos posiciones", () => {
     expect(inicialDelUsuario("😀 Vecina", null)).toBe("😀");
+  });
+});
+
+describe("textosDelError", () => {
+  // En producción, al navegador le llega un `Error` con un mensaje genérico de Next.js y el `digest`.
+  const comoLlegaDelServidor = (digest: string) =>
+    Object.assign(new Error("An error occurred in the Server Components render."), { digest });
+
+  it("si no tenía permiso, lo dice y no ofrece probar de nuevo (#120)", () => {
+    expect(textosDelError(comoLlegaDelServidor(DIGEST_ACCESO_DENEGADO))).toEqual({
+      titulo: "No tenés permiso para hacer esto.",
+      explicacion: "Puede que hayan cambiado tu rol. Volvé al inicio para seguir desde tu pantalla.",
+      sePuedeReintentar: false,
+    });
+  });
+
+  it("también reconoce el AccesoDenegado original, como llega en desarrollo", () => {
+    expect(textosDelError(new AccesoDenegado()).titulo).toBe("No tenés permiso para hacer esto.");
+  });
+
+  const generico = {
+    titulo: "Algo salió mal",
+    explicacion: "No pudimos completar lo que pediste. Probá de nuevo en unos minutos.",
+    sePuedeReintentar: true,
+  };
+
+  it.each([
+    ["otro error del servidor, con su propio digest", comoLlegaDelServidor("1234567890")],
+    ["un error con detalles internos", new Error('relation "reclamo" does not exist')],
+    // Lo reconoce por el digest, no por el mensaje, que en producción no llega.
+    ["un error con el mismo mensaje pero sin el digest", new Error("No tenés permiso para hacer esto.")],
+    ["algo que no es un Error, con el digest", { digest: DIGEST_ACCESO_DENEGADO }],
+    ["algo que no es un Error", "falló"],
+    ["nada", undefined],
+  ])("con %s, muestra el mensaje genérico, sin detalles", (_caso, error) => {
+    expect(textosDelError(error)).toEqual(generico);
   });
 });

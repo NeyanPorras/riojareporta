@@ -1,5 +1,6 @@
 // Reglas del módulo `auth`: funciones puras, sin base de datos ni pantalla.
 
+import { esAccesoDenegado, MENSAJE_ACCESO_DENEGADO } from "@/shared/auth/acceso-denegado";
 import type { Rol } from "@/shared/db/schema";
 
 /** Pantalla 2, Mapa: la pantalla principal del vecino. */
@@ -61,4 +62,32 @@ export function inicialDelUsuario(nombre: string | null | undefined, email: stri
   // `Array.from` toma la letra entera aunque ocupe dos posiciones, como algunos emojis.
   const [inicial] = Array.from(texto);
   return inicial ? inicial.toLocaleUpperCase("es-AR") : "?";
+}
+
+/** Lo que muestra la pantalla de error (`app/error.tsx`). */
+export type TextosDelError = {
+  titulo: string;
+  explicacion: string;
+  /** Si tiene sentido ofrecer "Probar de nuevo". Sin permiso, volver a intentarlo da lo mismo. */
+  sePuedeReintentar: boolean;
+};
+
+/**
+ * Textos de la pantalla de error según lo que falló. Si el usuario no tiene el rol que pedía la
+ * acción (`AccesoDenegado`), lo dice; por ejemplo, si la Municipalidad le cambió el rol mientras
+ * tenía la pantalla abierta. Cualquier otro error muestra un mensaje genérico, sin sus detalles.
+ */
+export function textosDelError(error: unknown): TextosDelError {
+  if (esAccesoDenegado(error)) {
+    return {
+      titulo: MENSAJE_ACCESO_DENEGADO,
+      explicacion: "Puede que hayan cambiado tu rol. Volvé al inicio para seguir desde tu pantalla.",
+      sePuedeReintentar: false,
+    };
+  }
+  return {
+    titulo: "Algo salió mal",
+    explicacion: "No pudimos completar lo que pediste. Probá de nuevo en unos minutos.",
+    sePuedeReintentar: true,
+  };
 }
