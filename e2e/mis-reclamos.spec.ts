@@ -3,7 +3,7 @@ import { expect, test, type BrowserContext } from "@playwright/test";
 import { FOTO_DE_MIS_RECLAMOS } from "./mis-reclamos-de-prueba-foto";
 
 // Pantalla 5, Mis reclamos (R9): la lista de los reclamos del vecino, con su estado, y pantalla 6,
-// Detalle de mi reclamo (R10). Cada corrida
+// Detalle de mi reclamo (R10), con el botón para anular (R11). Cada corrida
 // usa sus propias vecinas (ver `mis-reclamos-de-prueba.ts`), así no la afectan los reclamos que
 // crean los demás tests.
 
@@ -166,4 +166,53 @@ test("sin sesión, el detalle de mi reclamo también lleva al ingreso", async ({
   await page.goto(`/mis-reclamos/${datos.reclamos.enProceso}`);
 
   await expect(page).toHaveURL(/\/ingreso$/);
+});
+
+// Anular (R11). Este test anula un reclamo, así que crea sus propios datos: los demás tests de este
+// archivo, que pueden correr a la vez, esperan el reclamo en Recibido.
+test("en Recibido, Anular reclamo pide confirmación y lo anula", async ({ page, context, baseURL }) => {
+  const propios: DatosDePrueba = JSON.parse(misReclamosDePrueba("crear").trim().split("\n").at(-1)!);
+  try {
+    const { recibido } = propios.reclamos;
+    await ingresarCon(context, propios.cookieConReclamos, baseURL);
+    await page.goto(`/mis-reclamos/${recibido}`);
+    await expect(page.locator("dl")).toContainText("EstadoRecibido");
+
+    // Cancelar no anula.
+    await page.getByRole("button", { name: "Anular reclamo" }).click();
+    await expect(page.getByText(`¿Anular el reclamo ${recibido}? No se puede deshacer.`)).toBeVisible();
+    await page.getByRole("button", { name: "Cancelar" }).click();
+    await expect(page.getByText(`¿Anular el reclamo ${recibido}? No se puede deshacer.`)).toHaveCount(0);
+    await page.reload();
+    await expect(page.locator("dl")).toContainText("EstadoRecibido");
+
+    await page.getByRole("button", { name: "Anular reclamo" }).click();
+    await page.getByRole("button", { name: "Sí, anular" }).click();
+
+    // La pantalla se vuelve a dibujar: el reclamo queda anulado, con su registro en el historial y sin el botón.
+    await expect(page.locator("dl")).toContainText("EstadoAnulado");
+    await expect(page.getByRole("list", { name: "Historial" }).getByRole("listitem").last()).toHaveText(/^Anulado · /);
+    await expect(page.getByRole("button", { name: "Anular reclamo" })).toHaveCount(0);
+
+    // En la lista también figura anulado, y deja de verse en el detalle público.
+    await page.getByRole("link", { name: "← Mis reclamos" }).click();
+    await expect(page.getByRole("link", { name: new RegExp(`Reclamo ${recibido} `) })).toContainText("Anulado");
+    await page.goto(`/reclamos/${recibido}`);
+    await expect(page.getByRole("heading", { level: 1, name: "No encontramos ese reclamo" })).toBeVisible();
+  } finally {
+    misReclamosDePrueba("borrar", ...propios.usuarios);
+  }
+});
+
+test("el botón Anular reclamo solo aparece en Recibido", async ({ page, context, baseURL }) => {
+  const { recibido, enProceso, resuelto, anulado } = datos.reclamos;
+  await ingresarCon(context, datos.cookieConReclamos, baseURL);
+
+  await page.goto(`/mis-reclamos/${recibido}`);
+  await expect(page.getByRole("button", { name: "Anular reclamo" })).toBeVisible();
+  for (const id of [enProceso, resuelto, anulado]) {
+    await page.goto(`/mis-reclamos/${id}`);
+    await expect(page.getByRole("heading", { level: 1, name: `Mi reclamo ${id}` })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Anular reclamo" })).toHaveCount(0);
+  }
 });

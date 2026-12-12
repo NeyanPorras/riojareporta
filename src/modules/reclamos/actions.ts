@@ -1,13 +1,17 @@
 "use server";
 
 import { randomUUID } from "node:crypto";
+import { and, eq } from "drizzle-orm";
+import { refresh } from "next/cache";
 import { after } from "next/server";
+import { esquemaIdDeReclamo } from "@/modules/mapa";
 import { requerirRol } from "@/shared/auth";
 import { db } from "@/shared/db";
 import { historialEstado, reclamo, reclamoFoto } from "@/shared/db/schema";
 import { obtenerAlmacenamiento } from "@/shared/storage";
 import { enlacesDeFotosYaUsados, esCategoriaActiva } from "./queries";
 import {
+  ESTADO_ANULABLE,
   ESTADO_INICIAL,
   FOTOS_POR_DIA,
   esRutaDeFotoDeReclamo,
@@ -126,6 +130,51 @@ export async function crearReclamo(datos: DatosNuevoReclamo): Promise<ResultadoC
     console.error("No se pudo crear un reclamo", error);
     return { ok: false, mensaje: ERROR_GENERAL };
   }
+}
+
+export type ResultadoAnularReclamo = { ok: true } | { ok: false; mensaje: string };
+
+const RECLAMO_NO_ENCONTRADO = "No encontramos ese reclamo.";
+const YA_NO_SE_PUEDE_ANULAR = "Este reclamo ya no se puede anular: solo se anula mientras está en Recibido.";
+
+/**
+ * Anula un reclamo desde la pantalla 6, Detalle de mi reclamo (R11), y lo anota en el historial.
+ * - Solo lo hace un vecino, con un reclamo suyo: el de otro vecino responde como si no existiera,
+ *   igual que la pantalla.
+ * - Solo mientras está en Recibido (`puedeAnular`, R2): en otro estado lo rechaza sin tocar nada.
+ * El estado se controla en el mismo `update`: si un operador lo pasa a En proceso al mismo tiempo,
+ * gana el primero que llega a la base, y el otro no pisa su cambio.
+ */
+export async function anularReclamo(reclamoId: number): Promise<ResultadoAnularReclamo> {
+  // Fuera de cualquier `try`: sin sesión, `requerirRol` lleva al ingreso lanzando un error.
+  const usuario = await requerirRol("vecino");
+  // El número llega del navegador: uno que no entra en la columna del id haría fallar la consulta.
+  if (!esquemaIdDeReclamo.safeParse(reclamoId).success) return { ok: false, mensaje: RECLAMO_NO_ENCONTRADO };
+  const delVecino = and(eq(reclamo.id, reclamoId), eq(reclamo.usuarioId, usuario.id));
+
+  const anulado = await db.transaction(async (tx) => {
+    const anulados = await tx
+      .update(reclamo)
+      .set({ estado: "anulado" })
+      .where(and(delVecino, eq(reclamo.estado, ESTADO_ANULABLE)))
+      .returning({ id: reclamo.id });
+    if (anulados.length === 0) return false;
+    await tx.insert(historialEstado).values({
+      reclamoId,
+      usuarioId: usuario.id,
+      estadoAnterior: ESTADO_ANULABLE,
+      estadoNuevo: "anulado",
+    });
+    return true;
+  });
+  if (!anulado) {
+    // No cambió nada: o no es un reclamo suyo, o ya no está en Recibido.
+    const [suyo] = await db.select({ id: reclamo.id }).from(reclamo).where(delVecino);
+    return { ok: false, mensaje: suyo ? YA_NO_SE_PUEDE_ANULAR : RECLAMO_NO_ENCONTRADO };
+  }
+  // Vuelve a dibujar el detalle, con el reclamo anulado, sin el botón y con el historial nuevo.
+  refresh();
+  return { ok: true };
 }
 
 /**

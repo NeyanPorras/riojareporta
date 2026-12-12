@@ -5,5 +5,6 @@ export { PantallaMapa } from "./components/pantalla-mapa";
 export { obtenerReclamosDelMapa, type ReclamoDelMapa } from "./queries";
 export { direccionDelDetalle, idDelDetalle, marcadorDeReclamo, NOMBRE_DEL_ESTADO, textoDeAdhesiones } from "./rules";
 export { PantallaDetalleReclamo } from "./components/pantalla-detalle";
+export { esquemaIdDeReclamo } from "./schema";
 export { obtenerDetalleDelReclamo, type DetalleDelReclamo } from "./detalle";
 export { obtenerReclamosCercanos, RADIO_DE_CERCANIA, type ReclamoCercano } from "./cercanos";
