@@ -7,6 +7,14 @@ export const ESTILO_MAPA = "https://tiles.openfreemap.org/styles/liberty";
 // Plaza 25 de Mayo, centro de la ciudad de La Rioja. MapLibre pide [longitud, latitud].
 export const CENTRO_LA_RIOJA: [longitud: number, latitud: number] = [-66.8558, -29.4131];
 
+/**
+ * Límites de la ciudad de La Rioja: solo se aceptan reclamos dentro de este rectángulo (#151), porque
+ * la Municipalidad no atiende otros municipios. Es el rectángulo que contiene el límite administrativo
+ * de la ciudad en OpenStreetMap (Nominatim, "La Rioja, Departamento Capital"), redondeado hacia
+ * afuera a la milésima de grado, unos 100 m. Para ampliar la zona, se cambia acá.
+ */
+export const LIMITES_LA_RIOJA = { oeste: -66.933, sur: -29.481, este: -66.776, norte: -29.379 } as const;
+
 // Muestra el casco urbano completo; el usuario puede acercarse o alejarse.
 export const ZOOM_INICIAL = 13;
 

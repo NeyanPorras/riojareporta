@@ -190,6 +190,14 @@ describe("crearReclamo", () => {
       });
     });
 
+    it("con una ubicación fuera de la ciudad de La Rioja (#151)", async () => {
+      // Chilecito, en la misma provincia: la Municipalidad de la ciudad no lo atiende.
+      expect(await rechazo({ ...datosValidos(), ubicacion: { latitud: -29.1619, longitud: -67.4975 } })).toEqual({
+        ok: false,
+        mensaje: "La ubicación tiene que estar dentro de la ciudad de La Rioja.",
+      });
+    });
+
     it("con una categoría que un administrador dio de baja", async () => {
       await db.update(categoria).set({ activa: false }).where(eq(categoria.id, idBache));
 

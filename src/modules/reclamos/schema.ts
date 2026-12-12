@@ -1,6 +1,7 @@
 // Validación de los datos que llegan de los formularios del módulo `reclamos` (docs/arquitectura.md).
 // Comprueba la forma de los datos; las reglas de negocio (por ejemplo, las fotos) están en `rules.ts`.
 import { z } from "zod";
+import { estaEnLaCiudad } from "@/shared/ui/punto-del-mapa";
 import { MAX_FOTOS } from "./rules";
 
 /** Largo máximo de la descripción de un reclamo, en caracteres. */
@@ -17,6 +18,7 @@ const TOPE_DE_ENLACES = 10;
 
 const SIN_CATEGORIA = "Elegí una categoría.";
 const SIN_UBICACION = "Marcá en el mapa dónde está el problema.";
+const FUERA_DE_LA_CIUDAD = "La ubicación tiene que estar dentro de la ciudad de La Rioja.";
 
 // Una coordenada GPS entre `-limite` y `limite` grados.
 const coordenada = (limite: number) =>
@@ -38,7 +40,10 @@ export const esquemaNuevoReclamo = z.object({
   fotos: z.array(z.string(), { error: "Agregá al menos una foto del problema." }).max(TOPE_DE_ENLACES, {
     error: `Podés subir como máximo ${MAX_FOTOS} fotos.`,
   }),
-  ubicacion: z.object({ latitud: coordenada(90), longitud: coordenada(180) }, { error: SIN_UBICACION }),
+  // Solo dentro de la ciudad (#151): la pantalla ya no deja marcar otro lugar, pero esto lo asegura.
+  ubicacion: z
+    .object({ latitud: coordenada(90), longitud: coordenada(180) }, { error: SIN_UBICACION })
+    .refine(({ latitud, longitud }) => estaEnLaCiudad([longitud, latitud]), { error: FUERA_DE_LA_CIUDAD }),
   descripcion: textoOpcional(
     LARGO_MAXIMO_DESCRIPCION,
     `La descripción puede tener como máximo ${LARGO_MAXIMO_DESCRIPCION.toLocaleString("es-AR")} caracteres.`,

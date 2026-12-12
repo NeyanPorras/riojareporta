@@ -14,6 +14,10 @@ test.use({ storageState: ARCHIVO_SESION_VECINO });
 
 // Cerca de la plaza 25 de Mayo, en la ciudad de La Rioja.
 const EN_LA_RIOJA = { latitude: -29.4125, longitude: -66.8562 };
+// Chilecito, en la misma provincia pero fuera de la ciudad (#151).
+const EN_CHILECITO = { latitude: -29.1619, longitude: -67.4975 };
+// Unos 50 m al norte del límite sur de la ciudad (LIMITES_LA_RIOJA).
+const CERCA_DEL_LIMITE_SUR = { latitude: -29.4805, longitude: -66.8558 };
 
 const pin = (page: Page) => page.getByRole("button", { name: "Ubicación del problema. Movela con las flechas del teclado." });
 const estado = (page: Page) => page.getByRole("status");
@@ -116,6 +120,60 @@ test.describe("con el GPS funcionando", () => {
   });
 });
 
+test.describe("fuera de la ciudad de La Rioja (#151)", () => {
+  test.use({ permissions: ["geolocation"] });
+
+  test("si el GPS ubica al vecino fuera de la ciudad, lo avisa y no pone el pin", async ({ page, context }) => {
+    await context.setGeolocation(EN_CHILECITO);
+    await irAlPaso3(page);
+
+    await expect(estado(page)).toHaveText(
+      "Tu ubicación está fuera de la ciudad de La Rioja. Tocá el mapa donde está el problema.",
+    );
+    await expect(pin(page)).toHaveCount(0);
+    await expect(siguiente(page)).toBeDisabled();
+  });
+
+  test("el pin no se puede correr afuera de la ciudad", async ({ page, context }) => {
+    await context.setGeolocation(CERCA_DEL_LIMITE_SUR);
+    await irAlPaso3(page);
+    await expect(estado(page)).toHaveText("Ubicación tomada por GPS. Mové el pin si hace falta.");
+    const antes = await posicionQuieta(page);
+
+    // Cada flecha lo corre 5 m: con 20 hacia el sur, pasaría el límite.
+    await pin(page).focus();
+    for (let i = 0; i < 20; i++) await page.keyboard.press("ArrowDown");
+
+    await expect(estado(page)).toHaveText("Ese lugar está fuera de la ciudad de La Rioja. Marcá un lugar dentro de la ciudad.");
+    // El pin se queda en el último lugar dentro de la ciudad, y con ese se puede seguir.
+    const despues = await posicionQuieta(page);
+    expect(despues.y - antes.y).toBeGreaterThan(0);
+    await expect(siguiente(page)).toBeEnabled();
+  });
+
+  test("el mapa no deja salir de la ciudad", async ({ page }) => {
+    await irAlPaso3(page);
+    const mapa = page.getByRole("region", { name: /^Mapa para marcar dónde está el problema/ });
+    await expect(mapa.locator("canvas")).toBeVisible();
+
+    // Se arrastra el mapa hacia la derecha 10 veces, 250 píxeles cada una: sin límites, la vista
+    // llegaría a unos 40 km al oeste. Con los límites, se queda en el borde de la ciudad, y el
+    // lugar que se toca en el medio del mapa sigue dentro.
+    const caja = (await mapa.boundingBox())!;
+    const y = caja.y + caja.height / 2;
+    for (let i = 0; i < 10; i++) {
+      await page.mouse.move(caja.x + 20, y);
+      await page.mouse.down();
+      await page.mouse.move(caja.x + 270, y, { steps: 5 });
+      await page.mouse.up();
+    }
+    await mapa.click();
+
+    await expect(pin(page)).toBeVisible();
+    await expect(estado(page)).toHaveText("Ubicación marcada en el mapa. Podés moverla si hace falta.");
+  });
+});
+
 test.describe("sin permiso para usar la ubicación", () => {
   test.use({ permissions: [] });
 
@@ -153,11 +211,13 @@ test.describe("aviso de reclamo cercano (M9)", () => {
 
   let reclamo: { usuarioId: string; id: number };
   // Cada proceso usa su propio lugar, a 1 km de los demás y lejos de la plaza, para que un reclamo
-  // de prueba no aparezca en el aviso de otro test.
+  // de prueba no aparezca en el aviso de otro test. Se reparten en filas de 4, para que con muchos
+  // procesos sigan dentro de la ciudad (#151).
   let lugar: { latitude: number; longitude: number };
 
   test.beforeAll(() => {
-    lugar = { latitude: -29.43 - test.info().parallelIndex * 0.01, longitude: -66.87 };
+    const indice = test.info().parallelIndex;
+    lugar = { latitude: -29.43 - (indice % 4) * 0.01, longitude: -66.87 + Math.floor(indice / 4) * 0.01 };
     // Unos 20 m al norte del vecino: 0,00018 grados de latitud son unos 20 m.
     reclamo = JSON.parse(
       reclamoCercano("crear", String(lugar.longitude), String(lugar.latitude + 0.00018)).trim().split("\n").at(-1)!,

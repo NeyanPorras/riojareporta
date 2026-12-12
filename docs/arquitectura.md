@@ -87,6 +87,12 @@ OpenFreeMap no garantiza el servicio. Por eso **la URL del estilo del mapa se de
 
 Los textos que MapLibre pone en el mapa, como el nombre del botón de la atribución o el del mapa, vienen en inglés. Se traducen en `TEXTOS_DEL_MAPA`, del mismo archivo, que el componente base le pasa a MapLibre con la opción `locale` (#158). Si se agrega un control de MapLibre, como el de zoom o el de ubicación, hay que sumar ahí sus textos: los que faltan quedan en inglés.
 
+**Los reclamos solo se aceptan dentro de la ciudad de La Rioja** (#151), porque la Municipalidad no atiende otros municipios de la provincia. Los límites son un rectángulo de latitud y longitud, `LIMITES_LA_RIOJA`, en el mismo archivo: el que contiene el límite de la ciudad en OpenStreetMap, redondeado unos 100 m hacia afuera. Para ampliar la zona se cambia ese rectángulo. Lo usan tres lugares:
+
+- `crearReclamo` rechaza en el servidor una ubicación de afuera, con "La ubicación tiene que estar dentro de la ciudad de La Rioja." (`esquemaNuevoReclamo`).
+- En el paso 3 del nuevo reclamo, el mapa no deja salir de la ciudad (`soloLaCiudad`, que le pasa los límites a MapLibre como `maxBounds`).
+- Si el GPS ubica al vecino afuera, el paso 3 lo avisa y no pone el pin. Si el vecino corre el pin con las flechas más allá del borde, lo avisa y el pin se queda en el último lugar dentro de la ciudad.
+
 ### Reclamos cercanos
 
 Un reclamo se considera cercano a otro si es de **la misma categoría** y está a **30 metros o menos**. La distancia es una constante en `modules/mapa/rules.ts`.

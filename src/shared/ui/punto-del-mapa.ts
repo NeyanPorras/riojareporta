@@ -1,4 +1,5 @@
 // Cálculos con puntos del mapa. MapLibre usa [longitud, latitud], en grados.
+import { LIMITES_LA_RIOJA } from "./mapa-config";
 
 export type PuntoDelMapa = [longitud: number, latitud: number];
 
@@ -25,6 +26,12 @@ export function desplazarPunto([longitud, latitud]: PuntoDelMapa, direccion: Dir
     case "oeste":
       return [longitud - gradosDeLongitud, latitud];
   }
+}
+
+/** Si el punto está dentro de los límites de la ciudad de La Rioja, bordes incluidos (#151). */
+export function estaEnLaCiudad([longitud, latitud]: PuntoDelMapa): boolean {
+  const { oeste, sur, este, norte } = LIMITES_LA_RIOJA;
+  return longitud >= oeste && longitud <= este && latitud >= sur && latitud <= norte;
 }
 
 const DIRECCION_POR_TECLA = new Map<string, Direccion>([

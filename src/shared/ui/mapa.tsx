@@ -3,7 +3,15 @@
 import "maplibre-gl/dist/maplibre-gl.css";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { AVISO_SIN_MAPA, CENTRO_LA_RIOJA, ESTILO_MAPA, ETIQUETA_DEL_MAPA, TEXTOS_DEL_MAPA, ZOOM_INICIAL } from "./mapa-config";
+import {
+  AVISO_SIN_MAPA,
+  CENTRO_LA_RIOJA,
+  ESTILO_MAPA,
+  ETIQUETA_DEL_MAPA,
+  LIMITES_LA_RIOJA,
+  TEXTOS_DEL_MAPA,
+  ZOOM_INICIAL,
+} from "./mapa-config";
 import { desplazarPunto, direccionDeLaTecla, type Direccion, type PuntoDelMapa } from "./punto-del-mapa";
 import { cn } from "./utils";
 
@@ -44,6 +52,8 @@ type MapaProps = {
   centro?: PuntoDelMapa;
   /** Nombre del mapa para un lector de pantalla. Si no se pasa, `ETIQUETA_DEL_MAPA`. */
   etiqueta?: string;
+  /** Si es `true`, la vista no sale de `LIMITES_LA_RIOJA` (#151): ni arrastrando ni alejándose. */
+  soloLaCiudad?: boolean;
   /**
    * Clases para mover el aviso de "No se pudo cargar el mapa", por ejemplo `bottom-28` para dejar
    * libre un botón que la pantalla pone sobre la parte de abajo del mapa.
@@ -62,6 +72,7 @@ export function Mapa({
   pinAjustable,
   centro,
   etiqueta = ETIQUETA_DEL_MAPA,
+  soloLaCiudad = false,
   claseDelAviso,
 }: MapaProps) {
   const contenedor = useRef<HTMLDivElement>(null);
@@ -88,6 +99,12 @@ export function Mapa({
         center: CENTRO_LA_RIOJA,
         zoom: ZOOM_INICIAL,
         locale: TEXTOS_DEL_MAPA,
+        maxBounds: soloLaCiudad
+          ? [
+              [LIMITES_LA_RIOJA.oeste, LIMITES_LA_RIOJA.sur],
+              [LIMITES_LA_RIOJA.este, LIMITES_LA_RIOJA.norte],
+            ]
+          : undefined,
       });
       // MapLibre avisa con `error` tanto si no pudo cargar el estilo (el mapa queda en blanco) como si
       // falló una tesela suelta. Solo lo primero deja al mapa sin cargar: lo segundo no se avisa.
@@ -112,7 +129,7 @@ export function Mapa({
       desmontado = true;
       instancia?.remove();
     };
-  }, []);
+  }, [soloLaCiudad]);
 
   useEffect(() => {
     if (!mapa) return;
