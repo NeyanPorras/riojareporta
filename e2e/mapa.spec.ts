@@ -55,12 +55,6 @@ test("muestra cada reclamo como un pin, sin los anulados", async ({ page }) => {
   await expect(pin(page, reclamo("anulado"))).toHaveCount(0);
 });
 
-test("los textos de MapLibre están en español", async ({ page }) => {
-  await page.goto("/");
-
-  await comprobarTextosDelMapaEnEspanol(page);
-});
-
 test("tocar un pin abre el detalle del reclamo", async ({ page }) => {
   await page.goto("/");
   const id = reclamo("recibido");
@@ -135,8 +129,9 @@ test("el mapa tiene nombre en castellano, también donde se llega con Tab", asyn
   await page.goto("/");
 
   await expect(page.getByRole("region", { name: "Mapa de la ciudad de La Rioja", exact: true })).toBeVisible();
-  // MapLibre nombra "Map" a la parte del mapa que se enfoca con Tab y se mueve con las flechas.
-  await expect(page.locator("canvas.maplibregl-canvas")).toHaveAttribute("aria-label", "Mapa");
+  // MapLibre nombra "Map" a la parte del mapa que se enfoca con Tab y se mueve con las flechas, y
+  // "Toggle attribution" al botón de la atribución: los dos van en castellano (#158).
+  await comprobarTextosDelMapaEnEspanol(page);
   await expect(pin(page, reclamo("recibido"))).toBeVisible();
   await expect(page.getByText(AVISO_SIN_MAPA)).toHaveCount(0);
 });

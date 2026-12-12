@@ -83,9 +83,9 @@ MapLibre GL JS dibuja el mapa con los mapas vectoriales de **OpenFreeMap**: no r
 
 OpenFreeMap no garantiza el servicio. Por eso **la URL del estilo del mapa se define en un solo lugar**, `shared/ui/mapa-config.ts`, junto al componente base de mapa: cambiar de proveedor es modificar esa línea. Si el estilo no se puede cargar, el componente `Mapa` muestra "No se pudo cargar el mapa…" en el medio del mapa, y los pines se siguen dibujando. Si solo falla alguna tesela, no avisa: el mapa ya se cargó (#106).
 
-Los textos que MapLibre pone en el mapa, como el nombre del botón de la atribución o el del mapa, vienen en inglés. Se traducen en `TEXTOS_DEL_MAPA`, del mismo archivo, que el componente base le pasa a MapLibre con la opción `locale` (#158). Si se agrega un control de MapLibre, como el de zoom o el de ubicación, hay que sumar ahí sus textos: los que faltan quedan en inglés.
-
 - Se descartó MapTiler: requiere clave, permite 5.000 sesiones de mapa por mes en el plan gratuito y solo admite uso no comercial.
+
+Los textos que MapLibre pone en el mapa, como el nombre del botón de la atribución o el del mapa, vienen en inglés. Se traducen en `TEXTOS_DEL_MAPA`, del mismo archivo, que el componente base le pasa a MapLibre con la opción `locale` (#158). Si se agrega un control de MapLibre, como el de zoom o el de ubicación, hay que sumar ahí sus textos: los que faltan quedan en inglés.
 
 ### Reclamos cercanos
 
