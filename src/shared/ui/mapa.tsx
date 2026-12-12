@@ -61,8 +61,9 @@ type MapaProps = {
   claseDelAviso?: string;
   /**
    * Se llama con la instancia de MapLibre apenas se crea el mapa, para que la pantalla le agregue lo
-   * que las props no cubren: pines propios, controles o capas (#107). También recibe el módulo ya
-   * cargado, para usar `Marker`, `NavigationControl` o `Popup` sin volver a importar MapLibre.
+   * que las props no cubren: pines propios o controles (#107). También recibe el módulo ya cargado,
+   * para usar `Marker`, `NavigationControl` o `Popup` sin volver a importar MapLibre. Las capas van
+   * dentro de `mapa.once("load", …)`: ver el comentario de abajo.
    */
   alCargar?: (mapa: import("maplibre-gl").Map, maplibre: typeof import("maplibre-gl")) => void;
 };
@@ -74,7 +75,16 @@ type MapaProps = {
 //   <Mapa alCargar={(mapa, { Marker, NavigationControl }) => {
 //     mapa.addControl(new NavigationControl());
 //     new Marker().setLngLat([-66.85, -29.41]).addTo(mapa);
+//     mapa.once("load", () => {
+//       mapa.addSource("zonas", { type: "geojson", data: zonas });
+//       mapa.addLayer({ id: "zonas", type: "fill", source: "zonas" });
+//     });
 //   }} />
+//
+// `alCargar` se llama apenas se crea el mapa, cuando el estilo todavía no cargó. Pines y controles
+// se pueden agregar en ese momento, pero `addSource` y `addLayer` fallan ("Style is not done
+// loading."): por eso las capas esperan el evento `load`. Si OpenFreeMap no responde, ese evento no
+// llega y las capas no se agregan; los pines y controles sí aparecen.
 //
 // Se llama una vez por cada mapa que se crea: al cargar y cuando `soloLaCiudad` cambia, porque
 // entonces se crea otro. Si la pantalla pasa otra función al dibujarse de nuevo, no se vuelve a
