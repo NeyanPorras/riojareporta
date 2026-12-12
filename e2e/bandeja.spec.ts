@@ -85,10 +85,13 @@ test.describe("con la sesión de un operador", () => {
     await page.goto("/bandeja");
     const id = datos.reclamos.conAdhesiones;
 
-    // Se toca el centro de la dirección, no el número, para comprobar que toda la fila es el enlace.
-    // Se usa el mouse: `click()` sobre la celda se niega, justamente porque el enlace la cubre.
-    const direccion = await fila(page, id).getByRole("cell", { name: `Av. de prueba ${datos.usuarioId}` }).boundingBox();
-    await page.mouse.click(direccion!.x + direccion!.width / 2, direccion!.y + direccion!.height / 2);
+    // Se toca el centro de la dirección, no el número, para comprobar que toda la fila es el enlace:
+    // el clic le llega a lo que esté encima de la celda, y si no fuera el enlace, no se abriría nada.
+    // `force` saltea el control de que la celda recibe el clic, que falla justamente porque el enlace
+    // la cubre. Igual desplaza la página hasta la celda: con otros tests creando reclamos a la vez, en
+    // el celular la fila puede quedar debajo de la pantalla, y un clic con `page.mouse` en una posición
+    // calculada caía afuera (#152).
+    await fila(page, id).getByRole("cell", { name: `Av. de prueba ${datos.usuarioId}` }).click({ force: true });
 
     await expect(page).toHaveURL(new RegExp(`/bandeja/${id}$`));
   });
