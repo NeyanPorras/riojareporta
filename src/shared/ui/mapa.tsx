@@ -3,7 +3,7 @@
 import "maplibre-gl/dist/maplibre-gl.css";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { CENTRO_LA_RIOJA, ESTILO_MAPA, ZOOM_INICIAL } from "./mapa-config";
+import { AVISO_SIN_MAPA, CENTRO_LA_RIOJA, ESTILO_MAPA, ETIQUETA_DEL_MAPA, ZOOM_INICIAL } from "./mapa-config";
 import { desplazarPunto, direccionDeLaTecla, type Direccion, type PuntoDelMapa } from "./punto-del-mapa";
 import { cn } from "./utils";
 
@@ -42,20 +42,33 @@ type MapaProps = {
   pinAjustable?: PinAjustable;
   /** Punto al que se lleva la vista cada vez que cambia, por ejemplo al llegar la ubicación del GPS. */
   centro?: PuntoDelMapa;
-  /** Nombre del mapa para un lector de pantalla. */
+  /** Nombre del mapa para un lector de pantalla. Si no se pasa, `ETIQUETA_DEL_MAPA`. */
   etiqueta?: string;
 };
+
+// Textos propios de MapLibre que se leen o se ven en la app, en castellano. "Map.Title" es el
+// nombre que MapLibre le pone a la parte del mapa que se enfoca con Tab y se mueve con las flechas.
+const TEXTOS_DE_MAPLIBRE = { "Map.Title": "Mapa" };
 
 // Mapa base de la aplicación, centrado en la ciudad de La Rioja.
 // Las pantallas que lo usan (M3, R7, G6) le pasan sus pines y le agregan sus controles.
 // Constante para que el valor por defecto sea siempre el mismo arreglo y no vuelva a dibujar los pines.
 const SIN_MARCADORES: readonly MarcadorDelMapa[] = [];
 
-export function Mapa({ className, marcadores = SIN_MARCADORES, pinAjustable, centro, etiqueta }: MapaProps) {
+export function Mapa({
+  className,
+  marcadores = SIN_MARCADORES,
+  pinAjustable,
+  centro,
+  etiqueta = ETIQUETA_DEL_MAPA,
+}: MapaProps) {
   const contenedor = useRef<HTMLDivElement>(null);
   const router = useRouter();
   // MapLibre se carga recién en el navegador, así que los pines esperan a que el mapa exista.
   const [mapa, setMapa] = useState<{ instancia: import("maplibre-gl").Map; Marker: typeof import("maplibre-gl").Marker }>();
+  // OpenFreeMap no garantiza el servicio (docs/arquitectura.md): si no responde, el mapa queda en
+  // blanco. Se avisa, y los pines se siguen dibujando encima.
+  const [sinMapa, setSinMapa] = useState(false);
 
   useEffect(() => {
     let instancia: import("maplibre-gl").Map | undefined;
@@ -72,12 +85,24 @@ export function Mapa({ className, marcadores = SIN_MARCADORES, pinAjustable, cen
         style: ESTILO_MAPA,
         center: CENTRO_LA_RIOJA,
         zoom: ZOOM_INICIAL,
+        locale: TEXTOS_DE_MAPLIBRE,
+      });
+      // MapLibre avisa con `error` tanto si no pudo cargar el estilo (el mapa queda en blanco) como si
+      // falló una tesela suelta. Solo lo primero deja al mapa sin cargar: lo segundo no se avisa.
+      // `isStyleLoaded()` no sirve para distinguirlos: da `false` mientras haya teselas cargándose.
+      let conEstilo = false;
+      instancia.once("style.load", () => {
+        conEstilo = true;
+      });
+      instancia.on("error", () => {
+        if (!conEstilo) setSinMapa(true);
       });
       setMapa({ instancia, Marker });
     }).catch((error) => {
       // Sin MapLibre el mapa queda vacío: se registra para poder diagnosticarlo.
       // Los errores del estilo (por ejemplo, si OpenFreeMap no responde) MapLibre ya los muestra en la consola.
       console.error("No se pudo cargar MapLibre:", error);
+      if (!desmontado) setSinMapa(true);
     });
 
     // Libera WebGL, los listeners y los workers al salir de la pantalla.
@@ -158,12 +183,21 @@ export function Mapa({ className, marcadores = SIN_MARCADORES, pinAjustable, cen
   }, [mapa, longitudDelCentro, latitudDelCentro]);
 
   return (
-    <div
-      ref={contenedor}
-      role={etiqueta ? "region" : undefined}
-      aria-label={etiqueta}
-      className={cn("h-96 w-full", className)}
-    />
+    // El mapa ocupa todo el alto con flex: MapLibre le pone `position: relative` a su contenedor
+    // (`.maplibregl-map`), así que `absolute inset-0` no le daría alto.
+    <div role="region" aria-label={etiqueta} className={cn("relative flex h-96 w-full flex-col", className)}>
+      <div ref={contenedor} className="min-h-0 flex-1" />
+      {sinMapa && (
+        // En el medio, donde el mapa quedó en blanco. Arriba van los avisos de cada pantalla, como el
+        // de M4 cuando no hay reclamos. No recibe toques: un pin que quede debajo se sigue pudiendo tocar.
+        <p
+          role="alert"
+          className="pointer-events-none absolute inset-x-4 top-1/2 z-10 mx-auto max-w-sm -translate-y-1/2 rounded-lg bg-background/95 p-3 text-center text-sm shadow"
+        >
+          {AVISO_SIN_MAPA}
+        </p>
+      )}
+    </div>
   );
 }
 

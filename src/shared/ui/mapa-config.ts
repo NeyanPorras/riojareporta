@@ -9,3 +9,9 @@ export const CENTRO_LA_RIOJA: [longitud: number, latitud: number] = [-66.8558, -
 
 // Muestra el casco urbano completo; el usuario puede acercarse o alejarse.
 export const ZOOM_INICIAL = 13;
+
+/** Nombre del mapa para un lector de pantalla, cuando la pantalla no le da uno más preciso. */
+export const ETIQUETA_DEL_MAPA = "Mapa de la ciudad de La Rioja";
+
+/** Lo que se muestra sobre el mapa si no se pudo cargar (#106). */
+export const AVISO_SIN_MAPA = "No se pudo cargar el mapa. Revisá tu conexión y volvé a abrir la página.";
