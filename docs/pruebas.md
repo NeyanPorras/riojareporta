@@ -66,6 +66,22 @@ Son lentos y se rompen cuando cambia una pantalla. Se usan solo para los recorri
 >
 > Antes de los tests, `e2e/sesion.setup.ts` carga las áreas y categorías iniciales (como `npm run db:seed`) y registra **una** vecina, **un** operador y **un** administrador, cuyas sesiones quedan guardadas. También registra una vecina por proyecto (`celular` y `escritorio`) solo para el test de cerrar sesión de `e2e/perfil.spec.ts` (`archivoSesionParaCerrar`): cerrar sesión borra la sesión de la base, así que no puede ser la que comparten los demás. Un test que necesita una sesión la reutiliza con `test.use({ storageState: ARCHIVO_SESION_VECINO })`, `ARCHIVO_SESION_OPERADOR` o `ARCHIVO_SESION_ADMINISTRADOR`, importados de `e2e/sesiones.ts`, en lugar de registrar su propio usuario: en producción, Better Auth permite unos 3 registros y 3 ingresos cada 10 segundos, y los tests corren en paralelo. Por eso la preparación registra al vecino llamando a Better Auth desde el código (`auth.api.signUpEmail`) y no con un pedido HTTP: el límite solo cuenta los pedidos HTTP, y así queda lugar para los tests que prueban registrarse o entrar desde la pantalla. Ese código corre en `e2e/preparar-base.ts`, en un proceso aparte con tsx, como `npm run db:seed`: importado dentro de Playwright, con Node 22 falla al cargar la app. Un test nuevo no debería sumar pedidos a esas rutas si puede usar la sesión preparada. `e2e/administracion.spec.ts` corre en un proyecto aparte, `administracion`, solo con el tamaño de computadora y después de `celular` y `escritorio`: crea categorías, áreas y un usuario para hacerlo operador: una categoría aparecería en el paso 1 del nuevo reclamo mientras otro test comprueba que ahí estén exactamente las iniciales. Al terminar los borra (`e2e/administracion-de-prueba.ts`), y si una corrida se corta antes, `preparar-base.ts` borra los que quedaron (empiezan con "E2E "). Esos datos quedan en la base de `DATABASE_URL`, que en la computadora es la de desarrollo.
 
+### Cómo comprobar una redirección al ingreso
+
+Las pantallas protegidas leen la sesión dentro de un `<Suspense>` (`requerirSesion()`, `requerirRol()` o `requerirRolEnPantalla()`), porque `cacheComponents` no deja leerla afuera. Sin sesión, la respuesta **no es un 307**: es un 200, sin `Location`, y la redirección llega dentro del contenido, que el navegador aplica al recibirlo. Lo hace React, y además Next.js agrega un `<meta http-equiv="refresh">` que lo hace al segundo, por si no hay JavaScript. Pasa igual con `npm run dev` y con `npm run start`. Solo una página que redirige antes de cualquier `<Suspense>`, como `/administracion`, responde con un 307.
+
+Por eso, un test de punta a punta que comprueba la redirección al ingreso espera la **dirección final** con `toHaveURL`, que reintenta hasta que el navegador termina de redirigir:
+
+```ts
+test("sin sesión, lleva al ingreso", async ({ page }) => {
+  await page.goto("/perfil");
+
+  await expect(page).toHaveURL(/\/ingreso$/);
+});
+```
+
+No sirve comprobar el código de la respuesta (`(await page.goto("/perfil"))?.status()` da 200), ni pedir la página con `request.get`, que no ejecuta la redirección y también recibe un 200. Lo mismo vale para las otras redirecciones de las pantallas, como la de un operador que intenta entrar al mapa del vecino. Ejemplos: `e2e/perfil.spec.ts`, `e2e/redireccion-segun-rol.spec.ts` y `e2e/administracion.spec.ts`.
+
 ## 6. Reglas de trabajo
 
 - **Cada pull request incluye los tests de lo que agrega o modifica.** Es parte del criterio de terminado de cada tarea.

@@ -1,9 +1,10 @@
 import { execFileSync } from "node:child_process";
 import { expect, test, type Page } from "@playwright/test";
-import { ESTILO_MAPA } from "@/shared/ui/mapa-config";
+import { AVISO_SIN_MAPA, ESTILO_MAPA } from "@/shared/ui/mapa-config";
 import { comprobarTextosDelMapaEnEspanol } from "./textos-del-mapa";
 
-// Pantalla 2, Mapa (M3): cada reclamo aparece como un pin y tocarlo abre su detalle.
+// Pantalla 2, Mapa (M3): cada reclamo aparece como un pin y tocarlo abre su detalle. También, el
+// nombre del mapa para un lector de pantalla y el aviso si no se puede cargar (#106).
 // Los reclamos se crean en la base antes de los tests y se borran al final (ver `reclamos-de-prueba.ts`).
 
 type ReclamosDePrueba = {
@@ -128,4 +129,43 @@ test("si la categoría elegida no tiene reclamos, lo avisa", async ({ page }) =>
 
   await expect(page.getByRole("status")).toHaveText(`No hay reclamos de ${nombre}.`);
   await expect(page.getByRole("link", { name: /^Reclamo \d+:/ })).toHaveCount(0);
+});
+
+test("el mapa tiene nombre en castellano, también donde se llega con Tab", async ({ page }) => {
+  await page.goto("/");
+
+  await expect(page.getByRole("region", { name: "Mapa de la ciudad de La Rioja", exact: true })).toBeVisible();
+  // MapLibre nombra "Map" a la parte del mapa que se enfoca con Tab y se mueve con las flechas.
+  await expect(page.locator("canvas.maplibregl-canvas")).toHaveAttribute("aria-label", "Mapa");
+  await expect(pin(page, reclamo("recibido"))).toBeVisible();
+  await expect(page.getByText(AVISO_SIN_MAPA)).toHaveCount(0);
+});
+
+test("si el mapa no se puede cargar, lo avisa y los pines se siguen viendo", async ({ page }) => {
+  // Como si OpenFreeMap no respondiera. Esta ruta se agrega después de la de `beforeEach`, así que gana.
+  await page.route(ESTILO_MAPA, (ruta) => ruta.abort());
+  await page.goto("/");
+
+  await expect(page.getByRole("alert").filter({ hasText: AVISO_SIN_MAPA })).toBeVisible();
+  await expect(pin(page, reclamo("recibido"))).toBeVisible();
+});
+
+test("si falla una tesela suelta, no avisa: el mapa se cargó", async ({ page }) => {
+  // Un estilo que sí carga, con teselas que no responden.
+  await page.route(ESTILO_MAPA, (ruta) =>
+    ruta.fulfill({
+      json: {
+        version: 8,
+        sources: { teselas: { type: "raster", tiles: ["https://teselas.e2e.test/{z}/{x}/{y}.png"], tileSize: 256 } },
+        layers: [{ id: "teselas", type: "raster", source: "teselas" }],
+      },
+    }),
+  );
+  const fallida = page.waitForEvent("requestfailed", (pedido) => pedido.url().startsWith("https://teselas.e2e.test/"));
+  await page.route("https://teselas.e2e.test/**", (ruta) => ruta.abort());
+  await page.goto("/");
+
+  await fallida;
+  await expect(pin(page, reclamo("recibido"))).toBeVisible();
+  await expect(page.getByText(AVISO_SIN_MAPA)).toHaveCount(0);
 });

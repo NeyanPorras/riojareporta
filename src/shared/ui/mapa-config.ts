@@ -10,6 +10,12 @@ export const CENTRO_LA_RIOJA: [longitud: number, latitud: number] = [-66.8558, -
 // Muestra el casco urbano completo; el usuario puede acercarse o alejarse.
 export const ZOOM_INICIAL = 13;
 
+/** Nombre del mapa para un lector de pantalla, cuando la pantalla no le da uno más preciso. */
+export const ETIQUETA_DEL_MAPA = "Mapa de la ciudad de La Rioja";
+
+/** Lo que se muestra sobre el mapa si no se pudo cargar (#106). */
+export const AVISO_SIN_MAPA = "No se pudo cargar el mapa. Revisá tu conexión y volvé a abrir la página.";
+
 // Textos que MapLibre pone en el mapa, en español (#158). Los lee un lector de pantalla y aparecen
 // al pasar el mouse. Con esta configuración, MapLibre muestra el botón de la atribución y el nombre
 // del mapa; los otros dos se traducen por si se usan más adelante. Las claves son las de
