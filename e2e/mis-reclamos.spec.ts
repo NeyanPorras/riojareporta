@@ -3,9 +3,8 @@ import { expect, test, type BrowserContext } from "@playwright/test";
 import { FOTO_DE_MIS_RECLAMOS } from "./mis-reclamos-de-prueba-foto";
 
 // Pantalla 5, Mis reclamos (R9): la lista de los reclamos del vecino, con su estado, y pantalla 6,
-// Detalle de mi reclamo (R10). Cada corrida
-// usa sus propias vecinas (ver `mis-reclamos-de-prueba.ts`), así no la afectan los reclamos que
-// crean los demás tests.
+// Detalle de mi reclamo (R10). Cada corrida usa sus propias vecinas (ver `mis-reclamos-de-prueba.ts`),
+// así no la afectan los reclamos que crean los demás tests.
 
 type Cookie = { name: string; value: string };
 type DatosDePrueba = {
