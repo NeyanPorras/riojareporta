@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import { expect, test, type Page } from "@playwright/test";
 import { AVISO_SIN_MAPA, ESTILO_MAPA } from "@/shared/ui/mapa-config";
 import { comprobarTextosDelMapaEnEspanol } from "./textos-del-mapa";
+import { esperarQueNoSeSuperpongan } from "./superposicion";
 
 // Pantalla 2, Mapa (M3): cada reclamo aparece como un pin y tocarlo abre su detalle. También, el
 // nombre del mapa para un lector de pantalla y el aviso si no se puede cargar (#106).
@@ -141,8 +142,15 @@ test("si el mapa no se puede cargar, lo avisa y los pines se siguen viendo", asy
   await page.route(ESTILO_MAPA, (ruta) => ruta.abort());
   await page.goto("/");
 
-  await expect(page.getByRole("alert").filter({ hasText: AVISO_SIN_MAPA })).toBeVisible();
-  await expect(pin(page, reclamo("recibido"))).toBeVisible();
+  const aviso = page.getByRole("alert").filter({ hasText: AVISO_SIN_MAPA });
+  await expect(aviso).toBeVisible();
+  // Con el mapa en blanco, los pines son lo único que queda: el aviso no los tapa, ni al botón.
+  for (const estado of ["recibido", "en_proceso"]) {
+    await expect(pin(page, reclamo(estado))).toBeVisible();
+    await esperarQueNoSeSuperpongan(aviso, pin(page, reclamo(estado)));
+  }
+  await esperarQueNoSeSuperpongan(aviso, page.getByRole("link", { name: "+ Nuevo reclamo" }));
+  await esperarQueNoSeSuperpongan(aviso, page.locator("summary.maplibregl-ctrl-attrib-button"));
 });
 
 test("si falla una tesela suelta, no avisa: el mapa se cargó", async ({ page }) => {

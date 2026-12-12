@@ -44,6 +44,11 @@ type MapaProps = {
   centro?: PuntoDelMapa;
   /** Nombre del mapa para un lector de pantalla. Si no se pasa, `ETIQUETA_DEL_MAPA`. */
   etiqueta?: string;
+  /**
+   * Clases para mover el aviso de "No se pudo cargar el mapa", por ejemplo `bottom-28` para dejar
+   * libre un botón que la pantalla pone sobre la parte de abajo del mapa.
+   */
+  claseDelAviso?: string;
 };
 
 // Mapa base de la aplicación, centrado en la ciudad de La Rioja.
@@ -57,6 +62,7 @@ export function Mapa({
   pinAjustable,
   centro,
   etiqueta = ETIQUETA_DEL_MAPA,
+  claseDelAviso,
 }: MapaProps) {
   const contenedor = useRef<HTMLDivElement>(null);
   const router = useRouter();
@@ -184,11 +190,16 @@ export function Mapa({
     <div role="region" aria-label={etiqueta} className={cn("relative flex h-96 w-full flex-col", className)}>
       <div ref={contenedor} className="min-h-0 flex-1" />
       {sinMapa && (
-        // En el medio, donde el mapa quedó en blanco. Arriba van los avisos de cada pantalla, como el
-        // de M4 cuando no hay reclamos. No recibe toques: un pin que quede debajo se sigue pudiendo tocar.
+        // Abajo, justo sobre el botón de la atribución de MapLibre: el mapa se centra en lo que muestra
+        // (en G6, el reclamo), así que el medio es donde están los pines, y con el mapa en blanco son lo
+        // único que queda. Arriba van los avisos de cada pantalla, como el de M4 cuando no hay reclamos.
+        // No recibe toques: si algo queda debajo, se sigue pudiendo tocar.
         <p
           role="alert"
-          className="pointer-events-none absolute inset-x-4 top-1/2 z-10 mx-auto max-w-sm -translate-y-1/2 rounded-lg bg-background/95 p-3 text-center text-sm shadow"
+          className={cn(
+            "pointer-events-none absolute inset-x-4 bottom-9 z-10 mx-auto max-w-sm rounded-lg bg-background/95 p-3 text-center text-sm shadow",
+            claseDelAviso,
+          )}
         >
           {AVISO_SIN_MAPA}
         </p>
