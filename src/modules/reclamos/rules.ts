@@ -1,6 +1,8 @@
 // Reglas de negocio del módulo `reclamos`: funciones puras, sin base de datos ni pantalla.
 
 import type { EstadoReclamo } from "@/shared/db/schema";
+import { fechaYHoraDelHistorial } from "@/shared/ui/fecha";
+import { NOMBRE_DEL_ESTADO } from "@/shared/ui/nombre-del-estado";
 
 /** Cantidad mínima de fotos de un reclamo. */
 export const MIN_FOTOS = 1;
@@ -154,11 +156,27 @@ export function puedeAnular(estado: EstadoReclamo): boolean {
   return estado === ESTADO_ANULABLE;
 }
 
+/** Dirección de la pantalla 6, Detalle de mi reclamo (R10): se abre al tocar un reclamo de "Mis reclamos". */
+export function direccionDeMiReclamo(id: number): string {
+  return `/mis-reclamos/${id}`;
+}
+
+/** Un registro del historial de estados, como lo ve el vecino en el detalle de su reclamo (R10). */
+export type EntradaDeMiHistorial = {
+  estadoNuevo: EstadoReclamo;
+  observacion: string | null;
+  creadoEn: Date;
+};
+
 /**
- * Indica si un reclamo de "Mis reclamos" (R9) abre su detalle al tocarlo. Los anulados no: el
- * detalle público (pantalla 3) no los muestra. Cuando exista el detalle de mi reclamo (R10,
- * pantalla 6), los anulados pueden abrirlo.
+ * Una línea del historial del detalle de mi reclamo, como en el wireframe: "Recibido · 12/03/2026
+ * 10:41", y la observación del operador si la escribió: "Rechazado · 13/03/2026 09:12 · "No es
+ * un espacio público"". No dice quién hizo el cambio: el vecino necesita saber qué pasó con su
+ * reclamo, no el nombre del operador.
  */
-export function seAbreDesdeMisReclamos(estado: EstadoReclamo): boolean {
-  return estado !== "anulado";
+export function lineaDeMiHistorial(entrada: EntradaDeMiHistorial): string {
+  const partes = [NOMBRE_DEL_ESTADO[entrada.estadoNuevo], fechaYHoraDelHistorial(entrada.creadoEn)];
+  const observacion = entrada.observacion?.trim();
+  if (observacion) partes.push(`"${observacion}"`);
+  return partes.join(" · ");
 }

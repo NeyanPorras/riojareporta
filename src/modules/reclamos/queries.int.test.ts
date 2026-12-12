@@ -4,9 +4,9 @@ import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { db } from "@/shared/db";
 import { cargarDatosIniciales } from "@/shared/db/datos-iniciales";
-import { area, categoria, reclamo, reclamoFoto, usuario } from "@/shared/db/schema";
+import { adhesion, area, categoria, historialEstado, reclamo, reclamoFoto, usuario } from "@/shared/db/schema";
 import { limpiarBase } from "@/shared/db/tests/limpiar-base";
-import { obtenerCategoriasParaReclamar, obtenerMisReclamos } from "./queries";
+import { obtenerCategoriasParaReclamar, obtenerMiReclamo, obtenerMisReclamos } from "./queries";
 
 beforeEach(limpiarBase);
 
@@ -116,5 +116,116 @@ describe("obtenerMisReclamos", () => {
     await crear("vecino", bache, "recibido", "2026-03-12T12:00:00Z");
 
     expect(await obtenerMisReclamos("vecina")).toEqual([]);
+  });
+});
+
+describe("obtenerMiReclamo", () => {
+  const PLAZA = { x: -66.8558, y: -29.4131 };
+  let bache: number;
+
+  beforeEach(async () => {
+    await cargarDatosIniciales(db);
+    const categorias = await db.select({ id: categoria.id, nombre: categoria.nombre }).from(categoria);
+    bache = categorias.find((c) => c.nombre === "Bache")!.id;
+    await db.insert(usuario).values([
+      { id: "vecina", nombre: "Vecina", email: "vecina@ejemplo.com" },
+      { id: "vecino", nombre: "Vecino", email: "vecino@ejemplo.com" },
+      { id: "otra", nombre: "Otra", email: "otra@ejemplo.com" },
+    ]);
+  });
+
+  async function crear(
+    usuarioId: string,
+    datos: Partial<Pick<typeof reclamo.$inferInsert, "estado" | "direccion" | "descripcion">> = {},
+  ) {
+    const [{ id }] = await db
+      .insert(reclamo)
+      .values({ usuarioId, categoriaId: bache, ubicacion: PLAZA, creadoEn: new Date("2026-03-12T13:41:00Z"), ...datos })
+      .returning({ id: reclamo.id });
+    return id;
+  }
+
+  it("devuelve los datos, las fotos en orden, las adhesiones y el historial del más viejo al más nuevo", async () => {
+    const id = await crear("vecina", {
+      estado: "en_proceso",
+      direccion: "Calle Flor del Aire 450",
+      descripcion: "Un pozo grande",
+    });
+    await db.insert(reclamoFoto).values([
+      { reclamoId: id, url: "https://fotos/primera.jpg" },
+      { reclamoId: id, url: "https://fotos/segunda.jpg" },
+    ]);
+    await db.insert(adhesion).values([
+      { reclamoId: id, usuarioId: "vecino" },
+      { reclamoId: id, usuarioId: "otra" },
+    ]);
+    // Se cargan al revés, para comprobar que se ordenan por fecha.
+    await db.insert(historialEstado).values([
+      {
+        reclamoId: id,
+        usuarioId: "otra",
+        estadoAnterior: "recibido",
+        estadoNuevo: "en_proceso",
+        observacion: "Se asignó cuadrilla",
+        creadoEn: new Date("2026-03-13T12:12:00Z"),
+      },
+      { reclamoId: id, usuarioId: "vecina", estadoNuevo: "recibido", creadoEn: new Date("2026-03-12T13:41:00Z") },
+    ]);
+
+    expect(await obtenerMiReclamo(id, "vecina")).toStrictEqual({
+      id,
+      categoria: "Bache",
+      estado: "en_proceso",
+      direccion: "Calle Flor del Aire 450",
+      descripcion: "Un pozo grande",
+      creadoEn: new Date("2026-03-12T13:41:00Z"),
+      fotos: ["https://fotos/primera.jpg", "https://fotos/segunda.jpg"],
+      adhesiones: 2,
+      historial: [
+        { estadoNuevo: "recibido", observacion: null, creadoEn: new Date("2026-03-12T13:41:00Z") },
+        { estadoNuevo: "en_proceso", observacion: "Se asignó cuadrilla", creadoEn: new Date("2026-03-13T12:12:00Z") },
+      ],
+    });
+  });
+
+  it("con dos cambios a la misma hora, los ordena en el orden en que se hicieron", async () => {
+    const id = await crear("vecina", { estado: "anulado" });
+    const mismaHora = new Date("2026-03-12T13:41:00Z");
+    await db.insert(historialEstado).values({ reclamoId: id, usuarioId: "vecina", estadoNuevo: "recibido", creadoEn: mismaHora });
+    await db
+      .insert(historialEstado)
+      .values({ reclamoId: id, usuarioId: "vecina", estadoAnterior: "recibido", estadoNuevo: "anulado", creadoEn: mismaHora });
+
+    const mio = await obtenerMiReclamo(id, "vecina");
+
+    expect(mio?.historial.map((entrada) => entrada.estadoNuevo)).toEqual(["recibido", "anulado"]);
+  });
+
+  it("abre un reclamo anulado, a diferencia del detalle público", async () => {
+    const id = await crear("vecina", { estado: "anulado" });
+
+    expect((await obtenerMiReclamo(id, "vecina"))?.estado).toBe("anulado");
+  });
+
+  it("sin fotos, adhesiones ni historial, devuelve listas vacías y cero", async () => {
+    const id = await crear("vecina");
+
+    expect(await obtenerMiReclamo(id, "vecina")).toMatchObject({
+      direccion: null,
+      descripcion: null,
+      fotos: [],
+      adhesiones: 0,
+      historial: [],
+    });
+  });
+
+  it("no devuelve el reclamo de otro vecino", async () => {
+    const id = await crear("vecino");
+
+    expect(await obtenerMiReclamo(id, "vecina")).toBeUndefined();
+  });
+
+  it("no devuelve un reclamo que no existe", async () => {
+    expect(await obtenerMiReclamo(999_999, "vecina")).toBeUndefined();
   });
 });

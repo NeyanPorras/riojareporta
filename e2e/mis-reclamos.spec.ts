@@ -2,7 +2,8 @@ import { execFileSync } from "node:child_process";
 import { expect, test, type BrowserContext } from "@playwright/test";
 import { FOTO_DE_MIS_RECLAMOS } from "./mis-reclamos-de-prueba-foto";
 
-// Pantalla 5, Mis reclamos (R9): la lista de los reclamos del vecino, con su estado. Cada corrida
+// Pantalla 5, Mis reclamos (R9): la lista de los reclamos del vecino, con su estado, y pantalla 6,
+// Detalle de mi reclamo (R10). Cada corrida
 // usa sus propias vecinas (ver `mis-reclamos-de-prueba.ts`), así no la afectan los reclamos que
 // crean los demás tests.
 
@@ -64,21 +65,76 @@ test("lista solo los reclamos de la vecina, del más nuevo al más viejo, con su
   // La miniatura es la foto del reclamo; los que no tienen foto muestran un recuadro vacío.
   await expect(filas.first().locator("img")).toHaveAttribute("src", FOTO_DE_MIS_RECLAMOS);
   await expect(filas.nth(1).locator("img")).toHaveCount(0);
-  // Solo el anulado no es un enlace: el detalle público no muestra los anulados (ver `seAbreDesdeMisReclamos`).
-  await expect(filas.nth(0).getByRole("link")).toHaveCount(1);
-  await expect(filas.nth(1).getByRole("link")).toHaveCount(1);
-  await expect(filas.nth(2).getByRole("link")).toHaveCount(1);
-  await expect(filas.nth(3).getByRole("link")).toHaveCount(0);
+  // Todas las filas abren el detalle de mi reclamo, también la del anulado.
+  for (const [i, id] of [recibido, enProceso, resuelto, anulado].entries()) {
+    await expect(filas.nth(i).getByRole("link")).toHaveAttribute("href", `/mis-reclamos/${id}`);
+  }
 });
 
-test("tocar un reclamo abre su detalle", async ({ page, context, baseURL }) => {
+// Pantalla 6, Detalle de mi reclamo (R10).
+
+test("tocar un reclamo abre su detalle, con los datos y el historial de estados", async ({ page, context, baseURL }) => {
+  const { enProceso } = datos.reclamos;
   await ingresarCon(context, datos.cookieConReclamos, baseURL);
   await page.goto("/mis-reclamos");
 
-  await page.getByRole("link", { name: new RegExp(`Reclamo ${datos.reclamos.enProceso} `) }).click();
+  await page.getByRole("link", { name: new RegExp(`Reclamo ${enProceso} `) }).click();
 
-  await expect(page).toHaveURL(new RegExp(`/reclamos/${datos.reclamos.enProceso}$`));
-  await expect(page.getByRole("heading", { level: 1, name: `Reclamo ${datos.reclamos.enProceso}` })).toBeVisible();
+  await expect(page).toHaveURL(new RegExp(`/mis-reclamos/${enProceso}$`));
+  await expect(page.getByRole("heading", { level: 1, name: `Mi reclamo ${enProceso}` })).toBeVisible();
+  await expect(page.getByText("Este reclamo no tiene fotos.")).toBeVisible();
+  const datosDelReclamo = page.locator("dl");
+  await expect(datosDelReclamo).toContainText("CategoríaPoda");
+  await expect(datosDelReclamo).toContainText("EstadoEn proceso");
+  await expect(datosDelReclamo).toContainText("DirecciónCalle Flor del Aire 450");
+  await expect(datosDelReclamo).toContainText("DescripciónUna rama grande tapa la vereda.");
+  await expect(datosDelReclamo).toContainText("Fecha02/03/2026");
+  await expect(datosDelReclamo).toContainText("AdhesionesTodavía nadie adhirió");
+  // Del más viejo al más nuevo, en la hora de La Rioja, sin decir quién hizo el cambio.
+  await expect(page.getByRole("list", { name: "Historial" }).getByRole("listitem")).toHaveText([
+    "Recibido · 02/03/2026 10:00",
+    'En proceso · 03/03/2026 09:12 · "Se asignó cuadrilla"',
+  ]);
+
+  await page.getByRole("link", { name: "← Mis reclamos" }).click();
+  await expect(page).toHaveURL(/\/mis-reclamos$/);
+});
+
+test("un reclamo anulado también abre su detalle", async ({ page, context, baseURL }) => {
+  const { anulado } = datos.reclamos;
+  await ingresarCon(context, datos.cookieConReclamos, baseURL);
+  await page.goto("/mis-reclamos");
+
+  await page.getByRole("link", { name: new RegExp(`Reclamo ${anulado} `) }).click();
+
+  await expect(page.getByRole("heading", { level: 1, name: `Mi reclamo ${anulado}` })).toBeVisible();
+  await expect(page.locator("dl")).toContainText("EstadoAnulado");
+  await expect(page.getByRole("list", { name: "Historial" }).getByRole("listitem")).toHaveText([
+    "Recibido · 11/02/2026 10:00",
+    "Anulado · 11/02/2026 11:30",
+  ]);
+});
+
+test("muestra las fotos del reclamo", async ({ page, context, baseURL }) => {
+  await page.route("https://almacenamiento.e2e.test/**", (ruta) =>
+    ruta.fulfill({ status: 200, contentType: "image/png", body: PNG }),
+  );
+  await ingresarCon(context, datos.cookieConReclamos, baseURL);
+  await page.goto(`/mis-reclamos/${datos.reclamos.recibido}`);
+
+  await expect(page.getByRole("list", { name: "Fotos del reclamo" }).getByRole("img", { name: "Foto 1 de 1" })).toHaveAttribute(
+    "src",
+    FOTO_DE_MIS_RECLAMOS,
+  );
+});
+
+test("el reclamo de otro vecino no se encuentra", async ({ page, context, baseURL }) => {
+  await ingresarCon(context, datos.cookieConReclamos, baseURL);
+  await page.goto(`/mis-reclamos/${datos.ajeno}`);
+
+  await expect(page.getByRole("heading", { level: 1, name: "No encontramos ese reclamo" })).toBeVisible();
+  await page.getByRole("link", { name: "Volver a Mis reclamos" }).click();
+  await expect(page).toHaveURL(/\/mis-reclamos$/);
 });
 
 test("sin reclamos, avisa y ofrece hacer uno", async ({ page, context, baseURL }) => {
@@ -102,6 +158,12 @@ test("desde el mapa se llega a Mis reclamos", async ({ page, context, baseURL })
 
 test("sin sesión, lleva al ingreso", async ({ page }) => {
   await page.goto("/mis-reclamos");
+
+  await expect(page).toHaveURL(/\/ingreso$/);
+});
+
+test("sin sesión, el detalle de mi reclamo también lleva al ingreso", async ({ page }) => {
+  await page.goto(`/mis-reclamos/${datos.reclamos.enProceso}`);
 
   await expect(page).toHaveURL(/\/ingreso$/);
 });

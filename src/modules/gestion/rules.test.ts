@@ -7,7 +7,6 @@ import {
   ESTADOS_DE_LA_BANDEJA,
   estadosSiguientes,
   filtroDeLaBandeja,
-  fechaYHoraDelHistorial,
   LARGO_MAXIMO_DE_LA_OBSERVACION,
   LARGO_MAXIMO_DEL_NOMBRE,
   LARGO_MAXIMO_DEL_NOMBRE_DE_AREA,
@@ -211,14 +210,6 @@ describe("validarArea", () => {
       ok: false,
       errores: { nombre: `El nombre puede tener hasta ${LARGO_MAXIMO_DEL_NOMBRE_DE_AREA} caracteres.` },
     });
-  });
-});
-
-describe("fechaYHoraDelHistorial", () => {
-  it("muestra el día y la hora de La Rioja, en 24 horas", () => {
-    // 13:41 en UTC son las 10:41 en La Rioja (UTC−3).
-    expect(fechaYHoraDelHistorial(new Date("2026-03-12T13:41:00Z"))).toBe("12/03/2026 10:41");
-    expect(fechaYHoraDelHistorial(new Date("2026-03-13T02:05:00Z"))).toBe("12/03/2026 23:05");
   });
 });
 
