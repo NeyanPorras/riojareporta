@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { obtenerUsuarioConSesion, RUTA_INGRESO } from "@/shared/auth";
 import type { EstadoReclamo, Rol } from "@/shared/db/schema";
+import { FotosDelReclamo } from "@/shared/ui/fotos-del-reclamo";
 import { NOMBRE_DEL_ESTADO } from "@/shared/ui/nombre-del-estado";
 import { obtenerDetalleDelReclamo } from "../detalle";
 import { obtenerSituacionDeAdhesion } from "../queries";
@@ -39,24 +40,7 @@ async function Detalle({ id }: { id: Promise<string> }) {
     <article className="flex flex-col gap-4 p-4">
       <h1 className="text-lg font-semibold">Reclamo {reclamo.id}</h1>
 
-      {reclamo.fotos.length > 0 ? (
-        <ul aria-label="Fotos del reclamo" className="flex snap-x gap-2 overflow-x-auto">
-          {reclamo.fotos.map((foto, i) => (
-            <li key={foto} className="w-4/5 shrink-0 snap-start">
-              {/* Las fotos están en Supabase Storage y ya se comprimieron al subirlas (R3). */}
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={foto}
-                alt={`Foto ${i + 1} de ${reclamo.fotos.length}`}
-                loading="lazy"
-                className="aspect-[4/3] w-full rounded-lg bg-muted object-cover"
-              />
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="rounded-lg bg-muted p-4 text-sm text-muted-foreground">Este reclamo no tiene fotos.</p>
-      )}
+      <FotosDelReclamo fotos={reclamo.fotos} />
 
       <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
         <dt className="text-muted-foreground">Categoría</dt>
