@@ -136,7 +136,7 @@ Para prepararlo, en el proyecto de Supabase del equipo:
 
 La URL firmada vence a los 5 minutos y lleva el tipo de la foto en la firma: hay que subirla con un `PUT` y el mismo `Content-Type`. Cada foto se guarda en `reclamos/<id aleatorio>.<extensión>`: el enlace es público, así que no lleva el id del usuario. De quién es cada foto queda en la base.
 
-Con las variables cargadas, `npm run test:int` también sube una foto de prueba al bucket, comprueba que se ve por su enlace y que el bucket rechaza otros tipos y fotos de más de 5 MB, y después la borra (`src/shared/storage/almacenamiento.int.test.ts`). Sin las variables, esa prueba se saltea, como pasa en GitHub Actions.
+Con las variables cargadas, `npm run test:int` también sube una foto de prueba al bucket, comprueba que se ve por su enlace y que el bucket rechaza otros tipos y fotos de más de 5 MB, cada uno con su código de error, y después la borra (`src/shared/storage/almacenamiento.int.test.ts`). Sin las variables, esa prueba se saltea, como pasa en GitHub Actions.
 
 ### Tests de integración
 
