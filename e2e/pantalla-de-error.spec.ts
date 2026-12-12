@@ -11,7 +11,11 @@ import { ARCHIVO_SESION_ADMINISTRADOR, ARCHIVO_SESION_VECINO } from "./sesiones"
 
 const NUEVA_CATEGORIA = "/administracion/categorias/nueva";
 
-test.use({ storageState: ARCHIVO_SESION_ADMINISTRADOR });
+// Sin service worker: `page.route` no ve lo que pasa por él (lo avisa la documentación de Playwright).
+// Si el botón se toca antes de que cargue React, el formulario se envía como una navegación, el
+// service worker de la app la reenvía y la categoría se crea de verdad. Pasó en GitHub Actions: la
+// segunda prueba falló y la categoría apareció en el paso 1 del nuevo reclamo (#178).
+test.use({ storageState: ARCHIVO_SESION_ADMINISTRADOR, serviceWorkers: "block" });
 
 async function completarCategoria(page: Page) {
   await page.goto(NUEVA_CATEGORIA);
