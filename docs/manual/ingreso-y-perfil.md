@@ -66,13 +66,13 @@ Cada uno llega a su pantalla principal:
 - **Vecino:** al mapa con los reclamos. Si tocaste "Ingresá" en el detalle de un reclamo para decir "Yo también", volvés a ese reclamo.
 - **Operador o administrador:** a la bandeja de reclamos.
 
-Toda cuenta nueva es de vecino. Para el personal de la municipalidad: primero creá tu cuenta como cualquier vecino, y después un administrador te da de alta como operador de tu área, en Administración → Operadores. La próxima vez que entres, llegás a la bandeja.
+Toda cuenta nueva es de vecino. Para el personal de la municipalidad: primero entrá una vez con "Entrar con Google", y después un administrador te da de alta como operador de tu área, en Administración → Operadores. Tiene que ser con Google, porque así tu correo queda verificado: a una cuenta creada con correo y contraseña no se la puede hacer operador. La próxima vez que entres, llegás a la bandeja.
 
 ## Pantalla 7, Perfil
 
-<img src="capturas/perfil.png" alt="Pantalla de perfil con la inicial, el nombre, el correo y el botón Cerrar sesión" width="280">
+<img src="capturas/perfil.png" alt="Pantalla de perfil con la inicial, el nombre, el correo, el botón Cerrar sesión y la barra de pestañas" width="280">
 
-La pantalla "Perfil" muestra la inicial de tu nombre, tu nombre y tu correo. La puede abrir cualquiera con una sesión iniciada, sea vecino, operador o administrador. Por ahora se abre agregando `/perfil` a la dirección de la app.
+La pantalla "Perfil" muestra la inicial de tu nombre, tu nombre y tu correo. La puede abrir cualquiera con una sesión iniciada, sea vecino, operador o administrador. El vecino la abre con la pestaña "Perfil", en la barra de abajo de la pantalla, junto a "Mapa" y "Mis reclamos". El panel municipal todavía no tiene un enlace al perfil: el operador y el administrador lo abren agregando `/perfil` a la dirección de la app.
 
 ### Cerrar la sesión
 

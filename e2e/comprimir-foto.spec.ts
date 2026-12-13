@@ -1,11 +1,13 @@
 import { expect, test, type Page } from "@playwright/test";
-import { ARCHIVO_SESION_VECINO } from "./sesiones";
+import { sesionParaSubirFotos } from "./sesiones";
 
 // Prueba la compresión de fotos (R3) en un navegador de verdad, porque necesita canvas, a través
 // de la pantalla que la usa: el paso 2 del nuevo reclamo (R6). Cada foto se elige con "Elegir de
 // la galería", y el test mira lo que la pantalla sube al almacenamiento (#125).
 
-test.use({ storageState: ARCHIVO_SESION_VECINO });
+// Sube fotos: cada test usa una de las vecinas que suben fotos, no la vecina que comparten todos,
+// así no gasta su cupo de 50 fotos por día (#188).
+test.use({ storageState: async ({}, usar, testInfo) => usar(sesionParaSubirFotos(testInfo)) });
 
 /** Una foto que la pantalla subió: su tipo y sus bytes, tal como salieron del navegador. */
 type Subida = { tipo: string; bytes: Buffer };
