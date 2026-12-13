@@ -3,7 +3,7 @@
 - **Fecha:** 2026-12-13
 - **Integrante:** Kevin
 - **Módulo:** gestion (G4) / tests de punta a punta
-- **Pull request:** # (se completa al abrirlo; issue #210)
+- **Pull request:** #217 (issue #210)
 
 ## Qué pasó
 El test "con el teclado, cada flecha cambia el estado y el foco sigue en el selector" (`e2e/bandeja.spec.ts`) fallaba de vez en cuando en celular, en corridas completas: después de la flecha, la dirección no cambiaba a `?estado=recibido` en los 5 segundos que espera el `expect`.
