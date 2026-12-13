@@ -1,10 +1,9 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
-import { ESTILO_MAPA } from "@/shared/ui/mapa-config";
 import { NOMBRE_DEL_ESTADO } from "@/shared/ui/nombre-del-estado";
 import { simularAlmacenamiento } from "./fotos-de-prueba";
-import { numerosFijos, seccionDelManual } from "./manual-de-prueba";
+import { mapaListoParaLaCaptura, numerosFijos, seccionDelManual, simularMapa } from "./manual-de-prueba";
 import { borrarVecinas, crearVecina, type Vecina } from "./recorrido-de-prueba";
 
 // Manual de usuario, sección "Nuevo reclamo y Mis reclamos" (C5): `docs/manual/nuevo-reclamo-y-mis-reclamos.md`.
@@ -17,38 +16,15 @@ import { borrarVecinas, crearVecina, type Vecina } from "./recorrido-de-prueba";
 // No envía ningún reclamo ni anula ninguno: eso ya lo prueban `crear-y-ver-mi-reclamo.spec.ts` y
 // `mis-reclamos.spec.ts`. Así los datos de prueba quedan iguales para todos los tests de este archivo.
 
-const { citadoYVisible, capturar, capturasExisten, manual } = seccionDelManual("nuevo-reclamo-y-mis-reclamos.md");
+const { cadaCitadoSeComprueba, citadoYVisible, capturar, capturasExisten, manual } = seccionDelManual("nuevo-reclamo-y-mis-reclamos.md");
 
 /** Foto de ejemplo para las capturas: un bache dibujado, no una foto de verdad. */
 const FOTO = { name: "bache.jpg", mimeType: "image/jpeg", buffer: readFileSync("e2e/foto-del-manual.jpg") };
-
-/**
- * El mapa de fondo es de OpenFreeMap. Como en los demás tests, se reemplaza por un estilo sin calles,
- * para no depender de un servicio externo. Al sacar las capturas no se reemplaza, para que muestren
- * el mapa de verdad, con sus calles (ver `abrir`).
- */
-async function simularMapa(page: Page) {
-  await page.route(ESTILO_MAPA, (ruta) =>
-    ruta.fulfill({
-      json: { version: 8, sources: {}, layers: [{ id: "fondo", type: "background", paint: { "background-color": "#eceee8" } }] },
-    }),
-  );
-}
 
 /** Para las líneas del historial, que el manual muestra como código (`…`) porque llevan sus propias comillas. */
 async function lineaDelHistorial(page: Page, linea: string) {
   expect(manual(), `el manual muestra \`${linea}\``).toContain(`\`${linea}\``);
   await expect(page.getByRole("list", { name: "Historial" }).getByText(linea, { exact: true })).toBeVisible();
-}
-
-/**
- * Antes de una captura con el mapa: que carguen sus calles y que termine de moverse hasta el pin.
- * Solo al sacar las capturas; si no, el test no espera.
- */
-async function mapaListoParaLaCaptura(page: Page) {
-  if (!process.env.ACTUALIZAR_CAPTURAS) return;
-  await page.waitForLoadState("networkidle");
-  await page.waitForTimeout(1000);
 }
 
 /**
@@ -63,6 +39,13 @@ function lugarDelProceso(desplazamiento = 0) {
     longitude: -66.92 + Math.floor(indice / 4) * 0.005,
   };
 }
+
+test("cada texto que cita el manual se comprueba en este test", () => {
+  cadaCitadoSeComprueba("e2e/manual-nuevo-reclamo-y-mis-reclamos.spec.ts", {
+    Rechazado: "se compara con `NOMBRE_DEL_ESTADO.rechazado`, en la lista de Mis reclamos",
+    "Yo también": "es de la pantalla 3: lo comprueba `manual-mapa-y-adhesiones.spec.ts`",
+  });
+});
 
 test("cada captura que muestra el manual existe", () => {
   capturasExisten();
@@ -81,7 +64,7 @@ test.describe("Pantalla 4, Nuevo reclamo", () => {
 
   async function abrir(page: Page, context: BrowserContext, baseURL: string | undefined) {
     await context.addCookies([{ ...vecina.cookie, url: baseURL! }]);
-    if (!process.env.ACTUALIZAR_CAPTURAS) await simularMapa(page);
+    await simularMapa(page);
     await simularAlmacenamiento(page);
   }
 
