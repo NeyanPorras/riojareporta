@@ -18,7 +18,7 @@ export async function PantallaMisReclamos() {
   const reclamos = await obtenerMisReclamos(usuario.id);
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col">
+    <main className="mx-auto flex min-h-full w-full max-w-md flex-col">
       <header className="flex items-center border-b px-4 py-3">
         <Link href="/" className="text-sm font-medium underline-offset-4 hover:underline">
           ← Volver al mapa

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { PantallaMisReclamos } from "@/modules/reclamos";
+import { ConPestanas } from "../con-pestanas";
 
 export const metadata: Metadata = {
   title: "Mis reclamos · RiojaReporta",
@@ -9,8 +10,10 @@ export const metadata: Metadata = {
 // La pantalla lee la sesión y los reclamos en cada pedido, así que va dentro de un Suspense (cacheComponents).
 export default function MisReclamos() {
   return (
-    <Suspense fallback={null}>
-      <PantallaMisReclamos />
-    </Suspense>
+    <ConPestanas>
+      <Suspense fallback={null}>
+        <PantallaMisReclamos />
+      </Suspense>
+    </ConPestanas>
   );
 }

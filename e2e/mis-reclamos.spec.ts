@@ -146,11 +146,11 @@ test("sin reclamos, avisa y ofrece hacer uno", async ({ page, context, baseURL }
   await expect(page).toHaveURL(/\/reclamos\/nuevo$/);
 });
 
-test("desde el mapa se llega a Mis reclamos", async ({ page, context, baseURL }) => {
+test("desde el mapa se llega a Mis reclamos, con la pestaña de abajo", async ({ page, context, baseURL }) => {
   await ingresarCon(context, datos.cookieSinReclamos, baseURL);
   await page.goto("/");
 
-  await page.getByRole("link", { name: "Mis reclamos" }).click();
+  await page.getByRole("navigation", { name: "Secciones" }).getByRole("link", { name: "Mis reclamos" }).click();
 
   await expect(page).toHaveURL(/\/mis-reclamos$/);
   await expect(page.getByRole("heading", { level: 1, name: "Mis reclamos" })).toBeVisible();
