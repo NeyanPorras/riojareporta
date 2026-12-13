@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { expect, test, type Page } from "@playwright/test";
 import { irAlPaso3, simularMapa } from "./nuevo-reclamo-de-prueba";
-import { ARCHIVO_SESION_VECINO } from "./sesiones";
+import { sesionParaSubirFotos } from "./sesiones";
 import { comprobarTextosDelMapaEnEspanol } from "./textos-del-mapa";
 
 // Pantalla 4, Nuevo reclamo, paso 3 (R7): la ubicación por GPS con el pin ajustable, y el aviso de
@@ -9,7 +9,8 @@ import { comprobarTextosDelMapaEnEspanol } from "./textos-del-mapa";
 // simula el GPS del navegador: con `geolocation` y el permiso, el navegador "está" en ese lugar;
 // sin el permiso, el pedido de ubicación falla como cuando el vecino no lo da.
 
-test.use({ storageState: ARCHIVO_SESION_VECINO });
+// Cada test sube una foto en el paso 2: usa una de las vecinas que suben fotos, para no llegar al límite por día (#188).
+test.use({ storageState: async ({}, usar, testInfo) => usar(sesionParaSubirFotos(testInfo)) });
 
 // Cerca de la plaza 25 de Mayo, en la ciudad de La Rioja.
 const EN_LA_RIOJA = { latitude: -29.4125, longitude: -66.8562 };

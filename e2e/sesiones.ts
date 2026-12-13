@@ -1,3 +1,5 @@
+import type { TestInfo } from "@playwright/test";
+
 // Sesiones que prepara `sesion.setup.ts` antes de los tests de punta a punta.
 // Los tests que necesitan una la usan con `test.use({ storageState: ARCHIVO_SESION_VECINO })`.
 export const ARCHIVO_SESION_VECINO = "playwright/.auth/vecino.json";
@@ -9,3 +11,26 @@ export const ARCHIVO_SESION_ADMINISTRADOR = "playwright/.auth/administrador.json
  * (`celular` o `escritorio`): cerrar sesión la borra, así que no puede ser la que comparten los demás.
  */
 export const archivoSesionParaCerrar = (proyecto: string) => `playwright/.auth/cierre-${proyecto}.json`;
+
+/**
+ * Cuántas vecinas prepara `sesion.setup.ts` para los tests que suben fotos. La app le permite a cada
+ * vecino 50 fotos por día (#182): si todos esos tests usaran la misma vecina, una suite larga o
+ * repetida llegaría al límite y la foto del paso 2 no aparecería (#188).
+ */
+export const VECINAS_QUE_SUBEN_FOTOS = 12;
+
+/** Archivo de la sesión de la vecina número `n` (de 0 a `VECINAS_QUE_SUBEN_FOTOS - 1`) que sube fotos. */
+export const archivoSesionQueSubeFotos = (n: number) => `playwright/.auth/fotos-${n}.json`;
+
+/**
+ * La sesión que usa un test que sube fotos. Cada test, en cada repetición y en cada reintento, toma
+ * una de las vecinas que suben fotos, siempre la misma para ese test: así las subidas se reparten y
+ * ninguna vecina llega al límite, corra con los procesos que corra. Se usa con
+ * `test.use({ storageState: async ({}, usar, testInfo) => usar(sesionParaSubirFotos(testInfo)) })`.
+ */
+export function sesionParaSubirFotos(testInfo: TestInfo): string {
+  const clave = `${testInfo.testId}:${testInfo.repeatEachIndex}:${testInfo.retry}`;
+  let hash = 0;
+  for (const letra of clave) hash = (hash * 31 + letra.charCodeAt(0)) >>> 0;
+  return archivoSesionQueSubeFotos(hash % VECINAS_QUE_SUBEN_FOTOS);
+}
