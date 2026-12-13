@@ -25,6 +25,8 @@ test("se pasa de una pantalla a otra con las pestañas, y la actual se ve marcad
   await expect(page).toHaveURL(/\/mis-reclamos$/);
   await expect(page.getByRole("heading", { level: 1, name: "Mis reclamos" })).toBeVisible();
   await expect(barra(page).getByRole("link", { name: "Mis reclamos" })).toHaveAttribute("aria-current", "page");
+  // Al mapa se vuelve con la pestaña: la pantalla no repite un enlace "Volver al mapa" (wireframe 5).
+  await expect(page.getByRole("link", { name: /Volver al mapa/ })).toHaveCount(0);
 
   await barra(page).getByRole("link", { name: "Perfil" }).click();
   await expect(page).toHaveURL(/\/perfil$/);
