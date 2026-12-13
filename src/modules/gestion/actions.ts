@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { esquemaIdDeReclamo } from "@/modules/mapa";
 import { requerirRol } from "@/shared/auth";
 import { db } from "@/shared/db";
+import { esIdPosible } from "@/shared/db/id";
 import { area, categoria, historialEstado, reclamo, usuario } from "@/shared/db/schema";
 import { NOMBRE_DEL_ESTADO } from "@/shared/ui/nombre-del-estado";
 import { obtenerEstadoParaCambiar } from "./queries";
@@ -138,7 +139,7 @@ export async function darDeAltaCategoria(id: number): Promise<void> {
 async function cambiarActiva(id: number, activa: boolean) {
   // Fuera de cualquier `try`: sin sesión, `requerirRol` lleva al ingreso lanzando un error.
   await requerirRol("administrador");
-  if (!Number.isSafeInteger(id)) return;
+  if (!esIdPosible(id)) return;
   if (!activa) {
     await db.update(categoria).set({ activa }).where(eq(categoria.id, id));
   } else {
@@ -182,7 +183,7 @@ async function guardarCategoria(datos: FormData, id?: number): Promise<EstadoDel
   const valores = { nombre: texto(datos.get("nombre")), areaId: texto(datos.get("areaId")) };
   const validada = validarCategoria(valores);
   if (!validada.ok) return { errores: validada.errores, valores };
-  if (id !== undefined && !Number.isSafeInteger(id)) redirect(RUTA_CATEGORIAS);
+  if (id !== undefined && !esIdPosible(id)) redirect(RUTA_CATEGORIAS);
 
   let resultado: ErroresDeCategoria | "no existe" | undefined;
   try {
@@ -269,7 +270,7 @@ export async function editarArea(
  */
 export async function darDeBajaArea(id: number): Promise<void> {
   await requerirRol("administrador");
-  if (!Number.isSafeInteger(id)) return;
+  if (!esIdPosible(id)) return;
   await db.transaction(async (tx) => {
     // Traba el área antes de mirar sus categorías (ver `trabarArea`).
     if (!(await trabarArea(tx, id))) return;
@@ -287,7 +288,7 @@ export async function darDeBajaArea(id: number): Promise<void> {
 /** Vuelve a ofrecer un área que estaba dada de baja. */
 export async function darDeAltaArea(id: number): Promise<void> {
   await requerirRol("administrador");
-  if (!Number.isSafeInteger(id)) return;
+  if (!esIdPosible(id)) return;
   await db.update(area).set({ activa: true }).where(eq(area.id, id));
   refresh();
 }
@@ -301,7 +302,7 @@ async function guardarArea(datos: FormData, id?: number): Promise<EstadoDelFormu
   if (!validada.ok) return { errores: validada.errores, valores };
 
   if (id !== undefined) {
-    const [actual] = Number.isSafeInteger(id) ? await db.select({ id: area.id }).from(area).where(eq(area.id, id)) : [];
+    const [actual] = esIdPosible(id) ? await db.select({ id: area.id }).from(area).where(eq(area.id, id)) : [];
     // Hoy no hay forma de borrar un área, pero por las dudas.
     if (!actual) redirect(RUTA_AREAS);
   }
