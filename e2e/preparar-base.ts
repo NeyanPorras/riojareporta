@@ -12,7 +12,10 @@
 //    un área, como lo haría un administrador (G10). El administrador también se registra como
 //    vecino y después se le cambia el rol: no tiene área. Cerrar sesión borra la sesión de la base,
 //    así que ese test no puede usar la de la vecina que comparten los demás, y como `celular` y
-//    `escritorio` corren a la vez, cada uno necesita la suya.
+//    `escritorio` corren a la vez, cada uno necesita la suya. Antes, los operadores de prueba de
+//    corridas anteriores vuelven a ser vecinos (#206): en la base de la computadora se acumulaban,
+//    uno por corrida, y la tabla de Operadores (G10) se hacía tan pesada que, con muchos tests a la
+//    vez, tardaba más de lo que esperan los tests en mostrarse.
 // 3. Escribe en la salida, como JSON, la cookie de la sesión de cada uno. La firma Better Auth con
 //    BETTER_AUTH_SECRET, la misma clave que usa la app que se prueba.
 import { loadEnvConfig } from "@next/env";
@@ -21,9 +24,11 @@ import { COOKIE_DE_SESION, registrarConSesion } from "./registrar-de-prueba";
 
 loadEnvConfig(process.cwd());
 
+const NOMBRE_DEL_OPERADOR = "Operador de prueba";
+
 async function main() {
   // Se importan después de leer los `.env`: necesitan DATABASE_URL y BETTER_AUTH_SECRET al cargarse.
-  const { eq } = await import("drizzle-orm");
+  const { and, eq, like } = await import("drizzle-orm");
   const { db } = await import("@/shared/db");
   const { cargarDatosIniciales } = await import("@/shared/db/datos-iniciales");
   const { area, usuario } = await import("@/shared/db/schema");
@@ -37,7 +42,18 @@ async function main() {
     await borrarAdministracionDePrueba(db, PREFIJO_DE_ADMINISTRACION_DE_PRUEBA);
     await cargarDatosIniciales(db);
     const vecina = await registrar("Vecina de prueba", "vecina");
-    const operador = await registrar("Operador de prueba", "operador");
+    // Solo los que registró este script: se llaman así y tienen su correo de prueba (`registrar-de-prueba.ts`).
+    await db
+      .update(usuario)
+      .set({ rol: "vecino", areaId: null })
+      .where(
+        and(
+          eq(usuario.rol, "operador"),
+          eq(usuario.nombre, NOMBRE_DEL_OPERADOR),
+          like(usuario.email, "e2e-operador-%@ejemplo.com"),
+        ),
+      );
+    const operador = await registrar(NOMBRE_DEL_OPERADOR, "operador");
     const [{ id: areaId }] = await db.select({ id: area.id }).from(area).orderBy(area.id).limit(1);
     await db.update(usuario).set({ rol: "operador", areaId }).where(eq(usuario.id, operador.id));
     const administrador = await registrar("Administradora de prueba", "administrador");
