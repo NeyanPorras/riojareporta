@@ -7,15 +7,18 @@
 // Son los usuarios que crean los scripts de prueba, con un id que empieza con "e2e-"
 // (`bandeja-de-prueba.ts`, `reclamos-de-prueba.ts`, `mis-reclamos-de-prueba.ts` y
 // `reclamo-cercano-de-prueba.ts`), y las vecinas que registran con su correo de prueba
-// (`registrar-de-prueba.ts`) para tener reclamos propios. No incluye a la vecina, el operador y el
-// administrador que registra `preparar-base.ts`, ni a las vecinas que suben fotos.
+// (`PREFIJOS_CON_RECLAMOS` de `registrar-de-prueba.ts`) para tener reclamos propios. No incluye a
+// la vecina, el operador y el administrador que registra `preparar-base.ts`, ni a las vecinas que
+// suben fotos.
 import { inArray, like, or } from "drizzle-orm";
 import type { db as baseDeLaApp } from "@/shared/db";
 import { reclamo, usuario } from "@/shared/db/schema";
+import { PREFIJOS_CON_RECLAMOS, patronDeCorreo } from "./registrar-de-prueba";
 
 /** Los correos de las vecinas registradas que crean reclamos propios en los tests. */
-const CORREOS_CON_RECLAMOS = ["e2e-mis-reclamos-%", "e2e-sin-reclamos-%", "e2e-recorrido-%"];
+const CORREOS_CON_RECLAMOS = Object.values(PREFIJOS_CON_RECLAMOS).map(patronDeCorreo);
 
+/** Devuelve cuántos reclamos borró. */
 export async function borrarReclamosDePruebaQueQuedaron(db: typeof baseDeLaApp): Promise<number> {
   const usuarios = await db
     .select({ id: usuario.id })

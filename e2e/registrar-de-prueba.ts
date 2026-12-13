@@ -7,7 +7,28 @@ import type { auth as Auth } from "@/shared/auth";
 
 export const COOKIE_DE_SESION = "better-auth.session_token";
 
-/** Registra a alguien y devuelve su id y el valor de la cookie de su sesión. */
+/**
+ * Prefijos de correo de las vecinas que los tests registran para tener reclamos propios. Un script
+ * nuevo que registre una vecina con reclamos usa uno de estos o agrega el suyo acá: antes de los
+ * tests, `preparar-base.ts` borra los reclamos que quedaron de corridas cortadas buscando estos
+ * correos (`reclamos-de-prueba-que-quedaron.ts`, #210). Con un prefijo que no está acá, se volverían
+ * a acumular sin que falle nada.
+ */
+export const PREFIJOS_CON_RECLAMOS = {
+  misReclamos: "mis-reclamos",
+  sinReclamos: "sin-reclamos",
+  recorrido: "recorrido",
+} as const;
+
+/** El patrón `like` de los correos que `registrarConSesion` arma con ese prefijo. */
+export function patronDeCorreo(prefijo: string) {
+  return `e2e-${prefijo}-%`;
+}
+
+/**
+ * Registra a alguien y devuelve su id y el valor de la cookie de su sesión. Si va a crear reclamos,
+ * el prefijo tiene que estar en `PREFIJOS_CON_RECLAMOS`.
+ */
 export async function registrarConSesion(auth: typeof Auth, nombre: string, prefijo: string) {
   const { headers, response } = await auth.api.signUpEmail({
     body: { name: nombre, email: `e2e-${prefijo}-${Date.now()}@ejemplo.com`, password: "una-clave-segura" },

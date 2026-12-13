@@ -42,7 +42,11 @@ async function main() {
     await borrarAdministracionDePrueba(db, PREFIJO_DE_ADMINISTRACION_DE_PRUEBA);
     // Los reclamos de prueba de corridas que se cortaron: si no, la bandeja se llena (#210).
     const { borrarReclamosDePruebaQueQuedaron } = await import("./reclamos-de-prueba-que-quedaron");
-    await borrarReclamosDePruebaQueQuedaron(db);
+    const reclamosQueQuedaron = await borrarReclamosDePruebaQueQuedaron(db);
+    // A la salida de error, que se ve en la terminal: la salida normal es solo el JSON de las cookies.
+    if (reclamosQueQuedaron > 0) {
+      console.warn(`Se borraron ${reclamosQueQuedaron} reclamos de prueba de corridas anteriores que se cortaron.`);
+    }
     await cargarDatosIniciales(db);
     const vecina = await registrar("Vecina de prueba", "vecina");
     const operador = await registrar("Operador de prueba", "operador");
