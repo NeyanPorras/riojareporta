@@ -1,8 +1,8 @@
-// Crea y borra la vecina del recorrido completo (C1). Lo corre `crear-y-ver-mi-reclamo.spec.ts` en un
+// Crea y borra los vecinos de los recorridos completos (C1 y C2). Lo corre `recorrido-de-prueba.ts` en un
 // proceso aparte, con tsx, por lo mismo que `mis-reclamos-de-prueba.ts`.
 //
 //   node --import tsx e2e/vecina-de-prueba.ts crear        → imprime su id y su cookie como JSON
-//   node --import tsx e2e/vecina-de-prueba.ts borrar <id>  → la borra con sus reclamos
+//   node --import tsx e2e/vecina-de-prueba.ts borrar <id> ...  → los borra con sus reclamos y sus adhesiones
 //
 // Cada proyecto (`celular` y `escritorio`) registra su propia vecina, sin reclamos: así su lista de
 // "Mis reclamos" tiene solo el que crea el test. Usa la base de DATABASE_URL, que en la computadora

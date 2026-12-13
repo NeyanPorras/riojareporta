@@ -782,6 +782,21 @@ describe("cambiarEstado", () => {
     expect(await db.select().from(historialEstado)).toEqual([]);
   });
 
+  // El número llega del navegador. Uno que no entra en la columna del id (un `integer`, como mucho
+  // 2.147.483.647) hacía fallar la consulta con un error de la base en lugar de este aviso (#192).
+  it.each(["operador", "administrador"] as const)(
+    "a un %s, un número de reclamo más grande que el que entra en la base le dice que no lo encuentra",
+    async (rol) => {
+      await ingresarComo(rol);
+      const noEncontrado = { mensaje: "No encontramos ese reclamo.", valores: { estado: "en_proceso", observacion: "" } };
+
+      for (const id of [2_147_483_648, Number.MAX_SAFE_INTEGER]) {
+        expect(await acciones.cambiarEstado(id, {}, cambio("en_proceso"))).toEqual(noEncontrado);
+      }
+      expect(await db.select().from(historialEstado)).toEqual([]);
+    },
+  );
+
   it("un administrador puede cambiar un reclamo de cualquier área", async () => {
     const administrador = await ingresarComo("administrador");
     const id = await crearReclamo({ categoriaId: alumbrado });
