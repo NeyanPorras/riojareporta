@@ -1,5 +1,6 @@
 // Reglas de negocio del módulo `mapa`: funciones puras, sin base de datos ni pantalla.
 
+import { MAYOR_ID } from "@/shared/db/id";
 import type { EstadoReclamo, Rol } from "@/shared/db/schema";
 import type { MarcadorDelMapa } from "@/shared/ui/mapa";
 import { NOMBRE_DEL_ESTADO } from "@/shared/ui/nombre-del-estado";
@@ -15,7 +16,8 @@ export function direccionDelDetalle(id: number): string {
 }
 
 // El número más grande que entra en una columna `integer` de PostgreSQL, como el id de un reclamo.
-export const MAYOR_ID = 2_147_483_647;
+// Es común a todos los ids (`shared/db/id.ts`); se reexporta para el esquema de este módulo.
+export { MAYOR_ID };
 
 /**
  * El número de reclamo de la dirección del detalle (`/reclamos/12`), o `undefined` si no es un

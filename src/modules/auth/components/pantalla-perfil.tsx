@@ -1,5 +1,7 @@
+import Link from "next/link";
+import type { ReactNode } from "react";
 import { RUTA_INGRESO, requerirSesion } from "@/shared/auth";
-import { inicialDelUsuario } from "../rules";
+import { inicialDelUsuario, RUTA_BANDEJA } from "../rules";
 import { BotonCerrarSesion } from "./boton-cerrar-sesion";
 
 /**
@@ -7,11 +9,29 @@ import { BotonCerrarSesion } from "./boton-cerrar-sesion";
  * La puede abrir cualquiera con sesión, sea cual sea su rol; sin sesión, `requerirSesion` lleva al ingreso.
  * En lugar de la foto muestra la inicial: la foto de Google está en otro sitio y `next/image` solo
  * acepta los que se configuran de antemano.
+ *
+ * Al vecino se la muestra con su barra de pestañas, que la página pasa en `conBarraDelVecino` (#138).
+ * Un operador o un administrador no la ve, porque esas pestañas no son para él: tiene un enlace para
+ * volver a la bandeja, su pantalla principal (#214).
  */
-export async function PantallaPerfil() {
+export async function PantallaPerfil({
+  conBarraDelVecino,
+}: {
+  conBarraDelVecino?: (pantalla: ReactNode) => ReactNode;
+} = {}) {
   const usuario = await requerirSesion();
-  return (
-    <main className="mx-auto flex min-h-dvh max-w-sm flex-col items-center gap-3 px-6 py-10">
+  const esVecino = usuario.rol === "vecino";
+
+  const pantalla = (
+    // Con la barra, la pantalla ocupa el alto que le deja; sin ella, toda la ventana.
+    <main
+      className={`mx-auto flex max-w-sm flex-col items-center gap-3 px-6 py-10 ${esVecino ? "min-h-full" : "min-h-dvh"}`}
+    >
+      {!esVecino && (
+        <Link href={RUTA_BANDEJA} className="self-start text-sm font-medium underline-offset-4 hover:underline">
+          ← Volver a la bandeja
+        </Link>
+      )}
       <h1 className="self-start text-2xl font-semibold">Perfil</h1>
       <div className="flex flex-1 flex-col items-center gap-2 pt-6 text-center">
         <div
@@ -26,4 +46,6 @@ export async function PantallaPerfil() {
       <BotonCerrarSesion destino={RUTA_INGRESO} />
     </main>
   );
+
+  return esVecino && conBarraDelVecino ? conBarraDelVecino(pantalla) : pantalla;
 }

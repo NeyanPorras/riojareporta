@@ -18,16 +18,13 @@ const obtenerCategoriasDelFiltro = cache(obtenerCategoriasParaReclamar);
  * todos los vecinos como pines; tocar uno abre su detalle (M5). Los chips de arriba filtran por
  * categoría (M4), con la categoría elegida en la dirección (`/?categoria=3`), así el filtro se
  * puede compartir y se mantiene al volver del detalle. El botón "+ Nuevo reclamo" lleva al
- * formulario (pantalla 4) y "Mis reclamos", a la lista de los reclamos propios (pantalla 5).
+ * formulario (pantalla 4). Se muestra con la barra de pestañas abajo (#138): ocupa el alto que le deja.
  */
 export function PantallaMapa({ categoria }: { categoria: ParametroCategoria }) {
   return (
-    <main className="relative flex h-dvh flex-col">
+    <main className="relative flex h-full flex-col">
       <header className="flex items-center justify-between border-b px-4 py-3">
         <h1 className="text-lg font-semibold">RiojaReporta</h1>
-        <Link href="/mis-reclamos" className="text-sm font-medium underline-offset-4 hover:underline">
-          Mis reclamos
-        </Link>
       </header>
       {/* Las categorías y los reclamos se leen de la base al pedir la página, así que solo esto espera. */}
       <Suspense fallback={<FiltroCargando />}>
