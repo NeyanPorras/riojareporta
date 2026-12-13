@@ -61,11 +61,6 @@ async function numerosFijos(page: Page, numeros: Record<string, number>) {
 }
 
 /**
- * Un lugar para cada proceso de los tests, lejos de los que usan los demás archivos (al norte y al
- * oeste de la plaza) y dentro de la ciudad (#151), así ningún reclamo de prueba aparece como cercano
- * donde no se lo espera. `desplazamiento` separa los lugares de los tests de este archivo.
- */
-/**
  * Antes de una captura con el mapa: que carguen sus calles y que termine de moverse hasta el pin.
  * Solo al sacar las capturas; si no, el test no espera.
  */
@@ -75,6 +70,11 @@ async function mapaListoParaLaCaptura(page: Page) {
   await page.waitForTimeout(1000);
 }
 
+/**
+ * Un lugar para cada proceso de los tests, lejos de los que usan los demás archivos (al norte y al
+ * oeste de la plaza) y dentro de la ciudad (#151), así ningún reclamo de prueba aparece como cercano
+ * donde no se lo espera. `desplazamiento` separa los lugares de los tests de este archivo.
+ */
 function lugarDelProceso(desplazamiento = 0) {
   const indice = test.info().parallelIndex;
   return {
