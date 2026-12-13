@@ -11,7 +11,7 @@ import { BotonCerrarSesion } from "./boton-cerrar-sesion";
 export async function PantallaPerfil() {
   const usuario = await requerirSesion();
   return (
-    <main className="mx-auto flex min-h-dvh max-w-sm flex-col items-center gap-3 px-6 py-10">
+    <main className="mx-auto flex min-h-full max-w-sm flex-col items-center gap-3 px-6 py-10">
       <h1 className="self-start text-2xl font-semibold">Perfil</h1>
       <div className="flex flex-1 flex-col items-center gap-2 pt-6 text-center">
         <div
