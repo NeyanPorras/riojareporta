@@ -4,7 +4,7 @@ import { DIRECCION_ALMACENAMIENTO } from "./almacenamiento-de-prueba-direccion";
 import { foto } from "./fotos-de-prueba";
 import { simularMapa } from "./nuevo-reclamo-de-prueba";
 
-// Lo que comparten los recorridos completos (C1 y C2): los vecinos que se registran para el test y
+// Lo que comparten los recorridos completos (C1, C2 y C3): los vecinos que se registran para el test y
 // la creación de un reclamo desde la pantalla 4, Nuevo reclamo (R5 a R8).
 //
 // La foto se sube de verdad, pero al almacenamiento de prueba (`almacenamiento-de-prueba.ts`), que la

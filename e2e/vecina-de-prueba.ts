@@ -1,4 +1,4 @@
-// Crea y borra los vecinos de los recorridos completos (C1 y C2). Lo corre `recorrido-de-prueba.ts` en un
+// Crea y borra los vecinos de los recorridos completos (C1, C2 y C3). Lo corre `recorrido-de-prueba.ts` en un
 // proceso aparte, con tsx, por lo mismo que `mis-reclamos-de-prueba.ts`.
 //
 //   node --import tsx e2e/vecina-de-prueba.ts crear        → imprime su id y su cookie como JSON
