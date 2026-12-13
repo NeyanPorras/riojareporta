@@ -91,7 +91,11 @@ test("Volver al mapa lleva a la pantalla principal", async ({ page }) => {
 test("sin sesión, invita a ingresar en lugar de mostrar el botón Yo también", async ({ page }) => {
   await page.goto(`/reclamos/${reclamo("recibido")}`);
 
-  await expect(page.getByRole("link", { name: "Ingresá" })).toHaveAttribute("href", "/ingreso");
+  // Después de entrar vuelve a este reclamo (#157).
+  await expect(page.getByRole("link", { name: "Ingresá" })).toHaveAttribute(
+    "href",
+    `/ingreso?volver=%2Freclamos%2F${reclamo("recibido")}`,
+  );
   await expect(page.getByRole("button", { name: "Yo también" })).toHaveCount(0);
 });
 

@@ -6,4 +6,4 @@ export { PantallaIngreso } from "./components/pantalla-ingreso";
 export { DespuesDeEntrar } from "./components/despues-de-entrar";
 export { PantallaPerfil } from "./components/pantalla-perfil";
 export { requerirRolEnPantalla } from "./redirigir-segun-rol";
-export { destinoSegunRol, RUTA_BANDEJA, RUTA_DESPUES_DE_ENTRAR, RUTA_MAPA } from "./rules";
+export { destinoSegunRol, direccionDeIngresoParaVolverA, RUTA_BANDEJA, RUTA_DESPUES_DE_ENTRAR, RUTA_MAPA } from "./rules";

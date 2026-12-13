@@ -1,12 +1,13 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { obtenerUsuarioConSesion, RUTA_INGRESO } from "@/shared/auth";
+import { direccionDeIngresoParaVolverA } from "@/modules/auth";
+import { obtenerUsuarioConSesion } from "@/shared/auth";
 import type { EstadoReclamo, Rol } from "@/shared/db/schema";
 import { NOMBRE_DEL_ESTADO } from "@/shared/ui/nombre-del-estado";
 import { obtenerDetalleDelReclamo } from "../detalle";
 import { obtenerSituacionDeAdhesion } from "../queries";
-import { botonDeAdhesion, idDelDetalle, textoDeAdhesiones } from "../rules";
+import { botonDeAdhesion, direccionDelDetalle, idDelDetalle, textoDeAdhesiones } from "../rules";
 import { BotonYoTambien } from "./boton-yo-tambien";
 
 /**
@@ -97,7 +98,11 @@ async function Adhesion({ reclamoId, estado }: { reclamoId: number; estado: Esta
     case "ingresar":
       return (
         <p className="text-sm text-muted-foreground">
-          <Link href={RUTA_INGRESO} className="font-medium text-foreground underline underline-offset-4">
+          {/* Después de entrar, el vecino vuelve a este reclamo (#157). */}
+          <Link
+            href={direccionDeIngresoParaVolverA(direccionDelDetalle(reclamoId))}
+            className="font-medium text-foreground underline underline-offset-4"
+          >
             Ingresá
           </Link>{" "}
           para decir &quot;Yo también&quot; y sumarte a este reclamo.
