@@ -3,7 +3,7 @@
 - **Fecha:** 2026-12-13
 - **Integrante:** Kevin
 - **Módulo:** auth / base técnica
-- **Pull request:** # (se completa al abrirlo; issue #170)
+- **Pull request:** #211 (issue #170)
 
 ## Qué pasó
 Para que la app no arranque en producción con la clave de `.env.example` (#170), la primera versión de `src/instrumentation.ts` llamaba a `comprobarClaveDeProduccion` en `register` y dejaba que el error se propagara. Con `npm run build` y `npm run start`, el servidor **no se cayó**: mostró `✓ Ready`, quedó escuchando en el puerto y respondió **500** a todos los pedidos, con este error en el registro:
