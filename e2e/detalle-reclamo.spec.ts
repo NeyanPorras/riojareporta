@@ -51,7 +51,7 @@ test("muestra las fotos, la categoría, el estado, la dirección y las adhesione
   const fotos = page.getByRole("list", { name: "Fotos del reclamo" }).getByRole("img");
   await expect(fotos).toHaveCount(2);
   await expect(fotos.first()).toHaveAccessibleName("Foto 1 de 2");
-  await expect(fotos.first()).toHaveAttribute("src", "https://almacenamiento.e2e.test/fotos/primera.jpg");
+  await expect(fotos.first()).toHaveAttribute("src", `https://almacenamiento.e2e.test/fotos/${datos.usuarioId}/primera.jpg`);
   await expect(dato(page, "Categoría")).toHaveText("Bache");
   await expect(dato(page, "Estado")).toHaveText("Recibido");
   await expect(dato(page, "Dirección")).toHaveText("San Nicolás de Bari 500");
