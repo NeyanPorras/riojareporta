@@ -6,7 +6,7 @@ import { LARGO_MINIMO_CONTRASENA } from "@/shared/auth/contrasena";
 import { Button } from "@/shared/ui/button";
 import { entrarConCorreo, registrarseConCorreo } from "../entrar-con-correo";
 import { entrarConGoogle } from "../entrar-con-google";
-import { RUTA_DESPUES_DE_ENTRAR } from "../rules";
+import { direccionDespuesDeEntrar, PARAMETRO_VOLVER } from "../rules";
 
 type Modo = "botones" | "entrar" | "registrarse";
 
@@ -29,7 +29,7 @@ export function OpcionesDeIngreso({ avisoDeGoogle }: { avisoDeGoogle?: ReactNode
     setAviso(null);
     try {
       // Si sale bien, el navegador se va a Google y esta pantalla se cierra.
-      await entrarConGoogle();
+      await entrarConGoogle(direccionDespuesDeEntrar(pantallaParaVolver()));
     } catch {
       setAviso("No se pudo entrar con Google. Probá de nuevo.");
       setEnviando(false);
@@ -48,8 +48,8 @@ export function OpcionesDeIngreso({ avisoDeGoogle }: { avisoDeGoogle?: ReactNode
         ? await registrarseConCorreo({ nombre: String(datos.get("nombre")), email, contrasena })
         : await entrarConCorreo({ email, contrasena });
     if (resultado.ok) {
-      // El servidor lee el rol y lleva a cada uno a su pantalla principal (A6).
-      router.push(RUTA_DESPUES_DE_ENTRAR);
+      // El servidor lee el rol y lleva a cada uno a su pantalla principal (A6), o al reclamo del que vino (#157).
+      router.push(direccionDespuesDeEntrar(pantallaParaVolver()));
       router.refresh();
       return;
     }
@@ -118,6 +118,15 @@ export function OpcionesDeIngreso({ avisoDeGoogle }: { avisoDeGoogle?: ReactNode
       )}
     </div>
   );
+}
+
+/**
+ * La pantalla a la que volver después de entrar, si la dirección del ingreso la trae (`?volver=`).
+ * Se lee al tocar el botón, no al dibujar: así los botones no esperan a la dirección y no quedan
+ * dentro de un `<Suspense>`. El servidor la vuelve a controlar en `/ingreso/continuar`.
+ */
+function pantallaParaVolver(): string | null {
+  return new URLSearchParams(window.location.search).get(PARAMETRO_VOLVER);
 }
 
 /** Mensaje de error para el usuario. */

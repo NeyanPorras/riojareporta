@@ -35,6 +35,47 @@ export function destinoSegunRol(rol: string | null | undefined): string {
   return rol && Object.hasOwn(DESTINO_POR_ROL, rol) ? DESTINO_POR_ROL[rol as Rol] : RUTA_MAPA;
 }
 
+/**
+ * Parámetro de la dirección con la pantalla a la que vuelve el vecino después de entrar (#157), por
+ * ejemplo `/ingreso?volver=/reclamos/12`. Lo agrega el enlace "Ingresá" del detalle de un reclamo.
+ */
+export const PARAMETRO_VOLVER = "volver";
+
+// El detalle de un reclamo (pantalla 3, M5): `/reclamos/<número>`. Es la única pantalla a la que se
+// vuelve después de entrar: así nunca se lleva a nadie a otro sitio, por más que la dirección del
+// ingreso traiga cualquier cosa (`https://...`, `//otro-sitio`, `/reclamos/nuevo`).
+const PANTALLA_PARA_VOLVER = /^\/reclamos\/[1-9]\d{0,9}$/;
+
+/** Indica si `ruta` es una pantalla a la que se puede volver después de entrar (#157). */
+export function esPantallaParaVolver(ruta: string | null | undefined): ruta is string {
+  return typeof ruta === "string" && PANTALLA_PARA_VOLVER.test(ruta);
+}
+
+/** Dirección del ingreso que, después de entrar, vuelve a `ruta`. La usa el enlace "Ingresá" del detalle. */
+export function direccionDeIngresoParaVolverA(ruta: string): string {
+  return `/ingreso?${PARAMETRO_VOLVER}=${encodeURIComponent(ruta)}`;
+}
+
+/**
+ * Adónde manda el navegador al usuario después de entrar, con Google o con su correo: siempre a
+ * `RUTA_DESPUES_DE_ENTRAR`, con la pantalla para volver si la hay y es válida.
+ */
+export function direccionDespuesDeEntrar(volver: string | null | undefined): string {
+  return esPantallaParaVolver(volver)
+    ? `${RUTA_DESPUES_DE_ENTRAR}?${PARAMETRO_VOLVER}=${encodeURIComponent(volver)}`
+    : RUTA_DESPUES_DE_ENTRAR;
+}
+
+/**
+ * La pantalla a la que se lleva al usuario que acaba de entrar. Un vecino vuelve a la pantalla de
+ * la que vino, si es una a la que se puede volver (`esPantallaParaVolver`); si no, y para el
+ * operador y el administrador, va a la pantalla principal de su rol (`destinoSegunRol`).
+ */
+export function destinoDespuesDeEntrar(rol: string | null | undefined, volver: string | string[] | undefined): string {
+  const ruta = Array.isArray(volver) ? volver[0] : volver;
+  return rol === "vecino" && esPantallaParaVolver(ruta) ? ruta : destinoSegunRol(rol);
+}
+
 const MENSAJES_DE_GOOGLE: Record<string, string> = {
   // El correo ya está registrado con contraseña y sin verificar: Better Auth no une las cuentas (ver A3).
   account_not_linked: "Ese correo ya tiene una cuenta con contraseña. Entrá con tu correo electrónico.",

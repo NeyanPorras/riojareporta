@@ -2,7 +2,11 @@ import { describe, expect, it } from "vitest";
 import { ROLES } from "@/shared/db/schema";
 import { AccesoDenegado, DIGEST_ACCESO_DENEGADO } from "@/shared/auth/acceso-denegado";
 import {
+  destinoDespuesDeEntrar,
   destinoSegunRol,
+  direccionDeIngresoParaVolverA,
+  direccionDespuesDeEntrar,
+  esPantallaParaVolver,
   inicialDelUsuario,
   mensajeDeErrorDeIngreso,
   RUTA_BANDEJA,
@@ -122,5 +126,56 @@ describe("textosDelError", () => {
     ["nada", undefined],
   ])("con %s, muestra el mensaje genérico, sin detalles", (_caso, error) => {
     expect(textosDelError(error)).toEqual(generico);
+  });
+});
+
+describe("volver al reclamo después de entrar (#157)", () => {
+  it("se puede volver al detalle de un reclamo", () => {
+    for (const ruta of ["/reclamos/1", "/reclamos/12", "/reclamos/2147483647"]) {
+      expect(esPantallaParaVolver(ruta)).toBe(true);
+    }
+  });
+
+  it.each([
+    ["una dirección de otro sitio", "https://otro-sitio.com/reclamos/12"],
+    ["una dirección que empieza con dos barras", "//otro-sitio.com/reclamos/12"],
+    ["una barra invertida", "/\\otro-sitio.com"],
+    ["otra pantalla de la app", "/mis-reclamos"],
+    ["el nuevo reclamo", "/reclamos/nuevo"],
+    ["un reclamo 0", "/reclamos/0"],
+    ["algo después del número", "/reclamos/12?x=1"],
+    ["una ruta que sale de la carpeta", "/reclamos/12/../../bandeja"],
+    ["texto vacío", ""],
+    ["nada", undefined],
+  ])("no se vuelve a %s", (_, ruta) => {
+    expect(esPantallaParaVolver(ruta)).toBe(false);
+  });
+
+  it("el enlace del detalle lleva al ingreso con la pantalla para volver", () => {
+    expect(direccionDeIngresoParaVolverA("/reclamos/12")).toBe("/ingreso?volver=%2Freclamos%2F12");
+  });
+
+  it("después de entrar, el navegador va a /ingreso/continuar con la pantalla para volver, solo si es válida", () => {
+    expect(direccionDespuesDeEntrar("/reclamos/12")).toBe("/ingreso/continuar?volver=%2Freclamos%2F12");
+    expect(direccionDespuesDeEntrar("https://otro-sitio.com")).toBe("/ingreso/continuar");
+    expect(direccionDespuesDeEntrar(null)).toBe("/ingreso/continuar");
+  });
+
+  it("el vecino vuelve al reclamo; el operador y el administrador siguen yendo a la bandeja", () => {
+    expect(destinoDespuesDeEntrar("vecino", "/reclamos/12")).toBe("/reclamos/12");
+    expect(destinoDespuesDeEntrar("operador", "/reclamos/12")).toBe("/bandeja");
+    expect(destinoDespuesDeEntrar("administrador", "/reclamos/12")).toBe("/bandeja");
+  });
+
+  it("sin pantalla para volver, o con una que no vale, cada uno va a su pantalla principal", () => {
+    expect(destinoDespuesDeEntrar("vecino", undefined)).toBe("/");
+    expect(destinoDespuesDeEntrar("vecino", "https://otro-sitio.com")).toBe("/");
+    expect(destinoDespuesDeEntrar("vecino", "//otro-sitio.com")).toBe("/");
+    expect(destinoDespuesDeEntrar("operador", undefined)).toBe("/bandeja");
+  });
+
+  it("si el parámetro se repite, usa el primero", () => {
+    expect(destinoDespuesDeEntrar("vecino", ["/reclamos/12", "/reclamos/13"])).toBe("/reclamos/12");
+    expect(destinoDespuesDeEntrar("vecino", ["https://otro-sitio.com", "/reclamos/13"])).toBe("/");
   });
 });
