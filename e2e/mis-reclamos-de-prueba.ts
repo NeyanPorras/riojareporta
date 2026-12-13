@@ -1,14 +1,15 @@
-// Crea y borra los datos de prueba de "Mis reclamos" (R9) y del detalle de mi reclamo (R10). Lo corre `mis-reclamos.spec.ts` en un
-// proceso aparte, con tsx, por lo mismo que `reclamos-de-prueba.ts`.
+// Crea y borra los datos de prueba de "Mis reclamos" (R9) y del detalle de mi reclamo (R10). Lo corren
+// `mis-reclamos.spec.ts` y el test del manual (`manual-nuevo-reclamo-y-mis-reclamos.spec.ts`), que saca
+// sus capturas de estos datos, en un proceso aparte, con tsx, por lo mismo que `reclamos-de-prueba.ts`.
 //
 //   node --import tsx e2e/mis-reclamos-de-prueba.ts crear   → imprime los datos como JSON
 //   node --import tsx e2e/mis-reclamos-de-prueba.ts borrar <id> <id> ...
 //
 // Registra dos vecinas con sesión: una con cuatro reclamos, uno en cada estado, y otra sin reclamos.
-// El reclamo en proceso y el anulado tienen su historial, y el en proceso, descripción y dirección.
-// También un vecino con un reclamo, que no tiene que aparecer en la lista de ninguna. Cada corrida
-// usa sus propios usuarios, así no la afectan los reclamos de otros tests. Usa la base de
-// DATABASE_URL, que en la computadora es la de desarrollo: por eso borra al terminar.
+// El reclamo en recibido, el en proceso y el anulado tienen su historial; el recibido y el en proceso,
+// descripción y dirección. También un vecino con un reclamo, que no tiene que aparecer en la lista de
+// ninguna. Cada corrida usa sus propios usuarios, así no la afectan los reclamos de otros tests. Usa la
+// base de DATABASE_URL, que en la computadora es la de desarrollo: por eso borra al terminar.
 import { loadEnvConfig } from "@next/env";
 import { idDeCategoria } from "./categoria-de-prueba";
 import { fotoDeMisReclamos } from "./mis-reclamos-de-prueba-foto";
@@ -44,7 +45,15 @@ async function main() {
       const [recibido, enProceso, resuelto, anulado, ajeno] = await db
         .insert(reclamo)
         .values([
-          { usuarioId: vecina.id, categoriaId: bache, ubicacion: PLAZA, estado: "recibido", creadoEn: new Date("2026-03-12T13:41:00Z") },
+          {
+            usuarioId: vecina.id,
+            categoriaId: bache,
+            ubicacion: PLAZA,
+            estado: "recibido",
+            direccion: "Av. Ortiz de Ocampo y Bolívar",
+            descripcion: "Pozo grande frente a la escuela.",
+            creadoEn: new Date("2026-03-12T13:41:00Z"),
+          },
           {
             usuarioId: vecina.id,
             categoriaId: poda,
@@ -62,6 +71,8 @@ async function main() {
       await db.insert(reclamoFoto).values({ reclamoId: recibido.id, url: fotoDeMisReclamos(vecina.id) });
       // El historial: quién hizo cada cambio no importa, porque el detalle de mi reclamo no lo muestra.
       await db.insert(historialEstado).values([
+        // Como al crearlo desde la pantalla, el reclamo en Recibido tiene su primer registro.
+        { reclamoId: recibido.id, usuarioId: vecina.id, estadoNuevo: "recibido", creadoEn: new Date("2026-03-12T13:41:00Z") },
         { reclamoId: enProceso.id, usuarioId: vecina.id, estadoNuevo: "recibido", creadoEn: new Date("2026-03-02T13:00:00Z") },
         {
           reclamoId: enProceso.id,
