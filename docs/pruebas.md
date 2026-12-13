@@ -33,7 +33,7 @@ Son lentos y se rompen cuando cambia una pantalla. Se usan solo para los recorri
 
 ## 3. Recorridos de punta a punta
 
-1. Un vecino ingresa, crea un reclamo con foto y ubicación, y lo ve en "Mis reclamos" en estado Recibido.
+1. Un vecino ingresa, crea un reclamo con foto y ubicación, y lo ve en "Mis reclamos" en estado Recibido. Lo prueba `e2e/crear-y-ver-mi-reclamo.spec.ts` (C1). La vecina entra con una sesión preparada, como los demás tests (ver la sección 5); entrar desde la pantalla lo prueba `e2e/ingreso.spec.ts`.
 2. Otro vecino ve el reclamo en el mapa y adhiere.
 3. Un operador del área ve el reclamo en su bandeja, lo pasa a En proceso y luego a Resuelto; el vecino ve el estado actualizado.
 
@@ -64,7 +64,7 @@ Son lentos y se rompen cuando cambia una pantalla. Se usan solo para los recorri
 >
 > Playwright toma solo los archivos de `e2e/` y los corre en Chromium, con el tamaño de un celular y el de una computadora. Antes de la primera vez hay que instalar el navegador con `npx playwright install chromium`. Si `npm run dev` ya está corriendo, lo usa; si no, lo levanta solo. En CI prueba la versión de producción. La configuración está en `playwright.config.ts`.
 >
-> Cuando Playwright levanta el servidor, le pasa valores `STORAGE_*` falsos (ver `playwright.config.ts`) y los tests de fotos interceptan la subida, así nunca suben nada al bucket real. Si en cambio usa un `npm run dev` que ya estaba abierto, ese servidor toma las variables del `.env`: si no tiene las `STORAGE_*`, los tests que suben fotos fallan con "No se pudo preparar la subida de la foto". Para evitarlo, cerrá `npm run dev` antes de `npm run test:e2e`, o poné en el `.env` las variables del bucket o valores falsos.
+> Los tests nunca suben nada al bucket real. Playwright levanta también un almacenamiento de fotos de prueba, `e2e/almacenamiento-de-prueba.ts`, en el puerto 9010, que imita lo que la app usa de S3 (subir, leer el tipo y el tamaño, mostrar y borrar) y guarda las fotos en memoria. Al servidor de la app le pasa valores `STORAGE_*` que apuntan ahí (ver `playwright.config.ts`). La mayoría de los tests de fotos igual intercepta la subida (`simularAlmacenamiento`); solo el recorrido completo, `e2e/crear-y-ver-mi-reclamo.spec.ts` (C1), la deja llegar, para que `crearReclamo` encuentre la foto y cree el reclamo. Si en cambio Playwright usa un `npm run dev` que ya estaba abierto, ese servidor toma las variables del `.env`: si no tiene las `STORAGE_*`, los tests que suben fotos fallan con "No se pudo preparar la subida de la foto", y si tiene las del bucket real, la C1 corta la subida y falla en lugar de subir la foto. Para evitarlo, cerrá `npm run dev` antes de `npm run test:e2e`.
 >
 > Ojo: en la computadora Playwright no comprueba que lo que está en el puerto 3000 sea esta app. Antes de levantar el servidor pide `http://localhost:3000`, y si **cualquier** programa contesta (con un código de 200 a 403), lo usa y no levanta `npm run dev` (#112). Si tenés abierto otro proyecto en ese puerto, los tests corren contra esa otra app y fallan de forma confusa: no encuentran los textos, los botones ni las pantallas de RiojaReporta. Antes de `npm run test:e2e`, cerrá lo que esté usando el puerto 3000 o asegurate de que sea el `npm run dev` de este proyecto. En CI no pasa: ahí no reutiliza nada, y si el puerto está ocupado falla con "http://localhost:3000 is already used".
 >

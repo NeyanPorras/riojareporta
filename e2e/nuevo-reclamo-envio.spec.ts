@@ -3,10 +3,10 @@ import { irAlPaso3, simularMapa } from "./nuevo-reclamo-de-prueba";
 import { ARCHIVO_SESION_VECINO } from "./sesiones";
 
 // Pantalla 4, Nuevo reclamo, pasos 4 y 5 (R8): la descripción y la dirección, la confirmación y el
-// envío. En estos tests el almacenamiento de fotos es falso (ver `webServer` en playwright.config.ts):
-// `crearReclamo` no puede leer la foto subida y no crea el reclamo. Por eso acá se prueba que el
-// envío llega al servidor y que la pantalla muestra su respuesta; que un reclamo enviado abre su
-// detalle lo prueba el test de componente (`pasos-finales.test.tsx`), y el recorrido completo, C1.
+// envío. Estos tests interceptan la subida de la foto (`simularAlmacenamiento`), así que la foto no
+// llega al almacenamiento de prueba (ver `webServer` en playwright.config.ts) y `crearReclamo` no
+// crea el reclamo. Por eso acá se prueba que el envío llega al servidor y que la pantalla muestra
+// su respuesta; el recorrido completo, con el reclamo creado, lo prueba `crear-y-ver-mi-reclamo.spec.ts` (C1).
 
 test.use({ storageState: ARCHIVO_SESION_VECINO, geolocation: { latitude: -29.418, longitude: -66.86 }, permissions: ["geolocation"] });
 
@@ -63,8 +63,8 @@ test("al enviar, el reclamo llega al servidor; si no lo crea, se ve el motivo y 
   await page.getByRole("button", { name: "Enviar reclamo" }).click();
   expect((await respuesta).ok()).toBe(true);
 
-  // Sin el almacenamiento de verdad, `crearReclamo` no puede revisar la foto y responde su mensaje general.
-  await expect(page.getByRole("main").getByRole("alert")).toHaveText("No se pudo enviar el reclamo. Probá de nuevo en unos minutos.");
+  // La subida se interceptó: `crearReclamo` no encuentra la foto en el almacenamiento y lo dice.
+  await expect(page.getByRole("main").getByRole("alert")).toHaveText("La foto 1 no terminó de subirse. Volvé a subirla.");
   await expect(page).toHaveURL(/\/reclamos\/nuevo$/);
   await expect(page.getByRole("button", { name: "Enviar reclamo" })).toBeEnabled();
 });
