@@ -20,9 +20,18 @@ export const PREFIJOS_CON_RECLAMOS = {
   recorrido: "recorrido",
 } as const;
 
-/** El patrón `like` de los correos que `registrarConSesion` arma con ese prefijo. */
+/** El correo de prueba de `registrarConSesion`: el formato está solo acá. */
+function correoDePrueba(prefijo: string, unico: string) {
+  return `e2e-${prefijo}-${unico}@ejemplo.com`;
+}
+
+/**
+ * El patrón `like` de los correos que `registrarConSesion` arma con ese prefijo. Lo usa la
+ * preparación para encontrar los usuarios de prueba de corridas anteriores: si cambia el formato del
+ * correo, cambia también el patrón.
+ */
 export function patronDeCorreo(prefijo: string) {
-  return `e2e-${prefijo}-%`;
+  return correoDePrueba(prefijo, "%");
 }
 
 /**
@@ -31,7 +40,7 @@ export function patronDeCorreo(prefijo: string) {
  */
 export async function registrarConSesion(auth: typeof Auth, nombre: string, prefijo: string) {
   const { headers, response } = await auth.api.signUpEmail({
-    body: { name: nombre, email: `e2e-${prefijo}-${Date.now()}@ejemplo.com`, password: "una-clave-segura" },
+    body: { name: nombre, email: correoDePrueba(prefijo, String(Date.now())), password: "una-clave-segura" },
     returnHeaders: true,
   });
   // Cada `Set-Cookie` es "nombre=valor; Path=/; ...". El valor puede tener "=", así que se corta en el primero.
