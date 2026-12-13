@@ -3,8 +3,10 @@
 // con Node 22 falla al cargar Better Auth y la base de datos.
 //
 // 1. Borra las categorías y áreas que dejó `administracion.spec.ts` si una corrida anterior se cortó
-//    antes de su `afterAll` (empiezan con "E2E "), y carga las áreas y categorías iniciales si la
-//    base no tiene ninguna área, como `npm run db:seed` (#113). Si ya tiene, no toca nada.
+//    antes de su `afterAll` (empiezan con "E2E "), y los reclamos de prueba que quedaron de la misma
+//    forma (`reclamos-de-prueba-que-quedaron.ts`, #210). Después carga las áreas y categorías
+//    iniciales si la base no tiene ninguna área, como `npm run db:seed` (#113). Si ya tiene, no toca
+//    nada.
 // 2. Registra una vecina, un operador, un administrador y una vecina por proyecto para el test de
 //    cerrar sesión (`e2e/perfil.spec.ts`), llamando a Better Auth desde acá, no con un pedido HTTP:
 //    el límite de intentos de Better Auth solo cuenta los pedidos HTTP (ver docs/pruebas.md).
@@ -22,12 +24,13 @@
 //    BETTER_AUTH_SECRET, la misma clave que usa la app que se prueba.
 import { loadEnvConfig } from "@next/env";
 import { PREFIJO_DE_ADMINISTRACION_DE_PRUEBA } from "./administracion-de-prueba-prefijo";
-import { COOKIE_DE_SESION, registrarConSesion } from "./registrar-de-prueba";
+import { COOKIE_DE_SESION, patronDeCorreo, registrarConSesion } from "./registrar-de-prueba";
 import { VECINAS_QUE_SUBEN_FOTOS } from "./sesiones";
 
 loadEnvConfig(process.cwd());
 
 const NOMBRE_DEL_OPERADOR = "Operador de prueba";
+const PREFIJO_DEL_OPERADOR = "operador";
 
 async function main() {
   // Se importan después de leer los `.env`: necesitan DATABASE_URL y BETTER_AUTH_SECRET al cargarse.
@@ -43,9 +46,16 @@ async function main() {
     // Si quedara una, `nuevo-reclamo.spec.ts` fallaría: espera que el paso 1 muestre solo las iniciales.
     const { borrarAdministracionDePrueba } = await import("./administracion-de-prueba-borrar");
     await borrarAdministracionDePrueba(db, PREFIJO_DE_ADMINISTRACION_DE_PRUEBA);
+    // Los reclamos de prueba de corridas que se cortaron: si no, la bandeja se llena (#210).
+    const { borrarReclamosDePruebaQueQuedaron } = await import("./reclamos-de-prueba-que-quedaron");
+    const reclamosQueQuedaron = await borrarReclamosDePruebaQueQuedaron(db);
+    // A la salida de error, que se ve en la terminal: la salida normal es solo el JSON de las cookies.
+    if (reclamosQueQuedaron > 0) {
+      console.warn(`Se borraron ${reclamosQueQuedaron} reclamos de prueba de corridas anteriores que se cortaron.`);
+    }
     await cargarDatosIniciales(db);
     const vecina = await registrar("Vecina de prueba", "vecina");
-    // Solo los que registró este script: se llaman así y tienen su correo de prueba (`registrar-de-prueba.ts`).
+    // Solo los que registró este script: se llaman así y tienen su correo de prueba (`patronDeCorreo`).
     await db
       .update(usuario)
       .set({ rol: "vecino", areaId: null })
@@ -53,10 +63,10 @@ async function main() {
         and(
           eq(usuario.rol, "operador"),
           eq(usuario.nombre, NOMBRE_DEL_OPERADOR),
-          like(usuario.email, "e2e-operador-%@ejemplo.com"),
+          like(usuario.email, patronDeCorreo(PREFIJO_DEL_OPERADOR)),
         ),
       );
-    const operador = await registrar(NOMBRE_DEL_OPERADOR, "operador");
+    const operador = await registrar(NOMBRE_DEL_OPERADOR, PREFIJO_DEL_OPERADOR);
     const [{ id: areaId }] = await db.select({ id: area.id }).from(area).orderBy(area.id).limit(1);
     await db.update(usuario).set({ rol: "operador", areaId }).where(eq(usuario.id, operador.id));
     const administrador = await registrar("Administradora de prueba", "administrador");

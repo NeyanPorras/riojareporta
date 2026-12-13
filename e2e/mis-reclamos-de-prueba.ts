@@ -13,7 +13,7 @@
 import { loadEnvConfig } from "@next/env";
 import { idDeCategoria } from "./categoria-de-prueba";
 import { fotoDeMisReclamos } from "./mis-reclamos-de-prueba-foto";
-import { COOKIE_DE_SESION, registrarConSesion } from "./registrar-de-prueba";
+import { COOKIE_DE_SESION, PREFIJOS_CON_RECLAMOS, registrarConSesion } from "./registrar-de-prueba";
 
 loadEnvConfig(process.cwd());
 
@@ -34,8 +34,9 @@ async function main() {
 
       // `celular` y `escritorio` corren este script a la vez: el sufijo evita correos repetidos.
       const sufijo = Math.random().toString(36).slice(2, 8);
-      const vecina = await registrarConSesion(auth, "Vecina con reclamos", `mis-reclamos-${sufijo}`);
-      const sinReclamos = await registrarConSesion(auth, "Vecina sin reclamos", `sin-reclamos-${sufijo}`);
+      const { misReclamos, sinReclamos: prefijoSinReclamos } = PREFIJOS_CON_RECLAMOS;
+      const vecina = await registrarConSesion(auth, "Vecina con reclamos", `${misReclamos}-${sufijo}`);
+      const sinReclamos = await registrarConSesion(auth, "Vecina sin reclamos", `${prefijoSinReclamos}-${sufijo}`);
       const otro = `e2e-mis-reclamos-otro-${Date.now()}-${sufijo}`;
       await db.insert(usuario).values({ id: otro, nombre: "Otro vecino", email: `${otro}@ejemplo.com` });
 
