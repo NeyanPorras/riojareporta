@@ -1,32 +1,64 @@
 import { expect, test, type Page } from "@playwright/test";
-import * as compresion from "@/modules/reclamos/comprimir-foto";
+import { ARCHIVO_SESION_VECINO } from "./sesiones";
 
-// Prueba la compresión de fotos (R3) en un navegador de verdad, porque necesita canvas.
-// Todavía no hay pantalla que la use (llega con R6), así que se carga el código del módulo
-// en una página en blanco y se llama desde ahí.
-async function cargarCompresion(page: Page) {
-  await page.goto("about:blank");
-  await page.addScriptTag({
-    content: `
-      const TAMANO_OBJETIVO_FOTO = ${compresion.TAMANO_OBJETIVO_FOTO};
-      const LADO_MAXIMO_FOTO = ${compresion.LADO_MAXIMO_FOTO};
-      const CALIDADES_JPG = ${JSON.stringify(compresion.CALIDADES_JPG)};
-      const REDUCCION = ${compresion.REDUCCION};
-      const LADO_MINIMO = ${compresion.LADO_MINIMO};
-      ${compresion.medidasReducidas}
-      ${compresion.buscarCompresion}
-      ${compresion.nombreJpg}
-      ${compresion.codificarEnCanvas}
-      window.comprimirFoto = ${compresion.comprimirFoto};
-    `,
+// Prueba la compresión de fotos (R3) en un navegador de verdad, porque necesita canvas, a través
+// de la pantalla que la usa: el paso 2 del nuevo reclamo (R6). Cada foto se elige con "Elegir de
+// la galería", y el test mira lo que la pantalla sube al almacenamiento (#125).
+
+test.use({ storageState: ARCHIVO_SESION_VECINO });
+
+/** Una foto que la pantalla subió: su tipo y sus bytes, tal como salieron del navegador. */
+type Subida = { tipo: string; bytes: Buffer };
+
+// Intercepta las subidas a las URLs firmadas (las reconoce por la firma) y guarda lo que se subió,
+// así el test no sube nada al almacenamiento.
+async function capturarSubidas(page: Page): Promise<Subida[]> {
+  const subidas: Subida[] = [];
+  await page.route(/X-Amz-Signature=/, async (ruta) => {
+    const pedido = ruta.request();
+    if (pedido.method() !== "PUT") return ruta.fallback();
+    subidas.push({ tipo: pedido.headers()["content-type"], bytes: pedido.postDataBuffer() ?? Buffer.alloc(0) });
+    await ruta.fulfill({ status: 200, body: "" });
   });
+  return subidas;
 }
 
-// Genera en el navegador una foto como la de un celular: 4032x3024, JPG de calidad alta,
-// con formas, degradés y ruido para que pese varios MB, como una foto real.
-// Usa números pseudoaleatorios con semilla fija, así el test da siempre lo mismo.
-async function fotoDeCelular(page: Page) {
-  return page.evaluateHandle(async () => {
+async function irAlPasoDeFotos(page: Page) {
+  await page.goto("/reclamos/nuevo");
+  await page.getByRole("button", { name: "Bache" }).click();
+  await expect(page.getByText("Paso 2 de 5")).toBeVisible();
+}
+
+// Elige una foto con "Elegir de la galería" y espera a que la pantalla la suba.
+async function elegirFoto(page: Page, archivo: { name: string; mimeType: string; buffer: Buffer }) {
+  await page.getByLabel("Elegir de la galería").setInputFiles(archivo);
+  await expect(page.getByText("1 de 3 fotos")).toBeVisible({ timeout: 30_000 });
+}
+
+// Las medidas de una imagen y si tiene un segmento EXIF (APP1 con "Exif") antes de los datos de la
+// imagen. Se calcula en el navegador, que sabe leer la imagen.
+function analizar(page: Page, bytes: Buffer) {
+  return page.evaluate(async (base64) => {
+    const datos = Uint8Array.from(atob(base64), (letra) => letra.charCodeAt(0));
+    const imagen = await createImageBitmap(new Blob([datos]));
+    let exif = false;
+    let i = 2;
+    while (i + 4 <= datos.length && datos[i] === 0xff) {
+      const marcador = datos[i + 1];
+      if (marcador === 0xda) break; // SOS: empiezan los datos de la imagen
+      const largo = (datos[i + 2] << 8) | datos[i + 3];
+      if (marcador === 0xe1 && String.fromCharCode(...datos.subarray(i + 4, i + 8)) === "Exif") exif = true;
+      i += 2 + largo;
+    }
+    return { ancho: imagen.width, alto: imagen.height, exif };
+  }, bytes.toString("base64"));
+}
+
+// Genera en el navegador una foto como la de un celular: 4032x3024, JPG de calidad alta, con
+// formas, degradés y ruido para que pese varios MB, como una foto real. Usa números
+// pseudoaleatorios con semilla fija, así el test da siempre lo mismo.
+async function fotoDeCelular(page: Page): Promise<Buffer> {
+  const base64 = await page.evaluate(async () => {
     let semilla = 20261209;
     const azar = () => {
       semilla = (semilla * 1664525 + 1013904223) % 4294967296;
@@ -60,14 +92,18 @@ async function fotoDeCelular(page: Page) {
     }
     contexto.putImageData(pixeles, 0, 0);
     const blob = await canvas.convertToBlob({ type: "image/jpeg", quality: 0.92 });
-    return new File([blob], "IMG_20261209_101500.jpg", { type: "image/jpeg" });
+    const bytes = new Uint8Array(await blob.arrayBuffer());
+    let texto = "";
+    for (let i = 0; i < bytes.length; i += 0x8000) texto += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+    return btoa(texto);
   });
+  return Buffer.from(base64, "base64");
 }
 
-// Genera en el navegador un JPG liviano de 4000x3000 con un bloque EXIF que guarda la marca
-// del teléfono y una ubicación GPS, como el de una foto de celular.
-async function jpgLivianoConExif(page: Page) {
-  return page.evaluateHandle(async () => {
+// Genera en el navegador un JPG liviano de 4000x3000 con un bloque EXIF que guarda la marca del
+// teléfono y una ubicación GPS, como el de una foto de celular.
+async function jpgLivianoConExif(page: Page): Promise<Buffer> {
+  const base64 = await page.evaluate(async () => {
     const canvas = new OffscreenCanvas(4000, 3000);
     const contexto = canvas.getContext("2d")!;
     contexto.fillStyle = "#7a7a7a";
@@ -99,112 +135,90 @@ async function jpgLivianoConExif(page: Page) {
     conExif.set(jpg.subarray(0, 2)); // SOI
     conExif.set(app1, 2);
     conExif.set(jpg.subarray(2), 2 + app1.length);
-    return new File([conExif], "IMG_20261209_183000.jpg", { type: "image/jpeg" });
+    let texto = "";
+    for (let i = 0; i < conExif.length; i += 0x8000) texto += String.fromCharCode(...conExif.subarray(i, i + 0x8000));
+    return btoa(texto);
   });
+  return Buffer.from(base64, "base64");
 }
 
-test.describe("comprimirFoto", () => {
-  test("una foto de celular queda por debajo de 500 KB", async ({ page }) => {
+// Genera en el navegador un PNG grande de 3000x2000 con franjas de colores, como una captura de pantalla.
+async function pngGrande(page: Page): Promise<Buffer> {
+  const base64 = await page.evaluate(async () => {
+    const canvas = new OffscreenCanvas(3000, 2000);
+    const contexto = canvas.getContext("2d")!;
+    for (let i = 0; i < 3000; i += 10) {
+      contexto.fillStyle = `hsl(${i % 360} 70% 50%)`;
+      contexto.fillRect(i, 0, 10, 2000);
+    }
+    const bytes = new Uint8Array(await (await canvas.convertToBlob({ type: "image/png" })).arrayBuffer());
+    let texto = "";
+    for (let i = 0; i < bytes.length; i += 0x8000) texto += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+    return btoa(texto);
+  });
+  return Buffer.from(base64, "base64");
+}
+
+test.describe("la compresión de fotos, desde el paso 2 del nuevo reclamo", () => {
+  test("una foto de celular se sube por debajo de 500 KB, sin deformarse", async ({ page }) => {
     test.setTimeout(60_000);
-    await cargarCompresion(page);
-    const foto = await fotoDeCelular(page);
+    const subidas = await capturarSubidas(page);
+    await irAlPasoDeFotos(page);
+    const original = await fotoDeCelular(page);
 
-    const resultado = await page.evaluate(async (original) => {
-      const comprimir = (window as unknown as { comprimirFoto: (f: File) => Promise<File> }).comprimirFoto;
-      const comprimida = await comprimir(original);
-      const imagen = await createImageBitmap(comprimida);
-      return {
-        pesoOriginal: original.size,
-        peso: comprimida.size,
-        tipo: comprimida.type,
-        nombre: comprimida.name,
-        ancho: imagen.width,
-        alto: imagen.height,
-      };
-    }, foto);
+    await elegirFoto(page, { name: "IMG_20261209_101500.jpg", mimeType: "image/jpeg", buffer: original });
 
-    expect(resultado.pesoOriginal).toBeGreaterThan(2 * 1024 * 1024);
-    expect(resultado.peso).toBeLessThanOrEqual(500 * 1024);
-    expect(resultado.tipo).toBe("image/jpeg");
-    expect(resultado.nombre).toBe("IMG_20261209_101500.jpg");
-    expect(Math.max(resultado.ancho, resultado.alto)).toBeLessThanOrEqual(1600);
+    expect(original.length).toBeGreaterThan(2 * 1024 * 1024);
+    expect(subidas).toHaveLength(1);
+    const [subida] = subidas;
+    expect(subida.tipo).toBe("image/jpeg");
+    expect(subida.bytes.length).toBeLessThanOrEqual(500 * 1024);
+    const { ancho, alto } = await analizar(page, subida.bytes);
+    expect(Math.max(ancho, alto)).toBeLessThanOrEqual(1600);
     // Sin deformar: mantiene la proporción 4:3 de la original.
-    expect(resultado.ancho / resultado.alto).toBeCloseTo(4 / 3, 2);
+    expect(ancho / alto).toBeCloseTo(4 / 3, 2);
   });
 
-  test("un JPG liviano también pasa por el canvas: sale sin EXIF y con 1600 px como máximo", async ({ page }) => {
-    await cargarCompresion(page);
-    const foto = await jpgLivianoConExif(page);
+  test("un JPG liviano también pasa por el canvas: se sube sin EXIF y con 1600 px como máximo", async ({ page }) => {
+    const subidas = await capturarSubidas(page);
+    await irAlPasoDeFotos(page);
+    const original = await jpgLivianoConExif(page);
 
-    const resultado = await page.evaluate(async (original) => {
-      // Busca un segmento APP1 con "Exif" entre los segmentos del JPG, antes de los datos de la imagen.
-      const tieneExif = async (archivo: Blob) => {
-        const bytes = new Uint8Array(await archivo.arrayBuffer());
-        let i = 2;
-        while (i + 4 <= bytes.length && bytes[i] === 0xff) {
-          const marcador = bytes[i + 1];
-          if (marcador === 0xda) break; // SOS: empiezan los datos de la imagen
-          const largo = (bytes[i + 2] << 8) | bytes[i + 3];
-          const texto = String.fromCharCode(...bytes.subarray(i + 4, i + 8));
-          if (marcador === 0xe1 && texto === "Exif") return true;
-          i += 2 + largo;
-        }
-        return false;
-      };
-      const comprimir = (window as unknown as { comprimirFoto: (f: File) => Promise<File> }).comprimirFoto;
-      const comprimida = await comprimir(original);
-      const imagen = await createImageBitmap(comprimida);
-      return {
-        pesoOriginal: original.size,
-        exifOriginal: await tieneExif(original),
-        exif: await tieneExif(comprimida),
-        mismoArchivo: comprimida === original,
-        ancho: imagen.width,
-        alto: imagen.height,
-      };
-    }, foto);
+    await elegirFoto(page, { name: "IMG_20261209_183000.jpg", mimeType: "image/jpeg", buffer: original });
 
-    // La foto de partida es un JPG liviano con EXIF: antes se devolvía tal cual.
-    expect(resultado.pesoOriginal).toBeLessThanOrEqual(500 * 1024);
-    expect(resultado.exifOriginal).toBe(true);
-    expect(resultado.mismoArchivo).toBe(false);
-    expect(resultado.exif).toBe(false);
-    expect(Math.max(resultado.ancho, resultado.alto)).toBeLessThanOrEqual(1600);
+    // La foto de partida es un JPG liviano con EXIF: antes se subía tal cual, con la ubicación.
+    expect(original.length).toBeLessThanOrEqual(500 * 1024);
+    expect((await analizar(page, original)).exif).toBe(true);
+    expect(subidas).toHaveLength(1);
+    const subida = await analizar(page, subidas[0].bytes);
+    expect(subida.exif).toBe(false);
+    expect(Math.max(subida.ancho, subida.alto)).toBeLessThanOrEqual(1600);
   });
 
-  test("convierte un PNG grande en un JPG liviano", async ({ page }) => {
-    await cargarCompresion(page);
+  test("un PNG grande se sube como un JPG liviano", async ({ page }) => {
+    const subidas = await capturarSubidas(page);
+    await irAlPasoDeFotos(page);
+    const original = await pngGrande(page);
 
-    const resultado = await page.evaluate(async () => {
-      const canvas = new OffscreenCanvas(3000, 2000);
-      const contexto = canvas.getContext("2d")!;
-      for (let i = 0; i < 3000; i += 10) {
-        contexto.fillStyle = `hsl(${i % 360} 70% 50%)`;
-        contexto.fillRect(i, 0, 10, 2000);
-      }
-      const png = await canvas.convertToBlob({ type: "image/png" });
-      const comprimir = (window as unknown as { comprimirFoto: (f: File) => Promise<File> }).comprimirFoto;
-      const comprimida = await comprimir(new File([png], "captura.png", { type: "image/png" }));
-      return { peso: comprimida.size, tipo: comprimida.type, nombre: comprimida.name };
-    });
+    await elegirFoto(page, { name: "captura.png", mimeType: "image/png", buffer: original });
 
-    expect(resultado.peso).toBeLessThanOrEqual(500 * 1024);
-    expect(resultado.tipo).toBe("image/jpeg");
-    expect(resultado.nombre).toBe("captura.jpg");
+    expect(subidas).toHaveLength(1);
+    expect(subidas[0].tipo).toBe("image/jpeg");
+    expect(subidas[0].bytes.length).toBeLessThanOrEqual(500 * 1024);
   });
 
-  test("avisa si el archivo no es una imagen", async ({ page }) => {
-    await cargarCompresion(page);
+  test("un archivo que no es una imagen avisa y no se sube", async ({ page }) => {
+    const subidas = await capturarSubidas(page);
+    await irAlPasoDeFotos(page);
 
-    const error = await page.evaluate(async () => {
-      const comprimir = (window as unknown as { comprimirFoto: (f: File) => Promise<File> }).comprimirFoto;
-      const pdf = new File([new Uint8Array(600 * 1024)], "factura.pdf", { type: "application/pdf" });
-      return comprimir(pdf).then(
-        () => "",
-        (e: Error) => e.message,
-      );
-    });
+    await page
+      .getByLabel("Elegir de la galería")
+      .setInputFiles({ name: "factura.pdf", mimeType: "application/pdf", buffer: Buffer.alloc(600 * 1024) });
 
-    expect(error).toBe("No se pudo leer la foto. Probá con una imagen JPG, PNG o WebP.");
+    await expect(page.getByRole("main").getByRole("alert")).toHaveText(
+      "No se pudo leer la foto. Probá con una imagen JPG, PNG o WebP.",
+    );
+    expect(subidas).toEqual([]);
+    await expect(page.getByText("0 de 3 fotos")).toBeVisible();
   });
 });
