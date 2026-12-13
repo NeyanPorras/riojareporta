@@ -170,7 +170,17 @@ Para publicar la app, en el servidor o servicio donde corra, hay que cargar las 
    npm run start
    ```
 
-   Para probar la versión de producción en la computadora pasa lo mismo: `npm run start` no arranca con la clave de `.env.example`. Se le pasa otra solo para esa terminal, sin cambiar `.env`, por ejemplo `BETTER_AUTH_SECRET=$(openssl rand -base64 32) npm run start`.
+   Para probar la versión de producción en la computadora pasa lo mismo: `npm run start` no arranca con la clave de `.env.example`. Se le pasa otra en la terminal, sin cambiar `.env`. En bash (Git Bash, macOS o Linux) vale solo para ese comando:
+
+   ```bash
+   BETTER_AUTH_SECRET=otra-clave-solo-para-probar npm run start
+   ```
+
+   En PowerShell, la terminal por defecto de Windows, la variable queda puesta hasta cerrar la terminal, o hasta borrarla con `Remove-Item Env:BETTER_AUTH_SECRET`:
+
+   ```powershell
+   $env:BETTER_AUTH_SECRET = "otra-clave-solo-para-probar"; npm run start
+   ```
 
 ## Cómo trabajamos
 

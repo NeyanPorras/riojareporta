@@ -5,7 +5,8 @@ import { CLAVE_DE_EJEMPLO, comprobarClaveDeProduccion, MENSAJE_CLAVE_DE_EJEMPLO 
 describe("comprobarClaveDeProduccion (#170)", () => {
   it("es la misma clave que está en .env.example", () => {
     const ejemplo = readFileSync(".env.example", "utf8");
-    expect(ejemplo).toMatch(new RegExp(`^BETTER_AUTH_SECRET=${CLAVE_DE_EJEMPLO}$`, "m"));
+    // Compara líneas enteras, sin armar una regex: una clave con `+` o `/` la rompería.
+    expect(ejemplo.split(/\r?\n/)).toContain(`BETTER_AUTH_SECRET=${CLAVE_DE_EJEMPLO}`);
   });
 
   it("en producción, con la clave de .env.example, no deja arrancar y dice qué hacer", () => {
