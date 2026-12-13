@@ -127,9 +127,36 @@ export async function crearReclamo(datos: DatosNuevoReclamo): Promise<ResultadoC
     });
     return { ok: true, id };
   } catch (error) {
+    // Otro reclamo guardó una de estas fotos después del control de `revisarFotos`: la base no
+    // admite el mismo enlace dos veces (#149). La transacción no guardó nada; se avisa como siempre.
+    if (esFotoRepetida(error)) {
+      // Si esta consulta también falla, queda el mensaje general de abajo.
+      const usados = new Set(await enlacesDeFotosYaUsados(enlaces).catch(() => []));
+      const repetida = enlaces.findIndex((enlace) => usados.has(enlace));
+      if (repetida !== -1) return { ok: false, mensaje: fotoYaUsada(repetida) };
+    }
     console.error("No se pudo crear un reclamo", error);
     return { ok: false, mensaje: ERROR_GENERAL };
   }
+}
+
+/** Mensaje para el vecino cuando la foto número `indice + 1` ya está en otro reclamo. */
+function fotoYaUsada(indice: number): string {
+  return `La foto ${indice + 1} ya está en otro reclamo. Elegí otra.`;
+}
+
+// Drizzle envuelve el error de PostgreSQL: 23505 es "valor repetido", y la restricción es la de
+// `reclamo_foto.url` (shared/db/schema.ts).
+function esFotoRepetida(error: unknown): boolean {
+  const causa = error instanceof Error ? error.cause : undefined;
+  return (
+    typeof causa === "object" &&
+    causa !== null &&
+    "code" in causa &&
+    causa.code === "23505" &&
+    "constraint" in causa &&
+    causa.constraint === "reclamo_foto_url_unique"
+  );
 }
 
 export type ResultadoAnularReclamo = { ok: true } | { ok: false; mensaje: string };
@@ -211,7 +238,7 @@ async function revisarFotos(
   const usados = new Set(await enlacesDeFotosYaUsados(enlaces));
   const repetida = enlaces.findIndex((enlace) => usados.has(enlace));
   if (repetida !== -1) {
-    return { ok: false, mensaje: `La foto ${repetida + 1} ya está en otro reclamo. Elegí otra.` };
+    return { ok: false, mensaje: fotoYaUsada(repetida) };
   }
 
   return { ok: true, rutas };

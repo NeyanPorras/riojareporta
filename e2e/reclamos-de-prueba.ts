@@ -64,12 +64,13 @@ async function main() {
         ])
         .returning({ id: reclamo.id, estado: reclamo.estado });
       // El reclamo recibido tiene dos fotos y una adhesión, para el detalle (M5). Los enlaces son de un
-      // almacenamiento de prueba que `detalle-reclamo.spec.ts` intercepta.
+      // almacenamiento de prueba que `detalle-reclamo.spec.ts` intercepta. Llevan el id del usuario de
+      // prueba porque la base no admite el mismo enlace en dos fotos (#149).
       const recibido = creados.find((r) => r.estado === "recibido")!.id;
       await db.insert(reclamoFoto).values(
         ["primera", "segunda"].map((nombre) => ({
           reclamoId: recibido,
-          url: `https://almacenamiento.e2e.test/fotos/${nombre}.jpg`,
+          url: `https://almacenamiento.e2e.test/fotos/${id}/${nombre}.jpg`,
         })),
       );
       await db.insert(adhesion).values({ reclamoId: recibido, usuarioId: vecino });

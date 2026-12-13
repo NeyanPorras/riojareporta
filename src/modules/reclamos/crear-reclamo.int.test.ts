@@ -38,6 +38,14 @@ vi.mock("@/shared/storage", () => ({
   }),
 }));
 
+// La consulta real, envuelta para que un test pueda simular que dos reclamos con la misma foto
+// pasan el control a la vez (#149).
+vi.mock("./queries", async (original) => {
+  const real = await original<typeof import("./queries")>();
+  return { ...real, enlacesDeFotosYaUsados: vi.fn(real.enlacesDeFotosYaUsados) };
+});
+const consultas = await import("./queries");
+
 let crearReclamo: typeof import("./actions").crearReclamo;
 let auth: typeof import("@/shared/auth").auth;
 beforeAll(async () => {
@@ -281,6 +289,21 @@ describe("crearReclamo", () => {
       expect(await cantidadDeReclamos()).toBe(1);
     });
 
+    // Dos reclamos con la misma foto enviados a la vez pasan los dos el control de "ya está en otro
+    // reclamo". La base admite cada enlace una sola vez: el segundo se frena ahí (#149).
+    it("con una foto que otro reclamo guardó mientras tanto: la base lo frena y avisa igual", async () => {
+      const enlace = subirFoto();
+      expect(await crearReclamo(datosValidos({ fotos: [enlace] }))).toMatchObject({ ok: true });
+      // Este pedido hizo el control antes de que se guardara el primero.
+      vi.mocked(consultas.enlacesDeFotosYaUsados).mockResolvedValueOnce([]);
+
+      const resultado = await crearReclamo(datosValidos({ fotos: [subirFoto(), enlace] }));
+
+      expect(resultado).toEqual({ ok: false, mensaje: "La foto 2 ya está en otro reclamo. Elegí otra." });
+      expect(await cantidadDeReclamos()).toBe(1);
+      expect(await db.select({ url: reclamoFoto.url }).from(reclamoFoto)).toEqual([{ url: enlace }]);
+    });
+
     it("si no se puede consultar el almacenamiento, avisa que pruebe más tarde", async () => {
       almacenamientoCaido = true;
 
@@ -289,5 +312,22 @@ describe("crearReclamo", () => {
         mensaje: "No se pudo enviar el reclamo. Probá de nuevo en unos minutos.",
       });
     });
+  });
+});
+
+describe("la tabla reclamo_foto", () => {
+  it("no admite el mismo enlace dos veces, aunque sea en reclamos distintos (#149)", async () => {
+    const { id: vecina } = await ingresarComo("vecino");
+    const [primero, segundo] = await db
+      .insert(reclamo)
+      .values([0, 1].map(() => ({ usuarioId: vecina, categoriaId: idBache, ubicacion: { x: -66.8558, y: -29.4131 } })))
+      .returning({ id: reclamo.id });
+    const enlace = `${URL_PUBLICA}/reclamos/00000000-0000-4000-8000-000000000999.jpg`;
+    await db.insert(reclamoFoto).values({ reclamoId: primero.id, url: enlace });
+
+    await expect(db.insert(reclamoFoto).values({ reclamoId: segundo.id, url: enlace })).rejects.toMatchObject({
+      cause: expect.objectContaining({ code: "23505", constraint: "reclamo_foto_url_unique" }),
+    });
+    expect(await db.select().from(reclamoFoto)).toHaveLength(1);
   });
 });

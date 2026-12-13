@@ -172,7 +172,9 @@ export const reclamo = pgTable(
   ],
 );
 
-// Fotos de cada reclamo (de 1 a 3, lo controla `validarFotos`). Guarda solo el enlace.
+// Fotos de cada reclamo (de 1 a 3, lo controla `validarFotos`). Guarda solo el enlace. Un enlace
+// está en un solo reclamo: `crearReclamo` lo controla antes, y la restricción `unique` frena a dos
+// reclamos con la misma foto enviados a la vez (#149).
 export const reclamoFoto = pgTable(
   "reclamo_foto",
   {
@@ -180,7 +182,7 @@ export const reclamoFoto = pgTable(
     reclamoId: integer("reclamo_id")
       .notNull()
       .references(() => reclamo.id, { onDelete: "cascade" }),
-    url: text("url").notNull(),
+    url: text("url").notNull().unique(),
     creadoEn: creadoEn(),
   },
   (t) => [index("reclamo_foto_reclamo_id_idx").on(t.reclamoId)],
