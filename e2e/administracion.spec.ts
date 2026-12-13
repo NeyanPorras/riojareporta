@@ -14,8 +14,19 @@ import { ARCHIVO_SESION_ADMINISTRADOR, ARCHIVO_SESION_OPERADOR, ARCHIVO_SESION_V
 const CATEGORIAS = "/administracion/categorias";
 const AREAS = "/administracion/areas";
 const OPERADORES = "/administracion/operadores";
-// Las categorías, áreas y usuarios que crea este archivo empiezan así, y se borran al final (`administracion-de-prueba.ts`).
-const PREFIJO = `${PREFIJO_DE_ADMINISTRACION_DE_PRUEBA}${Date.now()}`;
+// Las categorías, áreas y usuarios que crea este archivo empiezan con `PREFIJO`, y se borran al
+// final (`administracion-de-prueba.ts`). Cada proceso de Playwright tiene su `CORRIDA`, con la hora
+// y algo al azar: dos procesos que arrancan en el mismo milisegundo no comparten datos, y el
+// `afterAll` de uno no borra lo que el otro todavía está usando (#189, #165). Cada test, en cada
+// repetición, suma su número: con `--repeat-each`, las repeticiones no chocan entre sí. Se usa base
+// 36 para que el prefijo sea corto: el nombre de una categoría tiene hasta 40 caracteres.
+const CORRIDA = `${PREFIJO_DE_ADMINISTRACION_DE_PRUEBA}${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6).padEnd(4, "0")}`;
+let numeroDeTest = 0;
+let PREFIJO = "";
+test.beforeEach(() => {
+  numeroDeTest += 1;
+  PREFIJO = `${CORRIDA}-${numeroDeTest}`;
+});
 
 const administracionDePrueba = (...argumentos: string[]) =>
   execFileSync(process.execPath, ["--import", "tsx", "e2e/administracion-de-prueba.ts", ...argumentos], {
@@ -23,7 +34,8 @@ const administracionDePrueba = (...argumentos: string[]) =>
   });
 
 test.afterAll(() => {
-  administracionDePrueba("borrar", PREFIJO);
+  // Lo de todos los tests de este proceso, y nada de los demás.
+  administracionDePrueba("borrar", CORRIDA);
 });
 
 const fila = (page: Page, nombre: string) =>

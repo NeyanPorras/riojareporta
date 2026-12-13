@@ -152,7 +152,7 @@ Cada corrida borra la base de tests, la vuelve a crear y le aplica las migracion
 
 Para publicar la app, en el servidor o servicio donde corra, hay que cargar las variables de `.env.example` con valores propios. **No se copia `.env.example` tal cual**: tiene valores de desarrollo que están en el repositorio, así que cualquiera los conoce.
 
-1. **Una `BETTER_AUTH_SECRET` propia.** Better Auth la usa para firmar las cookies de sesión y los enlaces de verificación de correo. Quien la conoce puede firmar un enlace que marque como verificado el correo de una cuenta que registró él mismo con el correo de otra persona, y así un administrador podría hacerla operador (ver G10 y #115). La de `.env.example` es pública, y Better Auth solo rechaza su propia clave de ejemplo, no la nuestra, así que la app arrancaría igual con ella. Se genera una nueva para la app publicada:
+1. **Una `BETTER_AUTH_SECRET` propia.** Better Auth la usa para firmar las cookies de sesión y los enlaces de verificación de correo. Quien la conoce puede firmar un enlace que marque como verificado el correo de una cuenta que registró él mismo con el correo de otra persona, y así un administrador podría hacerla operador (ver G10 y #115). La de `.env.example` es pública. Better Auth solo rechaza su propia clave de ejemplo, no la nuestra, así que la app la rechaza por su cuenta: en producción, con la clave de `.env.example`, el servidor no arranca y avisa que hay que generar una propia (`src/instrumentation-node.ts`, #170). Se genera una nueva para la app publicada:
 
    ```bash
    openssl rand -base64 32
@@ -168,6 +168,18 @@ Para publicar la app, en el servidor o servicio donde corra, hay que cargar las 
    ```bash
    npm run build
    npm run start
+   ```
+
+   Para probar la versión de producción en la computadora pasa lo mismo: `npm run start` no arranca con la clave de `.env.example`. Se le pasa otra en la terminal, sin cambiar `.env`. En bash (Git Bash, macOS o Linux) vale solo para ese comando:
+
+   ```bash
+   BETTER_AUTH_SECRET=otra-clave-solo-para-probar npm run start
+   ```
+
+   En PowerShell, la terminal por defecto de Windows, la variable queda puesta hasta cerrar la terminal, o hasta borrarla con `Remove-Item Env:BETTER_AUTH_SECRET`:
+
+   ```powershell
+   $env:BETTER_AUTH_SECRET = "otra-clave-solo-para-probar"; npm run start
    ```
 
 ## Cómo trabajamos

@@ -70,7 +70,7 @@ Next.js limita a 1 MB por defecto lo que recibe una Server Action, y una foto de
 3. El navegador sube la foto directo al almacenamiento.
 4. La Server Action que crea el reclamo recibe solo los enlaces de las fotos.
 
-Todas las comprobaciones de fotos pasan por una única función, `validarFotos`, del módulo `reclamos`. Hoy verifica cantidad (1 a 3), tipo y tamaño. En el navegador sirve para avisarle al vecino; la que vale es la del servidor: `crearReclamo` lee del almacenamiento el tipo y el tamaño reales de cada foto y se los pasa a `validarFotos`. Además acepta solo enlaces de fotos subidas con la URL de subida (`reclamos/<uuid>.<extensión>`), que no estén repetidas ni ya publicadas en otro reclamo. **Mejora futura:** analizar el contenido de las imágenes con un modelo de moderación, modificando solo esa función.
+Todas las comprobaciones de fotos pasan por una única función, `validarFotos`, del módulo `reclamos`. Hoy verifica cantidad (1 a 3), tipo y tamaño. En el navegador sirve para avisarle al vecino; la que vale es la del servidor: `crearReclamo` lee del almacenamiento el tipo y el tamaño reales de cada foto y se los pasa a `validarFotos`. Además acepta solo enlaces de fotos subidas con la URL de subida (`reclamos/<uuid>.<extensión>`), que no estén repetidas ni ya publicadas en otro reclamo. Además, la base no admite el mismo enlace en dos fotos (`reclamo_foto_url_unique`): si dos reclamos con la misma foto se envían a la vez y los dos pasan ese control, el segundo se frena ahí y recibe el mismo aviso (#149). **Mejora futura:** analizar el contenido de las imágenes con un modelo de moderación, modificando solo esa función.
 
 **Fotos que no se usan** (#140). Un vecino puede pedir URLs de subida y subir fotos que después no usa, por ejemplo si abandona el formulario, y el plan gratuito tiene 1 GB. Se hacen las dos cosas, con la tabla `subida_foto`, que anota cada URL entregada (ruta, vecino y fecha). El código está en `modules/reclamos/subidas.ts`:
 
@@ -108,6 +108,7 @@ Un reclamo se considera cercano a otro si es de **la misma categoría** y está 
 
 - El GPS de un celular tiene un error de unos 5 metros a cielo abierto, que crece entre edificios y árboles. 30 metros absorbe el error de dos celulares que reportan el mismo problema.
 - El aviso no bloquea: si es otro problema, el vecino continúa. Por eso conviene una distancia más bien amplia.
+- El aviso no cuenta los reclamos del mismo vecino: no puede adherir a los suyos, así que ofrecerle "Ver y adherir" no le sirve (#162).
 
 ## 4. Base de datos
 

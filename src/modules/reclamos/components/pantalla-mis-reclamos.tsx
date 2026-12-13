@@ -11,19 +11,15 @@ import { direccionDeMiReclamo } from "../rules";
  * Pantalla 5, Mis reclamos (docs/wireframes): los reclamos del vecino, del más nuevo al más viejo,
  * con su categoría, su fecha y su estado (R9). Tocar uno abre el detalle de mi reclamo (pantalla 6,
  * R10), también si está anulado. Solo la abre un vecino: sin sesión lleva al ingreso, y otro rol
- * vuelve a su pantalla principal.
+ * vuelve a su pantalla principal. No tiene "Volver al mapa": la pestaña Mapa de la barra hace lo mismo
+ * (#138, wireframe 5).
  */
 export async function PantallaMisReclamos() {
   const usuario = await requerirRolEnPantalla("vecino");
   const reclamos = await obtenerMisReclamos(usuario.id);
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col">
-      <header className="flex items-center border-b px-4 py-3">
-        <Link href="/" className="text-sm font-medium underline-offset-4 hover:underline">
-          ← Volver al mapa
-        </Link>
-      </header>
+    <main className="mx-auto flex min-h-full w-full max-w-md flex-col">
       <section className="flex flex-col gap-4 p-4">
         <h1 className="text-lg font-semibold">Mis reclamos</h1>
         {reclamos.length === 0 ? (

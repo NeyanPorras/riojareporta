@@ -1,0 +1,1 @@
+ALTER TABLE "reclamo_foto" ADD CONSTRAINT "reclamo_foto_url_unique" UNIQUE("url");

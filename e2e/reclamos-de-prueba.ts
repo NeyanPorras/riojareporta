@@ -17,12 +17,18 @@ loadEnvConfig(process.cwd());
 // MapLibre usa teselas de 512 píxeles, así que con el zoom inicial 0,008 grados de longitud son
 // unos 90 píxeles y 0,003 de latitud, unos 40 (el pin mide 32). Los 4 pines de una fila quedan a
 // 135 píxeles del centro como mucho, dentro de la pantalla del celular (375 de ancho).
-// La fila 0 va en el centro, la 1 arriba, la 2 abajo, la 3 más arriba, y así: Playwright usa la
-// mitad de los núcleos, y con 8 procesos las filas quedan a 160 píxeles del centro como mucho,
-// lejos del encabezado y del botón.
+// La fila 0 va en el centro, la 1 arriba, la 2 abajo, la 3 más arriba y la 4 más abajo; desde la 5,
+// todas arriba. Abajo del centro entran solo dos filas (80 píxeles): con la barra de pestañas (#138),
+// en la computadora el aviso de "no se pudo cargar el mapa" empieza unos 100 píxeles debajo del
+// centro, y una tercera fila quedaba debajo de él. Arriba hay lugar hasta el encabezado: Playwright
+// usa la mitad de los núcleos, y con 8 procesos la última fila queda 200 píxeles arriba del centro.
+function pasoDeLaFila(fila: number): number {
+  if (fila <= 4) return Math.ceil(fila / 2) * (fila % 2 === 1 ? 1 : -1);
+  return fila - 2;
+}
+
 function ubicaciones(fila: number) {
-  const paso = Math.ceil(fila / 2) * (fila % 2 === 1 ? 1 : -1);
-  const latitud = -29.4131 + paso * 0.003;
+  const latitud = -29.4131 + pasoDeLaFila(fila) * 0.003;
   return [-0.012, -0.004, 0.004, 0.012].map((desplazamiento) => ({ x: -66.8558 + desplazamiento, y: latitud }));
 }
 
@@ -64,12 +70,13 @@ async function main() {
         ])
         .returning({ id: reclamo.id, estado: reclamo.estado });
       // El reclamo recibido tiene dos fotos y una adhesión, para el detalle (M5). Los enlaces son de un
-      // almacenamiento de prueba que `detalle-reclamo.spec.ts` intercepta.
+      // almacenamiento de prueba que `detalle-reclamo.spec.ts` intercepta. Llevan el id del usuario de
+      // prueba porque la base no admite el mismo enlace en dos fotos (#149).
       const recibido = creados.find((r) => r.estado === "recibido")!.id;
       await db.insert(reclamoFoto).values(
         ["primera", "segunda"].map((nombre) => ({
           reclamoId: recibido,
-          url: `https://almacenamiento.e2e.test/fotos/${nombre}.jpg`,
+          url: `https://almacenamiento.e2e.test/fotos/${id}/${nombre}.jpg`,
         })),
       );
       await db.insert(adhesion).values({ reclamoId: recibido, usuarioId: vecino });

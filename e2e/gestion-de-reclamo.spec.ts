@@ -75,7 +75,7 @@ test.describe("con la sesión de un operador", () => {
     const fotos = page.getByRole("list", { name: "Fotos del reclamo" }).getByRole("img");
     await expect(fotos).toHaveCount(2);
     await expect(fotos.first()).toHaveAccessibleName("Foto 1 de 2");
-    await expect(fotos.first()).toHaveAttribute("src", "https://almacenamiento.e2e.test/fotos/bandeja-primera.jpg");
+    await expect(fotos.first()).toHaveAttribute("src", `https://almacenamiento.e2e.test/fotos/${datos.usuarioId}/bandeja-primera.jpg`);
 
     await expect(page.getByRole("region", { name: "Mapa con la ubicación del reclamo" })).toBeVisible();
     await comprobarTextosDelMapaEnEspanol(page);

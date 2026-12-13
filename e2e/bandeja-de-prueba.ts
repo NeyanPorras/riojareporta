@@ -57,11 +57,12 @@ async function main() {
         { reclamoId: conAdhesiones.id, usuarioId: `${id}-a` },
         { reclamoId: conAdhesiones.id, usuarioId: `${id}-b` },
       ]);
-      // Los enlaces son de un almacenamiento de prueba que `gestion-de-reclamo.spec.ts` intercepta.
+      // Los enlaces son de un almacenamiento de prueba que `gestion-de-reclamo.spec.ts` intercepta. Llevan
+      // el id del usuario de prueba porque la base no admite el mismo enlace en dos fotos (#149).
       await db.insert(reclamoFoto).values(
         ["primera", "segunda"].map((nombre) => ({
           reclamoId: conAdhesiones.id,
-          url: `https://almacenamiento.e2e.test/fotos/bandeja-${nombre}.jpg`,
+          url: `https://almacenamiento.e2e.test/fotos/${id}/bandeja-${nombre}.jpg`,
         })),
       );
       // El operador que registra `preparar-base.ts`. Los de corridas anteriores ya no son operadores (#206).
