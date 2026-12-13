@@ -265,7 +265,8 @@ test.describe("Operadores, con la sesión de un administrador", () => {
     ).toHaveAttribute("aria-current", "page");
     await expect(page.getByRole("columnheader")).toHaveText(["Nombre", "Correo", "Área", "Acciones"]);
     // El operador que registra `preparar-base.ts`, en la primera área. La vecina y la administradora no
-    // aparecen. En la base de la computadora quedan los de corridas anteriores, con el mismo nombre.
+    // aparecen. Los de corridas anteriores vuelven a ser vecinos (#206); `first()` es por si en la base
+    // de la computadora alguien más se llama igual.
     const operador = fila(page, "Operador de prueba").first();
     await expect(operador.getByRole("cell").nth(1)).toHaveText(AREAS_INICIALES[0]);
     await expect(fila(page, "Vecina de prueba")).toHaveCount(0);

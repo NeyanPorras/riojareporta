@@ -65,7 +65,7 @@ async function main() {
           url: `https://almacenamiento.e2e.test/fotos/${id}/bandeja-${nombre}.jpg`,
         })),
       );
-      // Uno de los operadores que registra `preparar-base.ts`: cada corrida suma uno, y todos se llaman igual.
+      // El operador que registra `preparar-base.ts`. Los de corridas anteriores ya no son operadores (#206).
       const [operador] = await db
         .select({ id: usuario.id })
         .from(usuario)
