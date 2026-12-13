@@ -15,7 +15,7 @@ Para entrar al panel, se usa la misma pantalla de ingreso que los vecinos (ver [
 
 La bandeja del operador se llama "Reclamos del área" y muestra, debajo del título, el nombre de su área. La del administrador se llama "Reclamos de todas las áreas" y tiene una columna más, "Área".
 
-La tabla muestra, para cada reclamo, la "Categoría", la "Dirección", la "Fecha", las "Adhesiones" (cuántos vecinos dijeron "Yo también") y el "Estado". Los reclamos están "Ordenados por cantidad de adhesiones.": arriba quedan los que afectan a más vecinos. Los reclamos anulados por el vecino no aparecen.
+La tabla muestra, para cada reclamo, la "Categoría", la "Dirección", la "Fecha", las "Adhesiones" (cuántos vecinos se sumaron al reclamo) y el "Estado". Los reclamos están "Ordenados por cantidad de adhesiones.": arriba quedan los que afectan a más vecinos. Los reclamos anulados por el vecino no aparecen.
 
 Para abrir un reclamo, tocá cualquier parte de su fila.
 
@@ -66,7 +66,8 @@ Resuelto y Rechazado no se reabren: si el problema vuelve, el vecino hace otro r
 | Aviso | Qué pasó y qué hacer |
 |---|---|
 | "Para rechazar el reclamo, escribí el motivo." | Elegiste Rechazado sin escribir la observación. Escribí el motivo y volvé a guardar. |
-| "Mientras tanto, otra persona cambió el estado de este reclamo. Revisá el historial y, si hace falta, volvé a intentarlo." | Alguien más cambió el estado mientras tenías la pantalla abierta. |
+| "Elegí uno de los estados de la lista." | Mientras tenías la pantalla abierta, otra persona cambió el estado, y el que elegiste ya no corresponde. Recargá la página para ver el estado y el historial actuales. |
+| "Mientras tanto, otra persona cambió el estado de este reclamo. Revisá el historial y, si hace falta, volvé a intentarlo." | Otra persona guardó un cambio en el mismo momento que vos. Tu cambio no se guardó. |
 
 ## Pantalla 10, Administración
 
@@ -74,7 +75,7 @@ Resuelto y Rechazado no se reabren: si el problema vuelve, el vecino hace otro r
 
 Solo para el administrador. Se llega desde su bandeja, con el enlace "Administración", y "Bandeja" vuelve a ella. Tiene tres secciones: "Categorías", "Áreas" y "Operadores". Cada una muestra una tabla, con "Editar" y "Dar de baja" en cada fila.
 
-En categorías y áreas, dar de baja no borra nada: la fila sigue en la tabla, con "No" en la columna Activa y el botón "Dar de alta" para volver a activarla.
+En categorías y áreas, dar de baja no borra nada: la fila sigue en la tabla, con No en la columna Activa y el botón "Dar de alta" para volver a activarla.
 
 ### Categorías
 

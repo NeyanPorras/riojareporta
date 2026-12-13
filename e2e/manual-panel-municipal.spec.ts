@@ -1,6 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
-import { expect, test, type Page, type TestInfo } from "@playwright/test";
+import { expect, test, type Browser, type Page, type TestInfo } from "@playwright/test";
 import { ARCHIVO_SESION_ADMINISTRADOR, ARCHIVO_SESION_OPERADOR, ARCHIVO_SESION_VECINO } from "./sesiones";
 
 // Manual de usuario, sección "Panel municipal" (C7): `docs/manual/panel-municipal.md`.
@@ -82,6 +82,29 @@ async function direccionComun(page: Page) {
     for (const elemento of elementos) elemento.textContent = elemento.textContent!.replace(/Av\. de prueba \S+/, "Av. San Martín 450");
   });
 }
+
+// Lo que el manual cita entre comillas y este test no comprueba:
+// - "martin" y "San Martín" son un ejemplo de búsqueda, no textos de la pantalla;
+// - "Dar de alta" solo aparece con una categoría o un área dada de baja, y este test no da de baja
+//   nada, porque cambiaría lo que ven los demás. Lo comprueba `administracion.spec.ts`;
+// - el aviso "Mientras tanto, otra persona cambió…" solo aparece si dos cambios se guardan en el
+//   mismo instante, y desde la pantalla no se puede provocar siempre. Lo comprueba
+//   `src/modules/gestion/actions.int.test.ts`.
+const AVISO_DE_CAMBIOS_CRUZADOS =
+  "Mientras tanto, otra persona cambió el estado de este reclamo. Revisá el historial y, si hace falta, volvé a intentarlo.";
+const TEXTOS_SIN_COMPROBAR_ACA = ["martin", "San Martín", "Dar de alta", AVISO_DE_CAMBIOS_CRUZADOS];
+
+// Cada texto que el manual cita entre comillas tiene que estar, también entre comillas, en este
+// archivo: es decir, en una de las comprobaciones de abajo. Así, un texto que se suma al manual
+// obliga a comprobarlo en la pantalla. No cuenta lo que está dentro de las etiquetas `<img>`.
+test("cada texto que cita el manual se comprueba en este test", () => {
+  const citados = [...manual().replace(/<img [^>]*>/g, "").matchAll(/"([^"\n]+)"/g)].map((m) => m[1]);
+  const esteTest = readFileSync("e2e/manual-panel-municipal.spec.ts", "utf8");
+  const sinComprobar = citados.filter(
+    (texto) => !TEXTOS_SIN_COMPROBAR_ACA.includes(texto) && !esteTest.includes(`"${texto}"`),
+  );
+  expect(sinComprobar).toEqual([]);
+});
 
 test("cada captura que muestra el manual existe", () => {
   const capturas = [...manual().matchAll(/src="(capturas\/[^"]+\.png)"/g)].map((m) => m[1]);
@@ -182,6 +205,24 @@ test.describe("Pantalla 9, Gestión de reclamo", () => {
     await citadoYVisible(page, "Para rechazar el reclamo, escribí el motivo.");
   });
 
+  test("si otra persona cambió el estado mientras tanto", async ({ page, context }) => {
+    const id = reclamoRecibido();
+    await page.goto(`/bandeja/${id}`);
+    // En otra pestaña, el mismo reclamo pasa a En proceso.
+    const otra = await context.newPage();
+    await otra.goto(`/bandeja/${id}`);
+    await otra.getByLabel("Nuevo estado").selectOption({ label: "En proceso" });
+    await otra.getByRole("button", { name: "Guardar cambio" }).click();
+    await expect(otra.getByText("El reclamo pasó a En proceso.")).toBeVisible();
+    await otra.close();
+
+    // La primera pestaña todavía ofrece los estados de Recibido: En proceso ya no corresponde.
+    await page.getByLabel("Nuevo estado").selectOption({ label: "En proceso" });
+    await page.getByRole("button", { name: "Guardar cambio" }).click();
+
+    await citadoYVisible(page, "Elegí uno de los estados de la lista.");
+  });
+
   test("guardar un cambio y llegar a un estado final", async ({ page }) => {
     await page.goto(`/bandeja/${reclamoRecibido()}`);
     await page.getByLabel("Nuevo estado").selectOption({ label: "En proceso" });
@@ -211,6 +252,8 @@ test.describe("Pantalla 10, Administración", () => {
       await expect(secciones.getByRole("link", { name: seccion })).toBeVisible();
       expect(manual()).toContain(`"${seccion}"`);
     }
+    await expect(page.getByRole("link", { name: "Bandeja", exact: true })).toBeVisible();
+    expect(manual()).toContain('"Bandeja"');
     await citadoYVisible(page, "+ Nueva categoría");
     await citadoYVisible(page, "Área que la atiende");
     await citadoYVisible(page, "Editar");
@@ -261,4 +304,40 @@ test.describe("Pantalla 10, Administración", () => {
 
     await citadoYVisible(page, "Ese usuario no verificó su correo. Tiene que entrar con Google antes de hacerlo operador.");
   });
+});
+
+/** El correo de quien tiene la sesión de `archivo`, leído de su perfil. */
+async function correoDeLaSesion(browser: Browser, archivo: string): Promise<string> {
+  const contexto = await browser.newContext({ storageState: archivo });
+  const perfil = await contexto.newPage();
+  await perfil.goto("/perfil");
+  const correo = await perfil.getByText(/^e2e-.+@ejemplo\.com$/).textContent();
+  await contexto.close();
+  return correo!;
+}
+
+test.describe("Pantalla 10, Administración, avisos al hacer operador", () => {
+  test.use({ storageState: ARCHIVO_SESION_ADMINISTRADOR });
+
+  // Con alguien que ya es operador o que es administrador, la app no cambia nada en la base.
+  for (const [quien, archivo, aviso] of [
+    ["ya es operador", ARCHIVO_SESION_OPERADOR, "Ese usuario ya es operador. Para cambiarle el área, usá Editar en la tabla."],
+    ["es administrador", ARCHIVO_SESION_ADMINISTRADOR, "Ese usuario es administrador: no se puede hacer operador."],
+  ] as const) {
+    test(`con alguien que ${quien}`, async ({ page, browser }) => {
+      const correo = await correoDeLaSesion(browser, archivo);
+      await page.goto("/administracion/operadores/nuevo");
+      await page.getByLabel("Correo del usuario").fill(correo);
+      await page.getByLabel("Área").selectOption({ label: "Mantenimiento vial" });
+      await page.getByRole("button", { name: "Hacer operador" }).click();
+
+      await citadoYVisible(page, aviso);
+    });
+  }
+});
+
+test("el botón de Google que el manual le pide usar al personal", async ({ page }) => {
+  await page.goto("/ingreso");
+
+  await citadoYVisible(page, "Entrar con Google");
 });
