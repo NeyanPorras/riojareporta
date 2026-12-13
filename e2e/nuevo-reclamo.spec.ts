@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { CATEGORIAS_INICIALES } from "@/shared/db/datos-iniciales";
 import { foto, simularAlmacenamiento } from "./fotos-de-prueba";
-import { ARCHIVO_SESION_VECINO } from "./sesiones";
+import { sesionParaSubirFotos } from "./sesiones";
 
 // Pantalla 4, Nuevo reclamo (en pasos). R5: paso 1, elegir la categoría. R6: paso 2, las fotos.
 
@@ -12,7 +12,8 @@ async function irAlPasoDeFotos(page: Page) {
 }
 
 test.describe("con sesión de vecino", () => {
-  test.use({ storageState: ARCHIVO_SESION_VECINO });
+  // Los tests del paso 2 suben fotos: usan una de las vecinas que suben fotos, para no llegar al límite por día (#188).
+  test.use({ storageState: async ({}, usar, testInfo) => usar(sesionParaSubirFotos(testInfo)) });
 
   test("el paso 1 muestra la barra, el avance y una opción por categoría", async ({ page }) => {
     await page.goto("/reclamos/nuevo");

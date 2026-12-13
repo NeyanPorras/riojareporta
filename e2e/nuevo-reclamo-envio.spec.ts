@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { irAlPaso3, simularMapa } from "./nuevo-reclamo-de-prueba";
-import { ARCHIVO_SESION_VECINO } from "./sesiones";
+import { sesionParaSubirFotos } from "./sesiones";
 
 // Pantalla 4, Nuevo reclamo, pasos 4 y 5 (R8): la descripción y la dirección, la confirmación y el
 // envío. Estos tests interceptan la subida de la foto (`simularAlmacenamiento`), así que la foto no
@@ -8,7 +8,12 @@ import { ARCHIVO_SESION_VECINO } from "./sesiones";
 // crea el reclamo. Por eso acá se prueba que el envío llega al servidor y que la pantalla muestra
 // su respuesta; el recorrido completo, con el reclamo creado, lo prueba `crear-y-ver-mi-reclamo.spec.ts` (C1).
 
-test.use({ storageState: ARCHIVO_SESION_VECINO, geolocation: { latitude: -29.418, longitude: -66.86 }, permissions: ["geolocation"] });
+// Cada test sube una foto: usa una de las vecinas que suben fotos, para no llegar al límite por día (#188).
+test.use({
+  storageState: async ({}, usar, testInfo) => usar(sesionParaSubirFotos(testInfo)),
+  geolocation: { latitude: -29.418, longitude: -66.86 },
+  permissions: ["geolocation"],
+});
 
 test.beforeEach(async ({ page }) => {
   await simularMapa(page);
