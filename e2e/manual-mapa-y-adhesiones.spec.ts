@@ -13,10 +13,18 @@ import { ARCHIVO_SESION_OPERADOR } from "./sesiones";
 // o un aviso, el test falla hasta que el manual se actualice. Con `ACTUALIZAR_CAPTURAS=1`, el proyecto
 // `celular` además guarda las capturas (ver `docs/manual/README.md` y `manual-de-prueba.ts`).
 
-const { citadoYVisible, capturar, capturasExisten, manual } = seccionDelManual("mapa-y-adhesiones.md");
+const { cadaCitadoSeComprueba, citadoYVisible, capturar, capturasExisten, manual } = seccionDelManual("mapa-y-adhesiones.md");
 
 /** Foto de ejemplo para las capturas: un bache dibujado, no una foto de verdad. */
 const FOTO = readFileSync("e2e/foto-del-manual.jpg");
+
+test("cada texto que cita el manual se comprueba en este test", () => {
+  cadaCitadoSeComprueba("e2e/manual-mapa-y-adhesiones.spec.ts", {
+    "No se pudo cargar el mapa. Revisá tu conexión y volvé a abrir la página.": "se comprueba con `AVISO_SIN_MAPA`",
+    "No hay reclamos de Basural.": "es un ejemplo: la categoría sin reclamos depende de la base",
+    "Ver y adherir": "es de la pantalla 4: lo comprueba `manual-nuevo-reclamo-y-mis-reclamos.spec.ts`",
+  });
+});
 
 test("cada captura que muestra el manual existe", () => {
   capturasExisten();

@@ -73,5 +73,5 @@ Lo que aparece en el lugar del botón depende de quién mira el reclamo y de su 
 | Un vecino que ya se sumó | El botón marcado y "Adheriste a este reclamo." |
 | El vecino que hizo el reclamo | "No podés adherir a tu propio reclamo.": ya cuenta como quien lo hizo. |
 | Alguien sin una sesión iniciada | Una invitación a entrar: tocá "Ingresá", entrá, y volvés a este reclamo para tocar "Yo también". |
-| Cualquiera, en un reclamo Resuelto o Rechazado | Nada: el reclamo ya no se atiende, así que sumarse no ayuda. |
+| Cualquiera, en un reclamo Resuelto o Rechazado | Nada, salvo quien ya se había sumado, que sigue viendo el botón marcado: el reclamo ya no se atiende, así que sumarse no ayuda. |
 | Un operador o un administrador de la municipalidad | Nada: las adhesiones son de los vecinos. |

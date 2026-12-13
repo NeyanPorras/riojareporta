@@ -16,7 +16,7 @@ import { borrarVecinas, crearVecina, type Vecina } from "./recorrido-de-prueba";
 // No envía ningún reclamo ni anula ninguno: eso ya lo prueban `crear-y-ver-mi-reclamo.spec.ts` y
 // `mis-reclamos.spec.ts`. Así los datos de prueba quedan iguales para todos los tests de este archivo.
 
-const { citadoYVisible, capturar, capturasExisten, manual } = seccionDelManual("nuevo-reclamo-y-mis-reclamos.md");
+const { cadaCitadoSeComprueba, citadoYVisible, capturar, capturasExisten, manual } = seccionDelManual("nuevo-reclamo-y-mis-reclamos.md");
 
 /** Foto de ejemplo para las capturas: un bache dibujado, no una foto de verdad. */
 const FOTO = { name: "bache.jpg", mimeType: "image/jpeg", buffer: readFileSync("e2e/foto-del-manual.jpg") };
@@ -39,6 +39,13 @@ function lugarDelProceso(desplazamiento = 0) {
     longitude: -66.92 + Math.floor(indice / 4) * 0.005,
   };
 }
+
+test("cada texto que cita el manual se comprueba en este test", () => {
+  cadaCitadoSeComprueba("e2e/manual-nuevo-reclamo-y-mis-reclamos.spec.ts", {
+    Rechazado: "se compara con `NOMBRE_DEL_ESTADO.rechazado`, en la lista de Mis reclamos",
+    "Yo también": "es de la pantalla 3: lo comprueba `manual-mapa-y-adhesiones.spec.ts`",
+  });
+});
 
 test("cada captura que muestra el manual existe", () => {
   capturasExisten();

@@ -3,8 +3,8 @@ import { expect, type Locator, type Page, type TestInfo } from "@playwright/test
 import { ESTILO_MAPA } from "@/shared/ui/mapa-config";
 
 // Lo que comparten los tests de las secciones del manual de usuario (`docs/manual/`): comprobar que
-// cada texto que el manual cita entre comillas esté en la pantalla, y sacar sus capturas, con el mapa
-// y los números de los reclamos listos para la imagen.
+// cada texto que el manual cita entre comillas esté en la pantalla y en el test, y sacar sus capturas,
+// con el mapa y los números de los reclamos listos para la imagen.
 //
 // Las capturas se guardan solo con `ACTUALIZAR_CAPTURAS=1`, y en un solo proyecto de Playwright, para
 // que no se pisen: `celular`, salvo que la sección muestre otra pantalla (por ejemplo `escritorio`
@@ -41,6 +41,20 @@ export function seccionDelManual(archivo: string, proyectoDeLasCapturas = "celul
       await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
       const opciones = { path: `${CARPETA_DEL_MANUAL}/capturas/${nombre}.png`, animations: "disabled", caret: "hide" } as const;
       await (zona ? zona.screenshot(opciones) : page.screenshot(opciones));
+    },
+
+    /**
+     * Comprueba que cada texto que el manual cita entre comillas esté también, entre comillas, en el
+     * test de la sección (`archivoDelTest`): es decir, en una de sus comprobaciones. Así, un texto que
+     * se suma al manual obliga a comprobarlo en la pantalla. No cuenta lo que está dentro de las
+     * etiquetas `<img>`, ni los comentarios de una línea del test, que no comprueban nada.
+     * `sinComprobarAca` son los textos que el test no cita así, cada uno con el motivo.
+     */
+    cadaCitadoSeComprueba(archivoDelTest: string, sinComprobarAca: Record<string, string> = {}) {
+      const citados = [...manual().replace(/<img [^>]*>/g, "").matchAll(/"([^"\n]+)"/g)].map((m) => m[1]);
+      const elTest = readFileSync(archivoDelTest, "utf8").replace(/^\s*\/\/.*$/gm, "");
+      const sinComprobar = citados.filter((texto) => !(texto in sinComprobarAca) && !elTest.includes(`"${texto}"`));
+      expect(sinComprobar, `textos que ${ruta} cita y ${archivoDelTest} no comprueba`).toEqual([]);
     },
 
     /** Comprueba que existan todas las capturas que muestra el manual. */
