@@ -39,10 +39,11 @@ const TEXTOS_QUE_NO_SON_DE_LA_APP = ["Cancelar", "Atrás"];
 
 // Cada texto que el manual cita entre comillas tiene que estar, también entre comillas, en este
 // archivo: es decir, en una de las comprobaciones de abajo. Así, un texto que se suma al manual
-// obliga a comprobarlo en la pantalla. No cuenta lo que está dentro de las etiquetas `<img>`.
+// obliga a comprobarlo en la pantalla. No cuenta lo que está dentro de las etiquetas `<img>`, ni lo
+// que está en los comentarios de este archivo, que no comprueban nada.
 test("cada texto que cita el manual se comprueba en este test", () => {
   const citados = [...manual().replace(/<img [^>]*>/g, "").matchAll(/"([^"\n]+)"/g)].map((m) => m[1]);
-  const esteTest = readFileSync("e2e/manual-ingreso-y-perfil.spec.ts", "utf8");
+  const esteTest = readFileSync("e2e/manual-ingreso-y-perfil.spec.ts", "utf8").replace(/^\s*\/\/.*$/gm, "");
   const sinComprobar = citados.filter(
     (texto) => !TEXTOS_QUE_NO_SON_DE_LA_APP.includes(texto) && !esteTest.includes(`"${texto}"`),
   );
