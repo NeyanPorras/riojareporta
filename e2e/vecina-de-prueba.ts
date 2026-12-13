@@ -8,7 +8,7 @@
 // "Mis reclamos" tiene solo el que crea el test. Usa la base de DATABASE_URL, que en la computadora
 // es la de desarrollo: por eso borra al terminar.
 import { loadEnvConfig } from "@next/env";
-import { COOKIE_DE_SESION, registrarConSesion } from "./registrar-de-prueba";
+import { COOKIE_DE_SESION, PREFIJOS_CON_RECLAMOS, registrarConSesion } from "./registrar-de-prueba";
 
 loadEnvConfig(process.cwd());
 
@@ -23,7 +23,8 @@ async function main() {
     if (accion === "crear") {
       // Los dos proyectos corren este script a la vez: el sufijo evita correos repetidos.
       const sufijo = Math.random().toString(36).slice(2, 8);
-      const vecina = await registrarConSesion(auth, "Vecina del recorrido", `recorrido-${sufijo}`);
+      const prefijo = `${PREFIJOS_CON_RECLAMOS.recorrido}-${sufijo}`;
+      const vecina = await registrarConSesion(auth, "Vecina del recorrido", prefijo);
       console.log(JSON.stringify({ id: vecina.id, cookie: { name: COOKIE_DE_SESION, value: vecina.valor } }));
     } else if (accion === "borrar" && argumentos.length > 0) {
       // Las fotos y el historial se borran con el reclamo; las sesiones, con el usuario.
