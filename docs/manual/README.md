@@ -8,7 +8,7 @@ Cómo usar RiojaReporta, pantalla por pantalla. Los números de pantalla son los
 | [Nuevo reclamo y Mis reclamos](nuevo-reclamo-y-mis-reclamos.md) | 4, Nuevo reclamo; 5, Mis reclamos, y 6, Detalle de mi reclamo |
 | [Panel municipal](panel-municipal.md) | 8, Bandeja; 9, Gestión de reclamo, y 10, Administración |
 
-Cada sección es un archivo aparte, así varias se pueden escribir a la vez sin pisarse. Al agregar una, sumala a esta tabla.
+Cada sección es un archivo aparte, así varias se pueden escribir a la vez sin pisarse. Al agregar una, sumala a esta tabla: si falta, falla `e2e/manual-indice.spec.ts`.
 
 ## Capturas
 

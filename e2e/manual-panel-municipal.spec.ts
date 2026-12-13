@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { expect, test, type Browser, type Page, type TestInfo } from "@playwright/test";
+import { fechasFijas, numerosFijos } from "./manual-de-prueba";
 import { ARCHIVO_SESION_ADMINISTRADOR, ARCHIVO_SESION_OPERADOR, ARCHIVO_SESION_VECINO } from "./sesiones";
 
 // Manual de usuario, sección "Panel municipal" (C7): `docs/manual/panel-municipal.md`.
@@ -138,6 +139,8 @@ test.describe("Pantalla 8, Bandeja, con la sesión de un operador", () => {
     await page.getByLabel("Buscar por dirección").evaluate((buscador) => {
       (buscador as HTMLInputElement).value = "martin";
     });
+    await numerosFijos(page, { [datos.reclamos.conAdhesiones]: 131 });
+    await fechasFijas(page);
     await capturar(page, testInfo, "bandeja");
   });
 
@@ -183,6 +186,8 @@ test.describe("Pantalla 9, Gestión de reclamo", () => {
     // Que el mapa termine de cargar antes de la captura. Solo al sacarla: en GitHub Actions, el test no
     // depende de que respondan los mapas de OpenFreeMap.
     if (process.env.ACTUALIZAR_CAPTURAS) await page.waitForLoadState("networkidle");
+    await numerosFijos(page, { [datos.reclamos.conAdhesiones]: 131 });
+    await fechasFijas(page);
     await capturar(page, testInfo, "gestion");
   });
 
