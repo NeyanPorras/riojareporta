@@ -4,7 +4,7 @@ import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 import { ESTILO_MAPA } from "@/shared/ui/mapa-config";
 import { NOMBRE_DEL_ESTADO } from "@/shared/ui/nombre-del-estado";
 import { simularAlmacenamiento } from "./fotos-de-prueba";
-import { seccionDelManual } from "./manual-de-prueba";
+import { numerosFijos, seccionDelManual } from "./manual-de-prueba";
 import { borrarVecinas, crearVecina, type Vecina } from "./recorrido-de-prueba";
 
 // Manual de usuario, sección "Nuevo reclamo y Mis reclamos" (C5): `docs/manual/nuevo-reclamo-y-mis-reclamos.md`.
@@ -39,25 +39,6 @@ async function simularMapa(page: Page) {
 async function lineaDelHistorial(page: Page, linea: string) {
   expect(manual(), `el manual muestra \`${linea}\``).toContain(`\`${linea}\``);
   await expect(page.getByRole("list", { name: "Historial" }).getByText(linea, { exact: true })).toBeVisible();
-}
-
-/**
- * Los números de los reclamos de prueba cambian en cada corrida. Para que las capturas no cambien cada
- * vez que se vuelven a sacar, muestran números fijos, como el ejemplo del manual (el reclamo 131).
- * Solo cambia el texto de la página, y solo cuando se sacan las capturas.
- */
-async function numerosFijos(page: Page, numeros: Record<string, number>) {
-  if (!process.env.ACTUALIZAR_CAPTURAS) return;
-  await page.evaluate((reemplazos) => {
-    // React deja el número en un texto aparte ("Reclamo ", "4980", " · "...), así que se cambian
-    // los textos que son solo un número de reclamo, y dentro de un texto, "reclamo <número>".
-    const recorrido = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-    for (let nodo = recorrido.nextNode(); nodo; nodo = recorrido.nextNode()) {
-      const texto = nodo.textContent!;
-      if (texto.trim() in reemplazos) nodo.textContent = texto.replace(texto.trim(), String(reemplazos[texto.trim()]));
-      else nodo.textContent = texto.replace(/(reclamo )(\d+)/gi, (todo, antes, id) => (id in reemplazos ? `${antes}${reemplazos[id]}` : todo));
-    }
-  }, numeros);
 }
 
 /**
