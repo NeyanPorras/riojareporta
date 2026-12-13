@@ -6,12 +6,12 @@
 
 | # | Pantalla | Qué contiene | Módulo |
 |---|---|---|---|
-| 1 | Ingreso | Botones "Entrar con Google" y "Entrar con correo" | Autenticación |
+| 1 | Ingreso | Botones "Entrar con Google" y "Entrar con correo electrónico", que abre el formulario para entrar o crear una cuenta | Autenticación |
 | 2 | Mapa (pantalla principal) | Mapa con los reclamos, filtro por categoría y botón "+ Nuevo reclamo" | Mapa |
 | 3 | Detalle de reclamo | Fotos, categoría, estado, dirección, cantidad de adhesiones y botón "Yo también" | Mapa |
 | 4 | Nuevo reclamo (en pasos) | 1. Categoría → 2. Fotos (1 a 3) → 3. Ubicación por GPS con pin ajustable y aviso si ya hay un reclamo cerca → 4. Descripción y dirección o referencia, las dos opcionales → 5. Confirmar: resumen y envío, que abre el detalle del reclamo | Reclamos (aviso: Mapa) |
 | 5 | Mis reclamos | Lista de los reclamos propios con su estado | Reclamos |
-| 6 | Detalle de mi reclamo | Igual que la 3, más el historial de estados y el botón "Anular" (solo en estado Recibido) | Reclamos |
+| 6 | Detalle de mi reclamo | Fotos, categoría, estado, dirección, descripción, fecha y cantidad de adhesiones (sin "Yo también"), el historial de estados y el botón "Anular reclamo" (solo en estado Recibido) | Reclamos |
 | 7 | Perfil | Nombre, correo y cerrar sesión | Autenticación |
 
 ## Municipalidad (computadora)
@@ -25,6 +25,8 @@
 ## Decisiones de diseño
 
 - El mapa es la pantalla principal del vecino: primero ve lo que ya está reportado y después carga lo suyo.
+- Mapa, Mis reclamos y Perfil tienen abajo la barra de pestañas "Mapa", "Mis reclamos" y "Perfil" (#138). Mis reclamos no tiene "Volver al mapa", porque la pestaña hace lo mismo. Los pasos del nuevo reclamo y los detalles no la muestran.
+- El mapa y el detalle de reclamo son públicos: se ven sin sesión. Mis reclamos y el detalle de mi reclamo los abre solo un vecino; otro rol vuelve a su pantalla principal. El perfil lo abre cualquiera con sesión: el operador y el administrador lo ven sin pestañas y con "← Volver a la bandeja" (#214). Desde la bandeja no hay enlace al perfil: se llega escribiendo `/perfil`.
 - En el paso 3, la ubicación tiene que estar dentro de la ciudad de La Rioja (#151): el mapa no sale de la ciudad, y si el GPS ubica al vecino afuera, se lo avisa y marca el lugar en el mapa.
 - El aviso de reclamo cercano aparece en el paso 3 del nuevo reclamo, cuando ya se conoce la ubicación, para que el vecino pueda adherir en lugar de duplicar.
 - Administración es una sola pantalla con tres secciones.
@@ -35,7 +37,8 @@
 - Mientras el reclamo está en Recibido, el detalle de mi reclamo muestra el botón "Anular reclamo". Anular es definitivo, así que antes pregunta "¿Anular el reclamo N? No se puede deshacer.", con "Sí, anular" y "Cancelar". El reclamo anulado sigue en Mis reclamos y en su detalle, con el registro en el historial, pero deja de verse en el mapa, en su detalle público y en la bandeja. En otro estado el botón no aparece, y la acción también lo rechaza, por ejemplo si un operador lo pasó a En proceso mientras tanto (tarea R11).
 - El buscador de la bandeja encuentra lo escrito en cualquier parte de la dirección, sin distinguir mayúsculas ni tildes ("martin" encuentra "San Martín"). Busca mientras se escribe y queda en la dirección de la página (`?buscar=`), como los filtros. Los reclamos sin dirección no aparecen al buscar (tarea G5).
 - El formulario "Cambiar estado" de la gestión ofrece solo los estados a los que puede pasar el reclamo. Lo usan el operador, en los reclamos de su área, y el administrador, en todos. La observación es obligatoria solo para Rechazado. En un estado final, el formulario se reemplaza por un aviso (tarea G7).
-- Cada sección de Administración tiene su propia dirección (`/administracion/categorias`, `/administracion/areas` y `/administracion/operadores`), así se puede volver a ella. Se llega desde la bandeja del administrador, con el enlace "Administración" (tarea G8).
+- Cada sección de Administración tiene su propia dirección (`/administracion/categorias`, `/administracion/areas` y `/administracion/operadores`), así se puede volver a ella. Se llega desde la bandeja del administrador, con el enlace "Administración" (tarea G8); `/administracion` abre Categorías. Cada sección tiene sus formularios de alta (`/nueva` o `/nuevo`) y de edición (`/<número>`), a los que se llega con "+ Nueva …" y "Editar".
 - Dar de baja una categoría no la borra: deja de ofrecerse al hacer un reclamo y en el filtro del mapa, pero sus reclamos siguen en la bandeja. Sigue en la tabla, con el botón "Dar de alta" para volver a activarla (tarea G8).
 - Dar de baja un área tampoco la borra: deja de ofrecerse para atender una categoría, pero sus operadores y los reclamos de sus categorías la siguen usando. No se puede dar de baja mientras atienda categorías activas, porque sus reclamos nuevos irían a un área dada de baja: primero hay que pasarlas a otra área o darlas de baja. Por lo mismo, una categoría cuya área está dada de baja no se puede dar de alta hasta pasarla a otra área (tarea G9).
 - Las cuentas las crea cada persona al entrar, con Google o con su correo. Para hacer operador a alguien, el administrador escribe el correo con el que se registró y elige un área activa: solo se puede con un vecino, no con un administrador ni con alguien que ya es operador. El vecino tiene que tener el correo verificado, como las cuentas de Google: hoy el correo de una cuenta con contraseña no se verifica, y cualquiera podría haber registrado el de otra persona (#115). Editar cambia solo el área, y la bandeja del operador pasa a mostrar la nueva. Dar de baja a un operador lo vuelve vecino, sin área: puede seguir entrando, pero ya no ve la bandeja, y lo que anotó en el historial de los reclamos queda (tarea G10).
+- Otras pantallas: `/ingreso/continuar` ("Entrando…") lleva a cada uno a la pantalla de su rol, o al reclamo desde el que tocó "Ingresá" (#157); un reclamo que no existe muestra "No encontramos ese reclamo"; si una pantalla falla, se muestra la pantalla de error (#120); y sin conexión, la app ya visitada abre con un aviso (B13).

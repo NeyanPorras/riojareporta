@@ -73,8 +73,6 @@ npx ccusage@latest session
 
 | Campo | Ejemplo |
 |---|---|
-| Tarea / PR | #12 — Registro de reclamos con fotos |
-| Integrante | Kevin |
 | Modelos usados | Claude Sonnet 5.5 |
 | Tokens de entrada | 184.000 en total: 120 sin caché, 9.880 escritos en caché y 174.000 leídos de caché |
 | Tokens de salida | 22.500 |

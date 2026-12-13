@@ -48,8 +48,8 @@ export default defineConfig({
   // esté corriendo; en CI usa la versión de producción, que hay que compilar antes con `npm run build` (B10).
   // Antes levanta el almacenamiento de fotos de prueba (e2e/almacenamiento-de-prueba.ts), que guarda
   // las fotos en memoria: así nunca se sube nada al bucket real ni hacen falta sus claves en GitHub
-  // Actions. La mayoría de los tests igual intercepta la subida (`simularAlmacenamiento`); el
-  // recorrido completo (C1) la deja llegar, para que `crearReclamo` encuentre la foto.
+  // Actions. La mayoría de los tests igual intercepta la subida (`simularAlmacenamiento`);
+  // los recorridos completos (C1, C2 y C3) la dejan llegar, para que `crearReclamo` encuentre la foto.
   webServer: [
     {
       command: "node --import tsx e2e/almacenamiento-de-prueba.ts",

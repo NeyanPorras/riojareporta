@@ -88,10 +88,19 @@ async function direccionComun(page: Page) {
 //   nada, porque cambiaría lo que ven los demás. Lo comprueba `administracion.spec.ts`;
 // - el aviso "Mientras tanto, otra persona cambió…" solo aparece si dos cambios se guardan en el
 //   mismo instante, y desde la pantalla no se puede provocar siempre. Lo comprueba
-//   `src/modules/gestion/actions.int.test.ts`.
+//   `src/modules/gestion/actions.int.test.ts`;
+// - "Sin dirección" y "No hay reclamos en la bandeja." dependen de los reclamos de la base, que
+//   comparten todos los tests. Los comprueban `bandeja.spec.ts` y `src/modules/gestion/rules.test.ts`.
 const AVISO_DE_CAMBIOS_CRUZADOS =
   "Mientras tanto, otra persona cambió el estado de este reclamo. Revisá el historial y, si hace falta, volvé a intentarlo.";
-const TEXTOS_SIN_COMPROBAR_ACA = ["martin", "San Martín", "Dar de alta", AVISO_DE_CAMBIOS_CRUZADOS];
+const TEXTOS_SIN_COMPROBAR_ACA = [
+  "martin",
+  "San Martín",
+  "Dar de alta",
+  AVISO_DE_CAMBIOS_CRUZADOS,
+  "Sin dirección",
+  "No hay reclamos en la bandeja.",
+];
 
 // Cada texto que el manual cita entre comillas tiene que estar, también entre comillas, en este
 // archivo: es decir, en una de las comprobaciones de abajo. Así, un texto que se suma al manual

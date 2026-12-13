@@ -15,7 +15,7 @@ Para entrar al panel, se usa la misma pantalla de ingreso que los vecinos (ver [
 
 La bandeja del operador se llama "Reclamos del área" y muestra, debajo del título, el nombre de su área. La del administrador se llama "Reclamos de todas las áreas" y tiene una columna más, "Área".
 
-La tabla muestra, para cada reclamo, la "Categoría", la "Dirección", la "Fecha", las "Adhesiones" (cuántos vecinos se sumaron al reclamo) y el "Estado". Los reclamos están "Ordenados por cantidad de adhesiones.": arriba quedan los que afectan a más vecinos. Los reclamos anulados por el vecino no aparecen.
+La tabla muestra, para cada reclamo, su número (#), la "Categoría", la "Dirección" (o "Sin dirección"), la "Fecha", las "Adhesiones" (cuántos vecinos se sumaron al reclamo) y el "Estado". Los reclamos están "Ordenados por cantidad de adhesiones.": arriba quedan los que afectan a más vecinos. Los reclamos anulados por el vecino no aparecen.
 
 Para abrir un reclamo, hacé clic en cualquier parte de su fila.
 
@@ -27,7 +27,7 @@ Arriba de la tabla hay dos filtros y un buscador:
 - **Categoría:** muestra solo los reclamos de esa categoría. "Todas" los vuelve a mostrar.
 - **"Buscar:"** encuentra los reclamos cuya dirección tenga lo que escribís, en cualquier parte y sin importar mayúsculas ni tildes: "martin" encuentra "San Martín". Busca mientras escribís. Los reclamos sin dirección no aparecen al buscar.
 
-Los filtros y la búsqueda quedan en la dirección de la página: si la recargás o la guardás en favoritos, se abre con los mismos filtros. Si ningún reclamo coincide, la bandeja dice "No hay reclamos con estos filtros.".
+Los filtros y la búsqueda quedan en la dirección de la página: si la recargás o la guardás en favoritos, se abre con los mismos filtros. Si ningún reclamo coincide, la bandeja dice "No hay reclamos con estos filtros.". Si el área todavía no tiene reclamos, dice "No hay reclamos en la bandeja.".
 
 ## Pantalla 9, Gestión de reclamo
 
@@ -48,7 +48,7 @@ El operador solo puede abrir los reclamos de su área. El administrador puede ab
 ### Cambiar el estado
 
 1. En "Cambiar estado", elegí el "Nuevo estado".
-2. Si querés, escribí una "Observación" para el vecino: la ve en el detalle de su reclamo. Es "Obligatoria para rechazar el reclamo.", así el vecino sabe por qué.
+2. Si querés, escribí una "Observación" para el vecino: la ve en el detalle de su reclamo. Es "Obligatoria para rechazar el reclamo.", así el vecino sabe por qué. Admite hasta 500 caracteres.
 3. Hacé clic en "Guardar cambio".
 
 Al guardar, aparece "El reclamo pasó a En proceso." (o el estado que elegiste) y el cambio se suma al historial.

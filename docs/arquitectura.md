@@ -11,6 +11,7 @@ src/
   app/                      Rutas de Next.js. Solo arman la página y llaman a los módulos.
     (vecino)/               Mapa, detalle, nuevo reclamo, mis reclamos, perfil
     (municipal)/            Bandeja, gestión, administración
+    ingreso/                Pantalla de ingreso y "Entrando…", que lleva a la pantalla de cada rol
     api/auth/[...all]/      Única ruta de API: la que exige Better Auth
   modules/
     auth/                   Ingreso, sesión, roles y perfil
@@ -18,10 +19,10 @@ src/
     mapa/                   Mapa público, adhesiones, aviso de reclamos cercanos
     gestion/                Bandeja, cambio de estado, administración
   shared/
-    db/                     Conexión y esquema de la base de datos
+    db/                     Conexión, esquema, tipo de punto GPS, tope de ids y datos iniciales
     auth/                   Configuración de Better Auth y control de roles
     storage/                Subida de fotos a Supabase Storage
-    ui/                     Componentes visuales comunes (shadcn/ui)
+    ui/                     Componentes visuales comunes (shadcn/ui), el mapa base, la barra de pestañas y textos comunes
 ```
 
 ### Contenido de cada módulo
@@ -36,27 +37,30 @@ src/
 | `index.ts` | Lo que el módulo expone a los demás | — |
 | `client.ts` | Lo que el módulo expone a los componentes del navegador de otros módulos, si hace falta (por ejemplo, `mapa/client.ts`) | Navegador |
 
+Un módulo puede tener otros archivos para separar un tema, por ejemplo `reclamos/subidas.ts` o `gestion/busqueda.ts`. Lo que exponen a otros módulos sale igual por `index.ts` o `client.ts`. El módulo `auth` no tiene `actions.ts` ni `queries.ts`: el ingreso lo resuelve Better Auth.
+
 ## 2. Reglas de dependencia
 
 - `app/` usa `modules/` y `shared/`.
 - `modules/` usa `shared/`.
 - `shared/` no usa ningún módulo.
-- **Un módulo no importa archivos internos de otro.** Si necesita algo, lo toma del `index.ts` del otro módulo. Ejemplo: `mapa` usa la consulta de reclamos que expone `reclamos/index.ts`.
+- **Un módulo no importa archivos internos de otro.** Si necesita algo, lo toma del `index.ts` del otro módulo. Ejemplo: `mapa` usa la consulta de categorías que expone `reclamos/index.ts` (`obtenerCategoriasParaReclamar`).
 - **Un componente del navegador (`"use client"`) toma lo de otro módulo de su `client.ts`, no de su `index.ts`.** El `index.ts` también exporta consultas y pantallas del servidor: importado desde el navegador, arrastra la base y `next/headers`, y el build falla. Es lo mismo que pasa con `@/shared/auth` y `@/shared/auth/client` (sección 5). Ejemplo: el paso 3 del nuevo reclamo usa el aviso de reclamo cercano de `mapa/client.ts`. El `client.ts` exporta solo componentes del navegador y Server Actions.
-- Solo `queries.ts` y `actions.ts` acceden a la base de datos.
+- Solo acceden a la base de datos `queries.ts`, `actions.ts` y los archivos del servidor que agrupan las consultas de un tema (`mapa/cercanos.ts`, `mapa/detalle.ts` y `reclamos/subidas.ts`).
 
-Estas reglas evitan que un cambio en un módulo rompa otro sin que nadie se entere.
+Estas reglas evitan que un cambio en un módulo rompa otro sin que nadie se entere. Hoy no las controla ninguna herramienta: se revisan en cada pull request.
 
 ## 3. Comunicación con el servidor
 
 - **Leer:** las pantallas son Server Components que llaman a `queries.ts`.
 - **Escribir:** los formularios llaman a Server Actions de `actions.ts`.
+- **Excepciones:** el aviso de reclamo cercano del paso 3 lee con la Server Action `buscarReclamoCercano`, porque lo pide el navegador al mover el pin. El ingreso, el registro y el cierre de sesión llaman a Better Auth desde el navegador, con `authClient` (`shared/auth/client.ts`).
 - **No hay API REST propia.** La única ruta de API es `app/api/auth/[...all]/route.ts`, que exige Better Auth.
 
 ### Flujo de una Server Action
 
 1. Verificar sesión y rol del usuario.
-2. Validar los datos con `schema.ts`.
+2. Validar los datos con `schema.ts` (Zod) o, en `gestion`, con las funciones `validar…` de `rules.ts`.
 3. Aplicar las reglas de `rules.ts` (por ejemplo, "solo se anula en estado Recibido").
 4. Escribir en la base de datos.
 5. Devolver el resultado a la pantalla.
@@ -74,8 +78,8 @@ Todas las comprobaciones de fotos pasan por una única función, `validarFotos`,
 
 **Fotos que no se usan** (#140). Un vecino puede pedir URLs de subida y subir fotos que después no usa, por ejemplo si abandona el formulario, y el plan gratuito tiene 1 GB. Se hacen las dos cosas, con la tabla `subida_foto`, que anota cada URL entregada (ruta, vecino y fecha). El código está en `modules/reclamos/subidas.ts`:
 
-- **Límite por vecino:** `pedirUrlDeSubidaDeFoto` le entrega a cada vecino hasta `FOTOS_POR_DIA` (50) URLs de fotos que todavía no usó en un reclamo, entre las pedidas en las últimas 24 horas; la siguiente la rechaza con "Llegaste al límite de 50 fotos por día. Probá de nuevo más tarde.". No cuenta todas las fotos del día: cuando el vecino envía un reclamo, sus fotos dejan de contar, así que quien hace muchos reclamos nunca llega al límite. El mensaje habla de "por día" porque el vecino solo lo ve cuando de verdad juntó 50 fotos sin usar en un día. Es por día y no por hora porque los tests de punta a punta piden unas 36 URLs por corrida con la misma vecina de prueba.
-- **Limpieza de las fotos huérfanas:** después de entregar cada URL (con `after` de Next.js, para no demorar al vecino), se revisan hasta 20 fotos anotadas hace más de `HORAS_PARA_USAR_UNA_FOTO` (24) horas: las que no están en ningún reclamo se borran del almacenamiento. Al crear un reclamo, sus fotos dejan de estar anotadas. No hace falta una tarea programada: la app no tiene dónde correrla.
+- **Límite por vecino:** `pedirUrlDeSubidaDeFoto` le entrega a cada vecino hasta `FOTOS_POR_DIA` (50) URLs de fotos que todavía no usó en un reclamo, entre las pedidas en las últimas 24 horas; la siguiente la rechaza con "Llegaste al límite de 50 fotos por día. Probá de nuevo más tarde.". No cuenta todas las fotos del día: cuando el vecino envía un reclamo, sus fotos dejan de contar, así que quien hace muchos reclamos nunca llega al límite. El mensaje habla de "por día" porque el vecino solo lo ve cuando de verdad juntó 50 fotos sin usar en un día. Los tests de punta a punta reparten las subidas entre varias vecinas de prueba (`VECINAS_QUE_SUBEN_FOTOS`, #188), así que no llegan al límite.
+- **Limpieza de las fotos huérfanas:** después de cada pedido de URL, aunque se rechace (con `after` de Next.js, para no demorar al vecino), se revisan hasta 20 fotos anotadas hace más de `HORAS_PARA_USAR_UNA_FOTO` (24) horas: las que no están en ningún reclamo se borran del almacenamiento. Al crear un reclamo, sus fotos dejan de estar anotadas. No hace falta una tarea programada: la app no tiene dónde correrla.
 
 Límites conocidos: si nadie pide URLs, no se limpia nada, aunque tampoco se suben fotos nuevas; una foto subida antes de este cambio no está anotada y no se limpia; un vecino que tarde más de 24 horas en enviar el reclamo puede encontrarse con que su foto ya no está, y `crearReclamo` le pide que la vuelva a subir; si envía el reclamo justo mientras la limpieza borra esa foto (la limpieza no la encuentra en ningún reclamo, `crearReclamo` todavía la encuentra en el almacenamiento y guarda el reclamo, y después la limpieza la borra), el reclamo queda con una foto que no existe y sin ese aviso, algo muy poco probable porque hacen falta las 24 horas y que las dos cosas coincidan en milisegundos; y con varias cuentas se puede subir más, porque el límite es por vecino.
 
@@ -104,7 +108,7 @@ Los textos que MapLibre pone en el mapa, como el nombre del botón de la atribuc
 
 ### Reclamos cercanos
 
-Un reclamo se considera cercano a otro si es de **la misma categoría** y está a **30 metros o menos**. La distancia es una constante en `modules/mapa/rules.ts`.
+Un reclamo se considera cercano a otro si es de **la misma categoría** y está a **30 metros o menos**. La distancia es la constante `RADIO_DE_CERCANIA`, en `modules/mapa/cercanos.ts`.
 
 - El GPS de un celular tiene un error de unos 5 metros a cielo abierto, que crece entre edificios y árboles. 30 metros absorbe el error de dos celulares que reportan el mismo problema.
 - El aviso no bloquea: si es otro problema, el vecino continúa. Por eso conviene una distancia más bien amplia.
@@ -118,6 +122,7 @@ Un reclamo se considera cercano a otro si es de **la misma categoría** y está 
 - **Valores fijos con restricción en la base:** los roles (`vecino`, `operador`, `administrador`) y los estados del reclamo (`recibido`, `en_proceso`, `resuelto`, `rechazado`, `anulado`) se exportan como `ROLES` y `ESTADOS_RECLAMO` desde `shared/db/schema.ts`, y la base rechaza cualquier otro valor. Solo los operadores tienen área, y todo operador tiene una.
 - **Cambios de estado:** un operador puede pasar un reclamo de Recibido a En proceso, Resuelto o Rechazado, y de En proceso a Resuelto o Rechazado. Resuelto, Rechazado y Anulado son finales: un reclamo no se reabre, y si el problema vuelve se hace otro. Anular lo hace solo el vecino, mientras el reclamo está en Recibido. Las reglas son `puedeCambiarEstado` y `estadosSiguientes`, en `modules/gestion/rules.ts`, y la de anular es `puedeAnular` (tarea R2), en el módulo `reclamos`. La anulación la hace la acción `anularReclamo` (tarea R11), solo para el vecino que hizo el reclamo; controla el estado en el mismo `update`, así no pisa un cambio que un operador haga al mismo tiempo, y la anota en el historial. El cambio lo hace la acción `cambiarEstado` (tarea G7): un operador, en los reclamos de su área, o un administrador, en todos. Cada cambio se anota en `historial_estado`, con quién lo hizo, la fecha y la observación.
 - **Observación al cambiar el estado:** es obligatoria solo al pasar a Rechazado, para que el vecino sepa por qué se rechazó su reclamo y pueda decidir si lo vuelve a cargar. En los demás cambios es opcional, para no obligar al operador a escribir algo que el estado ya dice. Tiene hasta 500 caracteres. La controla `validarCambioDeEstado`, en `modules/gestion/rules.ts` (#134).
+- **Números de reclamo, categoría y área:** son `integer`, así que un número mayor que `MAYOR_ID` (2.147.483.647) no puede existir. `esIdPosible`, de `shared/db/id.ts`, lo descarta antes de consultar, para que la consulta no falle (#192, #204). Está aparte de `shared/db/index.ts` para que lo puedan usar las reglas y la validación del navegador.
 - **Ubicación:** la columna `reclamo.ubicacion` es un punto PostGIS con SRID 4326 (coordenadas GPS), definido con el tipo `puntoGps` de `shared/db/punto-gps.ts`. En el código es `{ x: longitud, y: latitud }`. Tiene un índice espacial para la búsqueda de reclamos cercanos.
 - **Adhesiones ("Yo también"):** solo adhiere un vecino, una sola vez por reclamo, nunca a su propio reclamo y solo a reclamos recibidos o en proceso. La regla es `motivoParaNoAdherir`, del módulo `mapa`. Además, la base no admite dos adhesiones del mismo usuario al mismo reclamo: si dos pedidos pasan el control a la vez, se guarda uno solo.
 
@@ -141,7 +146,7 @@ Antes de activar `deleteUser`, o de agregar cualquier otra forma de borrar un us
 
 ### Tablas de Better Auth
 
-Las tablas `usuario`, `sesion`, `cuenta` y `verificacion` tienen los campos que exige Better Auth, con nombres en castellano. Al configurarlo (tarea A1), hay que indicarle estos nombres, que son las propiedades de cada tabla en `schema.ts`:
+Las tablas `usuario`, `sesion`, `cuenta` y `verificacion` tienen los campos que exige Better Auth, con nombres en castellano. Better Auth tiene configurados estos nombres en `shared/auth/index.ts` (tarea A1), que son las propiedades de cada tabla en `schema.ts`:
 
 ```ts
 user: {
@@ -167,15 +172,17 @@ El rol y el área se declaran como campos adicionales del usuario (`additionalFi
 ## 5. Autenticación y roles
 
 - Better Auth se configura en `shared/auth/`.
-- `shared/auth/` expone dos funciones que usan todos los módulos:
+- `shared/auth/` expone tres funciones que usan los módulos:
   - `requerirSesion()`: devuelve el usuario, con su rol y su área, o lo envía al ingreso (`/ingreso`).
   - `requerirRol(...roles)`: devuelve el usuario si tiene alguno de los roles indicados; si no, corta la acción con el error `AccesoDenegado`. Sin sesión, lo envía al ingreso.
+  - `obtenerUsuarioConSesion()`: devuelve el usuario o `undefined`, sin redirigir. Es para pantallas públicas que cambian según quién las mira, como el detalle de un reclamo; no protege nada.
 - **En las pantallas, `requerirRolEnPantalla(...roles)`**, del módulo `auth`: en una página, `AccesoDenegado` dejaría al usuario en la pantalla de error. Esta función, en cambio, lleva directamente a quien no tiene el rol a la pantalla principal del suyo (el vecino al mapa; el operador y el administrador, a la bandeja). Sin sesión, también envía al ingreso. Las Server Actions siguen usando `requerirRol`.
 - **Si una Server Action corta con `AccesoDenegado`**, por ejemplo porque a alguien le cambiaron el rol mientras tenía la pantalla abierta, la pantalla de error de la app (`app/error.tsx`) muestra "No tenés permiso para hacer esto." y un enlace para volver a la pantalla principal de su rol. En producción, Next.js no le pasa al navegador el mensaje de un error del servidor, pero sí su `digest`: por eso `AccesoDenegado` trae un `digest` fijo, y la pantalla lo reconoce por ahí. Cualquier otro error muestra un mensaje genérico, sin detalles internos (#120).
 - **Cada acción lista todos los roles que la pueden usar.** El administrador no hereda los permisos del operador: una acción que pueden usar los dos se protege con `requerirRol("operador", "administrador")`.
 - El rol se lee de la base en cada pedido: si la Municipalidad le cambia el rol a alguien, el cambio vale enseguida, aunque tenga la sesión abierta.
 - **Cada Server Action verifica el rol en el servidor.** Ocultar un botón en la pantalla no alcanza: cualquiera puede llamar a la acción igual.
 - **`requerirSesion()`, `requerirRol()` y `requerirRolEnPantalla()` no se llaman dentro de un `try/catch`.** Para enviar al ingreso, `redirect()` corta lanzando un error: un `catch` se lo tragaría y la acción seguiría sin sesión.
+- **En producción, la app no arranca con la clave de ejemplo** (#170): al iniciar el servidor, `src/instrumentation-node.ts` llama a `comprobarClaveDeProduccion` (`shared/auth/clave.ts`) y corta el proceso si `BETTER_AUTH_SECRET` es la de `.env.example`.
 - **`@/shared/auth` solo se importa en el servidor**, porque usa `next/headers`. Los componentes del navegador (`"use client"`) usan `@/shared/auth/client`. La excepción es `@/shared/auth/acceso-denegado`, que no usa nada del servidor: así la pantalla de error puede reconocer `AccesoDenegado`.
 
 ## 6. Pruebas
@@ -190,6 +197,6 @@ El rol y el área se declaran como campos adicionales del usuario (`additionalFi
 |---|---|---|
 | 1 | Los módulos se comunican solo por su `index.ts` | Importar archivos internos de otros módulos: más rápido al principio, pero acopla los módulos |
 | 2 | Esquema de base de datos único en `shared/db` | Un esquema por módulo: las tablas compartidas quedarían repartidas |
-| 3 | Validación de formularios con **Zod** en `schema.ts` | Validar a mano en cada acción: repetitivo y propenso a errores |
+| 3 | Validación de formularios con **Zod** en `schema.ts` (módulos `reclamos` y `mapa`; `gestion` valida en `rules.ts`) | Validar a mano en cada acción: repetitivo y propenso a errores |
 | 4 | Control de roles centralizado en `shared/auth` | Que cada módulo verifique a su manera |
 | 5 | Tests unitarios con **Vitest** | Jest: también funciona, pero requiere más configuración con TypeScript |
