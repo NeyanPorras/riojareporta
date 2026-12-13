@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
-import { ARCHIVO_SESION_VECINO } from "./sesiones";
+import { execFileSync } from "node:child_process";
+import { ARCHIVO_SESION_OPERADOR, ARCHIVO_SESION_VECINO } from "./sesiones";
 
 // Manual de usuario, sección "Ingreso y perfil" (C4): `docs/manual/ingreso-y-perfil.md`.
 //
@@ -31,6 +32,22 @@ async function capturar(page: Page, testInfo: TestInfo, nombre: string) {
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
   await page.screenshot({ path: `${CARPETA_DE_CAPTURAS}/${nombre}.png`, animations: "disabled", caret: "hide" });
 }
+
+// Lo que el manual cita entre comillas pero no es de la app: el botón "Cancelar" de la pantalla de
+// Google y el "Atrás" del navegador.
+const TEXTOS_QUE_NO_SON_DE_LA_APP = ["Cancelar", "Atrás"];
+
+// Cada texto que el manual cita entre comillas tiene que estar, también entre comillas, en este
+// archivo: es decir, en una de las comprobaciones de abajo. Así, un texto que se suma al manual
+// obliga a comprobarlo en la pantalla. No cuenta lo que está dentro de las etiquetas `<img>`.
+test("cada texto que cita el manual se comprueba en este test", () => {
+  const citados = [...manual().replace(/<img [^>]*>/g, "").matchAll(/"([^"\n]+)"/g)].map((m) => m[1]);
+  const esteTest = readFileSync("e2e/manual-ingreso-y-perfil.spec.ts", "utf8");
+  const sinComprobar = citados.filter(
+    (texto) => !TEXTOS_QUE_NO_SON_DE_LA_APP.includes(texto) && !esteTest.includes(`"${texto}"`),
+  );
+  expect(sinComprobar).toEqual([]);
+});
 
 test("cada captura que muestra el manual existe", () => {
   const capturas = [...manual().matchAll(/src="(capturas\/[^"]+\.png)"/g)].map((m) => m[1]);
@@ -160,5 +177,49 @@ test.describe("Pantalla 7, Perfil", () => {
 
     await citadoYVisible(page, "No se pudo cerrar la sesión. Revisá la conexión y probá de nuevo.");
     await expect(page).toHaveURL(/\/perfil$/);
+  });
+});
+
+test.describe("Pantalla 7, Perfil, con la sesión de un operador", () => {
+  test.use({ storageState: ARCHIVO_SESION_OPERADOR });
+
+  test("sin la barra de pestañas y con el enlace a la bandeja", async ({ page }) => {
+    await page.goto("/perfil");
+
+    await expect(page.getByRole("link", { name: "Mis reclamos" })).toHaveCount(0);
+    await citadoYVisible(page, "← Volver a la bandeja");
+    await page.getByRole("link", { name: "← Volver a la bandeja" }).click();
+    await expect(page).toHaveURL(/\/bandeja$/);
+  });
+});
+
+// "Después de entrar": el enlace "Ingresá" del detalle de un reclamo, para decir "Yo también".
+// Usa un reclamo de prueba de la bandeja (ver `bandeja-de-prueba.ts`), que se borra al terminar.
+test.describe("Ingresá desde el detalle de un reclamo", () => {
+  let datos: { usuarioId: string; reclamos: { conAdhesiones: number } };
+
+  const bandejaDePrueba = (...argumentos: string[]) =>
+    execFileSync(process.execPath, ["--import", "tsx", "e2e/bandeja-de-prueba.ts", ...argumentos], {
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "inherit"],
+    });
+
+  test.beforeAll(() => {
+    datos = JSON.parse(bandejaDePrueba("crear").trim().split("\n").at(-1)!);
+  });
+
+  test.afterAll(() => {
+    if (datos) bandejaDePrueba("borrar", datos.usuarioId);
+  });
+
+  test("sin sesión invita a ingresar, y con sesión muestra Yo también", async ({ page, browser }) => {
+    await page.goto(`/reclamos/${datos.reclamos.conAdhesiones}`);
+    await citadoYVisible(page, "Ingresá");
+
+    const vecina = await browser.newContext({ storageState: ARCHIVO_SESION_VECINO });
+    const detalle = await vecina.newPage();
+    await detalle.goto(`/reclamos/${datos.reclamos.conAdhesiones}`);
+    await citadoYVisible(detalle, "Yo también");
+    await vecina.close();
   });
 });
