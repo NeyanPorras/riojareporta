@@ -229,6 +229,20 @@ describe("darDeBajaCategoria y darDeAltaCategoria", () => {
     await acciones.darDeAltaCategoria(bache);
     expect(await categorias()).toEqual([{ nombre: "Bache", areaId: ambiente, activa: true }]);
   });
+
+  // El número llega del navegador. Uno que no entra en la columna del id (un `integer`, como mucho
+  // 2.147.483.647) hacía fallar la consulta con un error de la base, como en `cambiarEstado` (#192, #204).
+  it("con un número más grande que el que entra en la base, no hace nada, igual que con uno que no es entero", async () => {
+    for (const id of [2_147_483_648, Number.MAX_SAFE_INTEGER]) {
+      await acciones.darDeBajaCategoria(id);
+      await acciones.darDeAltaCategoria(id);
+      await expect(acciones.editarCategoria(id, {}, formulario("Semáforo", vial))).rejects.toEqual(
+        redireccionA("/administracion/categorias"),
+      );
+    }
+    expect(await categorias()).toEqual([{ nombre: "Bache", areaId: vial, activa: true }]);
+    expect(refresh).not.toHaveBeenCalled();
+  });
 });
 
 function formularioDeArea(nombre: string) {
@@ -366,6 +380,19 @@ describe("darDeBajaArea y darDeAltaArea", () => {
     expect(await acciones.crearCategoria({}, formulario("Basural", ambiente))).toMatchObject({
       errores: { areaId: "Esa área ya no está disponible. Elegí otra." },
     });
+  });
+
+  // Como con las categorías (#204): un número que no entra en la columna del id no llega a la base.
+  it("con un número más grande que el que entra en la base, no hace nada, igual que con uno que no es entero", async () => {
+    for (const id of [2_147_483_648, Number.MAX_SAFE_INTEGER]) {
+      await acciones.darDeBajaArea(id);
+      await acciones.darDeAltaArea(id);
+      await expect(acciones.editarArea(id, {}, formularioDeArea("Tránsito"))).rejects.toEqual(
+        redireccionA("/administracion/areas"),
+      );
+    }
+    expect(await areas()).toEqual(AREAS_DEL_INICIO);
+    expect(refresh).not.toHaveBeenCalled();
   });
 });
 
