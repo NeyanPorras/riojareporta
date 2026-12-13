@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { ARCHIVO_SESION_VECINO, archivoSesionParaCerrar } from "./sesiones";
+import { ARCHIVO_SESION_OPERADOR, ARCHIVO_SESION_VECINO, archivoSesionParaCerrar } from "./sesiones";
 
 // Pantalla 7, Perfil (A7): muestra el nombre y el correo, y "Cerrar sesión" vuelve al ingreso.
 
@@ -15,6 +15,28 @@ test.describe("con la sesión de una vecina", () => {
     // El correo de la vecina de los tests lleva la hora en que se registró (e2e/preparar-base.ts).
     await expect(page.getByText(/^e2e-vecina-\d+@ejemplo\.com$/)).toBeVisible();
     await expect(page.getByRole("button", { name: "Cerrar sesión" })).toBeVisible();
+    // Es una de sus pantallas principales: tiene la barra de pestañas, con Perfil marcada (#138).
+    await expect(
+      page.getByRole("navigation", { name: "Secciones" }).getByRole("link", { name: "Perfil" }),
+    ).toHaveAttribute("aria-current", "page");
+    await expect(page.getByRole("link", { name: /Volver a la bandeja/ })).toHaveCount(0);
+  });
+});
+
+// El perfil lo puede abrir cualquier rol, pero las pestañas del vecino no son para la Municipalidad (#214).
+test.describe("con la sesión de un operador", () => {
+  test.use({ storageState: ARCHIVO_SESION_OPERADOR });
+
+  test("no muestra las pestañas del vecino, y vuelve a la bandeja", async ({ page }) => {
+    await page.goto("/perfil");
+
+    await expect(page.getByRole("heading", { level: 1, name: "Perfil" })).toBeVisible();
+    await expect(page.getByText("Operador de prueba", { exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Cerrar sesión" })).toBeVisible();
+    await expect(page.getByRole("navigation", { name: "Secciones" })).toHaveCount(0);
+
+    await page.getByRole("link", { name: "← Volver a la bandeja" }).click();
+    await expect(page).toHaveURL(/\/bandeja$/);
   });
 });
 
