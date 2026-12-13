@@ -10,7 +10,7 @@ El objetivo de los tests es que ninguna integración rompa lo que ya funciona. E
 |---|---|---|---|
 | **Unitarios** | Las reglas de negocio de cada módulo, sin base de datos ni pantallas | Vitest | `src/modules/<modulo>/rules.test.ts`, al lado del archivo que prueba |
 | **De integración** | Las acciones y consultas contra una base de datos PostgreSQL con PostGIS real, levantada en Docker | Vitest | `src/modules/<modulo>/*.int.test.ts` |
-| **De punta a punta** | Los recorridos completos de un usuario, en un navegador automatizado | Playwright | `e2e/*.spec.ts` |
+| **De punta a punta** | Cada pantalla y los recorridos completos de un usuario, en un navegador automatizado | Playwright | `e2e/*.spec.ts` |
 
 Los componentes de React que hacen algo en el navegador sin una pantalla que lo muestre, como `alCargar` del mapa (#107), se prueban con Vitest y Testing Library en un archivo `.test.tsx` al lado del componente. Ese archivo empieza con `// @vitest-environment jsdom`, que simula el navegador, y reemplaza lo que jsdom no tiene, como el WebGL de MapLibre. Ejemplo: `src/shared/ui/mapa.test.tsx`.
 
@@ -18,9 +18,14 @@ Los componentes de React que hacen algo en el navegador sin una pantalla que lo 
 
 La búsqueda de reclamos cercanos depende de funciones de PostGIS. Una base de datos simulada no las ejecuta, así que un test contra ella podría pasar aunque la consulta esté mal.
 
-### Por qué pocos tests de punta a punta
+### Qué cubren los tests de punta a punta
 
-Son lentos y se rompen cuando cambia una pantalla. Se usan solo para los recorridos principales; el detalle se cubre con los niveles anteriores.
+Cubren dos cosas:
+
+- **Cada pantalla**, con un archivo por pantalla (por ejemplo, `e2e/mapa.spec.ts` o `e2e/bandeja.spec.ts`). Comprueban lo que solo se ve en el navegador: lo que muestra la pantalla, sus avisos y mensajes de error, quién puede entrar y quién es redirigido, y lo que lee un lector de pantalla, como el nombre del mapa.
+- **Los tres recorridos completos** de la sección 3, que cruzan varias pantallas y usuarios.
+
+Son los tests más lentos y los que más se rompen cuando cambia una pantalla. Por eso no vuelven a probar las reglas: que `validarFotos` rechace 4 fotos lo prueba un test unitario, y el de punta a punta comprueba que la pantalla no deje subir una cuarta. Corren en paralelo, con el tamaño de un celular y el de una computadora (ver la sección 5).
 
 ## 2. Qué se prueba en cada módulo
 
