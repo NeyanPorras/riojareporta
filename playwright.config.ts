@@ -1,4 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
+import { DIRECCION_ALMACENAMIENTO } from "./e2e/almacenamiento-de-prueba-direccion";
 
 // Tests de punta a punta (docs/pruebas.md). Se corren con `npm run test:e2e`.
 const enCI = !!process.env.CI;
@@ -45,21 +46,30 @@ export default defineConfig({
   ],
   // Playwright levanta la app antes de los tests. En la computadora usa `npm run dev`, o el que ya
   // esté corriendo; en CI usa la versión de producción, que hay que compilar antes con `npm run build` (B10).
-  webServer: {
-    command: enCI ? "npm run start" : "npm run dev",
-    url: direccion,
-    reuseExistingServer: !enCI,
-    timeout: 120_000,
-    // Almacenamiento de fotos de prueba: el servidor firma las URLs de subida con estos valores, sin
-    // conectarse a nada, y los tests interceptan el PUT (e2e/nuevo-reclamo.spec.ts). Así nunca se sube
-    // nada al bucket real ni hacen falta sus claves en GitHub Actions.
-    env: {
-      STORAGE_ENDPOINT: "https://almacenamiento.e2e.test/storage/v1/s3",
-      STORAGE_REGION: "us-east-1",
-      STORAGE_ACCESS_KEY_ID: "clave-de-prueba",
-      STORAGE_SECRET_ACCESS_KEY: "secreto-de-prueba",
-      STORAGE_BUCKET: "fotos",
-      STORAGE_PUBLIC_URL: "https://almacenamiento.e2e.test/storage/v1/object/public/fotos",
+  // Antes levanta el almacenamiento de fotos de prueba (e2e/almacenamiento-de-prueba.ts), que guarda
+  // las fotos en memoria: así nunca se sube nada al bucket real ni hacen falta sus claves en GitHub
+  // Actions. La mayoría de los tests igual intercepta la subida (`simularAlmacenamiento`); el
+  // recorrido completo (C1) la deja llegar, para que `crearReclamo` encuentre la foto.
+  webServer: [
+    {
+      command: "node --import tsx e2e/almacenamiento-de-prueba.ts",
+      url: `${DIRECCION_ALMACENAMIENTO}/salud`,
+      reuseExistingServer: !enCI,
     },
-  },
+    {
+      command: enCI ? "npm run start" : "npm run dev",
+      url: direccion,
+      reuseExistingServer: !enCI,
+      timeout: 120_000,
+      // La app firma las URLs de subida con estas claves falsas: el almacenamiento de prueba no las revisa.
+      env: {
+        STORAGE_ENDPOINT: DIRECCION_ALMACENAMIENTO,
+        STORAGE_REGION: "us-east-1",
+        STORAGE_ACCESS_KEY_ID: "clave-de-prueba",
+        STORAGE_SECRET_ACCESS_KEY: "secreto-de-prueba",
+        STORAGE_BUCKET: "fotos",
+        STORAGE_PUBLIC_URL: `${DIRECCION_ALMACENAMIENTO}/fotos`,
+      },
+    },
+  ],
 });
