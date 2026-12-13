@@ -136,6 +136,12 @@ test.describe("Pantalla 7, Perfil", () => {
 
     await citadoYVisible(page, "Perfil");
     await citadoYVisible(page, "Cerrar sesión");
+    // La barra de pestañas del vecino (#199).
+    const pestanas = page.getByRole("navigation").filter({ has: page.getByRole("link", { name: "Mis reclamos" }) });
+    for (const pestana of ["Mapa", "Mis reclamos", "Perfil"]) {
+      await expect(pestanas.getByRole("link", { name: pestana })).toBeVisible();
+      expect(manual()).toContain(`"${pestana}"`);
+    }
     await expect(page.getByText("Vecina de prueba", { exact: true })).toBeVisible();
     // El correo de la vecina de los tests lleva la hora en que se registró (e2e/preparar-base.ts).
     // En la captura se muestra uno fijo, para que la imagen no cambie cada vez que se actualiza.
