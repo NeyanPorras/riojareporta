@@ -4,13 +4,18 @@ import { expect, type Locator, type Page, type TestInfo } from "@playwright/test
 // Lo que comparten los tests de las secciones del manual de usuario (`docs/manual/`): comprobar que
 // cada texto que el manual cita entre comillas esté en la pantalla, y sacar sus capturas.
 //
-// Las capturas se guardan solo con `ACTUALIZAR_CAPTURAS=1` y en el proyecto `celular`. Sin esa
-// variable no se escribe nada, así que en GitHub Actions el test solo comprueba.
+// Las capturas se guardan solo con `ACTUALIZAR_CAPTURAS=1`, y en un solo proyecto de Playwright, para
+// que no se pisen: `celular`, salvo que la sección muestre otra pantalla (por ejemplo `escritorio`
+// para el panel de la Municipalidad). Sin esa variable no se escribe nada, así que en GitHub Actions
+// el test solo comprueba.
 
 const CARPETA_DEL_MANUAL = "docs/manual";
 
-/** Las comprobaciones de una sección del manual, por ejemplo `nuevo-reclamo-y-mis-reclamos.md`. */
-export function seccionDelManual(archivo: string) {
+/**
+ * Las comprobaciones de una sección del manual, por ejemplo `nuevo-reclamo-y-mis-reclamos.md`.
+ * `proyectoDeLasCapturas` es el proyecto de Playwright que guarda las capturas.
+ */
+export function seccionDelManual(archivo: string, proyectoDeLasCapturas = "celular") {
   const ruta = `${CARPETA_DEL_MANUAL}/${archivo}`;
   const manual = () => readFileSync(ruta, "utf8");
 
@@ -29,7 +34,7 @@ export function seccionDelManual(archivo: string) {
      */
     async capturar(page: Page, testInfo: TestInfo, nombre: string, zona?: Locator) {
       expect(manual(), `${ruta} muestra la captura ${nombre}`).toContain(`src="capturas/${nombre}.png"`);
-      if (!process.env.ACTUALIZAR_CAPTURAS || testInfo.project.name !== "celular") return;
+      if (!process.env.ACTUALIZAR_CAPTURAS || testInfo.project.name !== proyectoDeLasCapturas) return;
       // Que la animación del foco o del cursor no quede a mitad de camino en la imagen.
       await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
       const opciones = { path: `${CARPETA_DEL_MANUAL}/capturas/${nombre}.png`, animations: "disabled", caret: "hide" } as const;

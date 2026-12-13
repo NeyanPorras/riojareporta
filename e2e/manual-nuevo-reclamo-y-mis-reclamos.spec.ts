@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 import { ESTILO_MAPA } from "@/shared/ui/mapa-config";
+import { NOMBRE_DEL_ESTADO } from "@/shared/ui/nombre-del-estado";
 import { simularAlmacenamiento } from "./fotos-de-prueba";
 import { seccionDelManual } from "./manual-de-prueba";
 import { borrarVecinas, crearVecina, type Vecina } from "./recorrido-de-prueba";
@@ -23,7 +24,8 @@ const FOTO = { name: "bache.jpg", mimeType: "image/jpeg", buffer: readFileSync("
 
 /**
  * El mapa de fondo es de OpenFreeMap. Como en los demás tests, se reemplaza por un estilo sin calles,
- * para no depender de un servicio externo; acá con un color claro, para que la captura se lea bien.
+ * para no depender de un servicio externo. Al sacar las capturas no se reemplaza, para que muestren
+ * el mapa de verdad, con sus calles (ver `abrir`).
  */
 async function simularMapa(page: Page) {
   await page.route(ESTILO_MAPA, (ruta) =>
@@ -33,11 +35,6 @@ async function simularMapa(page: Page) {
   );
 }
 
-/**
- * Un lugar para cada proceso de los tests, lejos de los que usan los demás archivos (al norte y al
- * oeste de la plaza) y dentro de la ciudad (#151), así ningún reclamo de prueba aparece como cercano
- * donde no se lo espera. `desplazamiento` separa los lugares de los tests de este archivo.
- */
 /** Para las líneas del historial, que el manual muestra como código (`…`) porque llevan sus propias comillas. */
 async function lineaDelHistorial(page: Page, linea: string) {
   expect(manual(), `el manual muestra \`${linea}\``).toContain(`\`${linea}\``);
@@ -61,6 +58,21 @@ async function numerosFijos(page: Page, numeros: Record<string, number>) {
       else nodo.textContent = texto.replace(/(reclamo )(\d+)/gi, (todo, antes, id) => (id in reemplazos ? `${antes}${reemplazos[id]}` : todo));
     }
   }, numeros);
+}
+
+/**
+ * Un lugar para cada proceso de los tests, lejos de los que usan los demás archivos (al norte y al
+ * oeste de la plaza) y dentro de la ciudad (#151), así ningún reclamo de prueba aparece como cercano
+ * donde no se lo espera. `desplazamiento` separa los lugares de los tests de este archivo.
+ */
+/**
+ * Antes de una captura con el mapa: que carguen sus calles y que termine de moverse hasta el pin.
+ * Solo al sacar las capturas; si no, el test no espera.
+ */
+async function mapaListoParaLaCaptura(page: Page) {
+  if (!process.env.ACTUALIZAR_CAPTURAS) return;
+  await page.waitForLoadState("networkidle");
+  await page.waitForTimeout(1000);
 }
 
 function lugarDelProceso(desplazamiento = 0) {
@@ -88,7 +100,7 @@ test.describe("Pantalla 4, Nuevo reclamo", () => {
 
   async function abrir(page: Page, context: BrowserContext, baseURL: string | undefined) {
     await context.addCookies([{ ...vecina.cookie, url: baseURL! }]);
-    await simularMapa(page);
+    if (!process.env.ACTUALIZAR_CAPTURAS) await simularMapa(page);
     await simularAlmacenamiento(page);
   }
 
@@ -128,8 +140,7 @@ test.describe("Pantalla 4, Nuevo reclamo", () => {
     await expect(page.getByText("Paso 3 de 5")).toBeAttached();
     await citadoYVisible(page, "Ubicación tomada por GPS. Mové el pin si hace falta.");
     await expect(page.getByRole("button", { name: "Ubicación del problema. Movela con las flechas del teclado." })).toBeVisible();
-    // Que el mapa termine de moverse hasta el pin antes de la captura.
-    await page.waitForTimeout(1000);
+    await mapaListoParaLaCaptura(page);
     await capturar(page, testInfo, "nuevo-reclamo-ubicacion");
     // Tocar el mapa mueve el pin; "Usar mi ubicación" lo vuelve a poner donde dice el GPS.
     const mapa = page.getByRole("region", { name: /Mapa para marcar dónde está el problema/ });
@@ -191,8 +202,38 @@ test.describe("Pantalla 4, Nuevo reclamo", () => {
     await page.getByRole("button", { name: "Siguiente" }).click();
     await citadoYVisible(page, "Tu ubicación está fuera de la ciudad de La Rioja. Tocá el mapa donde está el problema.");
     await expect(page.getByRole("button", { name: "Siguiente" })).toBeDisabled();
-    expect(manual()).toContain('"Ese lugar está fuera de la ciudad de La Rioja. Marcá un lugar dentro de la ciudad."');
-    expect(manual()).toContain('"No se pudo obtener tu ubicación. Tocá el mapa donde está el problema."');
+  });
+
+  test("el pin no sale de la ciudad", async ({ page, context, baseURL }) => {
+    await abrir(page, context, baseURL);
+    // Cerca del límite sur de la ciudad, como en `nuevo-reclamo-ubicacion.spec.ts`.
+    await context.setGeolocation({ latitude: -29.4805, longitude: -66.8558 });
+    await page.goto("/reclamos/nuevo");
+    await page.getByRole("button", { name: "Bache" }).click();
+    await page.getByLabel("Elegir de la galería").setInputFiles(FOTO);
+    await expect(page.getByRole("img", { name: "Foto 1" })).toBeVisible();
+    await page.getByRole("button", { name: "Siguiente" }).click();
+    await expect(page.getByRole("status")).toHaveText("Ubicación tomada por GPS. Mové el pin si hace falta.");
+
+    // Cada flecha corre el pin 5 m: con 20 hacia el sur, pasaría el límite.
+    await page.getByRole("button", { name: "Ubicación del problema. Movela con las flechas del teclado." }).focus();
+    for (let i = 0; i < 20; i++) await page.keyboard.press("ArrowDown");
+    await citadoYVisible(page, "Ese lugar está fuera de la ciudad de La Rioja. Marcá un lugar dentro de la ciudad.");
+  });
+
+  test("si el GPS no responde", async ({ page, context, baseURL }) => {
+    await abrir(page, context, baseURL);
+    // El navegador no consigue la ubicación (código 2, POSITION_UNAVAILABLE), por ejemplo sin señal.
+    await page.addInitScript(() => {
+      navigator.geolocation.getCurrentPosition = (_exito, error) =>
+        error?.({ code: 2, message: "Sin señal", PERMISSION_DENIED: 1, POSITION_UNAVAILABLE: 2, TIMEOUT: 3 } as GeolocationPositionError);
+    });
+    await page.goto("/reclamos/nuevo");
+    await page.getByRole("button", { name: "Bache" }).click();
+    await page.getByLabel("Elegir de la galería").setInputFiles(FOTO);
+    await expect(page.getByRole("img", { name: "Foto 1" })).toBeVisible();
+    await page.getByRole("button", { name: "Siguiente" }).click();
+    await citadoYVisible(page, "No se pudo obtener tu ubicación. Tocá el mapa donde está el problema.");
   });
 
   test.describe("sin permiso para usar la ubicación", () => {
@@ -251,7 +292,7 @@ test.describe("Pantalla 4, Nuevo reclamo", () => {
       expect(manual()).toContain('"Ya hay un reclamo de bache a 20 m."');
       await citadoYVisible(page, "Ver y adherir");
       await citadoYVisible(page, "Es otro, continuar");
-      await page.waitForTimeout(1000);
+      await mapaListoParaLaCaptura(page);
       await capturar(page, testInfo, "nuevo-reclamo-cercano");
     });
   });
@@ -304,6 +345,9 @@ test.describe("Pantallas 5 y 6, Mis reclamos y Detalle de mi reclamo", () => {
 
     await citadoYVisible(page, "Mis reclamos");
     for (const estado of ["Recibido", "En proceso", "Resuelto", "Anulado"]) await citadoYVisible(page, estado);
+    // Los datos de prueba no tienen un reclamo rechazado (lo rechaza un operador). La lista toma el
+    // nombre de cada estado de `NOMBRE_DEL_ESTADO`, así que basta con que el manual cite el mismo.
+    expect(manual()).toContain(`"${NOMBRE_DEL_ESTADO.rechazado}"`);
     // Que la miniatura termine de cargar antes de la captura.
     await expect.poll(() => page.locator("main img").first().evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
     const { recibido, enProceso, resuelto, anulado } = datos.reclamos;
