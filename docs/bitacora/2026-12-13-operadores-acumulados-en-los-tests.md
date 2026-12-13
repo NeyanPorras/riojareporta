@@ -3,7 +3,7 @@
 - **Fecha:** 2026-12-13
 - **Integrante:** Kevin
 - **Módulo:** gestion (G10) / tests de punta a punta
-- **Pull request:** # (se completa al abrirlo; issue #206)
+- **Pull request:** #213 (issue #206)
 
 ## Qué pasó
 Al repetir `e2e/administracion.spec.ts` con `--repeat-each=10` en la computadora, los dos tests de Operadores fallaban de vez en cuando:
