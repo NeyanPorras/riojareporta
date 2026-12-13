@@ -17,7 +17,7 @@ La bandeja del operador se llama "Reclamos del área" y muestra, debajo del tít
 
 La tabla muestra, para cada reclamo, la "Categoría", la "Dirección", la "Fecha", las "Adhesiones" (cuántos vecinos se sumaron al reclamo) y el "Estado". Los reclamos están "Ordenados por cantidad de adhesiones.": arriba quedan los que afectan a más vecinos. Los reclamos anulados por el vecino no aparecen.
 
-Para abrir un reclamo, tocá cualquier parte de su fila.
+Para abrir un reclamo, hacé clic en cualquier parte de su fila.
 
 ### Filtrar y buscar
 
@@ -49,7 +49,7 @@ El operador solo puede abrir los reclamos de su área. El administrador puede ab
 
 1. En "Cambiar estado", elegí el "Nuevo estado".
 2. Si querés, escribí una "Observación" para el vecino: la ve en el detalle de su reclamo. Es "Obligatoria para rechazar el reclamo.", así el vecino sabe por qué.
-3. Tocá "Guardar cambio".
+3. Hacé clic en "Guardar cambio".
 
 Al guardar, aparece "El reclamo pasó a En proceso." (o el estado que elegiste) y el cambio se suma al historial.
 
@@ -99,9 +99,9 @@ Son los sectores de la municipalidad que atienden los reclamos. La tabla muestra
 Las cuentas no se crean acá: cada persona crea la suya al entrar a RiojaReporta. Para hacer operador a alguien:
 
 1. Pedile que entre una vez a RiojaReporta **con Google**.
-2. Tocá "+ Nuevo operador".
+2. Hacé clic en "+ Nuevo operador".
 3. Escribí el "Correo del usuario", el mismo con el que entró (como dice el formulario: "El correo con el que entra a RiojaReporta. Tiene que haber entrado al menos una vez con Google."), y elegí su área.
-4. Tocá "Hacer operador". La próxima vez que entre, llega a la bandeja de su área.
+4. Hacé clic en "Hacer operador". La próxima vez que entre, llega a la bandeja de su área.
 
 Tiene que entrar con Google porque así su correo está verificado. Con una cuenta de correo y contraseña no se puede: cualquiera podría haber registrado el correo de otra persona.
 
