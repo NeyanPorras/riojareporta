@@ -3,6 +3,7 @@
 import { and, eq, ne, sql } from "drizzle-orm";
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
+import { esquemaIdDeReclamo } from "@/modules/mapa";
 import { requerirRol } from "@/shared/auth";
 import { db } from "@/shared/db";
 import { area, categoria, historialEstado, reclamo, usuario } from "@/shared/db/schema";
@@ -60,8 +61,10 @@ export async function cambiarEstado(
   const valores = { estado: texto(datos.get("estado")), observacion: texto(datos.get("observacion")) };
   // Todo operador tiene un área: la base no admite uno sin área (ver docs/arquitectura.md).
   const areaId = usuario.rol === "operador" ? (usuario.areaId as number) : undefined;
-  const desde =
-    Number.isSafeInteger(reclamoId) && reclamoId > 0 ? await obtenerEstadoParaCambiar(reclamoId, areaId) : undefined;
+  // El número llega del navegador: uno que no entra en la columna del id haría fallar la consulta (#192).
+  const desde = esquemaIdDeReclamo.safeParse(reclamoId).success
+    ? await obtenerEstadoParaCambiar(reclamoId, areaId)
+    : undefined;
   if (!desde) return { mensaje: RECLAMO_NO_ENCONTRADO, valores };
 
   const cambio = validarCambioDeEstado(desde, valores);
