@@ -21,6 +21,8 @@ test.describe("con la sesión de una vecina", () => {
 test.describe("Cerrar sesión", () => {
   // Cerrar sesión borra la sesión de la base: se usa una preparada solo para este test, una por
   // proyecto, y no la de la vecina que comparten los demás (ver `archivoSesionParaCerrar`).
+  // Por eso este test no se puede repetir ni reintentar: si un reintento falla porque `/perfil`
+  // lleva al ingreso, el error que importa es el del primer intento (#144).
   test.use({ storageState: async ({}, usar, testInfo) => usar(archivoSesionParaCerrar(testInfo.project.name)) });
 
   test("vuelve al ingreso y la sesión ya no sirve", async ({ page, context }) => {
