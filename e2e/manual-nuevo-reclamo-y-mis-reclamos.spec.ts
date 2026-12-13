@@ -31,12 +31,19 @@ async function lineaDelHistorial(page: Page, linea: string) {
  * Un lugar para cada proceso de los tests, lejos de los que usan los demás archivos (al norte y al
  * oeste de la plaza) y dentro de la ciudad (#151), así ningún reclamo de prueba aparece como cercano
  * donde no se lo espera. `desplazamiento` separa los lugares de los tests de este archivo.
+ *
+ * Ese lugar queda en las afueras, sin calles alrededor, y fuera de lo que muestra la pantalla del mapa:
+ * así el reclamo cercano de este archivo no tapa los pines de `mapa.spec.ts`. Al sacar las capturas,
+ * que se corre solo este archivo, se usa un lugar del centro, a unos 500 m de la plaza, para que el
+ * mapa del paso 3 muestre las calles.
  */
+const LUGAR_BASE = process.env.ACTUALIZAR_CAPTURAS ? { latitude: -29.416, longitude: -66.86 } : { latitude: -29.395, longitude: -66.92 };
+
 function lugarDelProceso(desplazamiento = 0) {
   const indice = test.info().parallelIndex;
   return {
-    latitude: -29.395 - (indice % 4) * 0.005 - desplazamiento,
-    longitude: -66.92 + Math.floor(indice / 4) * 0.005,
+    latitude: LUGAR_BASE.latitude - (indice % 4) * 0.005 - desplazamiento,
+    longitude: LUGAR_BASE.longitude + Math.floor(indice / 4) * 0.005,
   };
 }
 

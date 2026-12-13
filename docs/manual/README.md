@@ -41,3 +41,7 @@ ACTUALIZAR_CAPTURAS=1 npx playwright test e2e/manual-ingreso-y-perfil.spec.ts --
 ```
 
 Sin esa variable, el test no escribe nada: en GitHub Actions solo comprueba.
+
+Con `ACTUALIZAR_CAPTURAS`, el mapa no se reemplaza por uno de prueba: las capturas que lo muestran necesitan llegar a OpenFreeMap (`tiles.openfreemap.org`). Sin acceso, salen con el aviso "No se pudo cargar el mapa" en lugar de las calles: revisalas antes de subirlas.
+
+Corré solo el test de la sección, como en el ejemplo, no la suite completa con la variable puesta: al sacar sus capturas, un test puede poner sus reclamos donde otro no los espera (por ejemplo, `e2e/manual-nuevo-reclamo-y-mis-reclamos.spec.ts` pone el pin en el centro, para que se vean las calles).
