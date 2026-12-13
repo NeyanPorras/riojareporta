@@ -72,7 +72,7 @@ En "Revisá tu reclamo" ves la categoría, las fotos, la dirección y la descrip
 
 Tocá "Enviar reclamo". El reclamo queda en estado Recibido y la app abre su detalle, el mismo que ven los demás vecinos desde el mapa. Para seguirlo, usá Mis reclamos.
 
-Si aparece un aviso, el reclamo no se envió. "No se pudo enviar el reclamo. Probá de nuevo en unos minutos." es un problema de conexión: volvé a tocar "Enviar reclamo". "Esa categoría ya no está disponible. Elegí otra." quiere decir que la Municipalidad dejó de recibir reclamos de esa categoría mientras lo cargabas: volvé al paso 1 con la flecha ← y elegí otra.
+Si aparece un aviso, el reclamo no se envió. "No se pudo enviar el reclamo. Probá de nuevo en unos minutos." es un problema de conexión o del servidor: volvé a tocar "Enviar reclamo". "Esa categoría ya no está disponible. Elegí otra." quiere decir que la Municipalidad dejó de recibir reclamos de esa categoría mientras lo cargabas: volvé al paso 1 tocando la flecha ← hasta llegar, y elegí otra.
 
 ## Pantalla 5, Mis reclamos
 
