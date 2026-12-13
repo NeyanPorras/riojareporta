@@ -204,6 +204,23 @@ describe("buscarReclamoCercano (M9)", () => {
     expect(await buscarReclamoCercano({ ubicacion: plaza, categoriaId: bache })).toMatchObject({ id: masCerca });
   });
 
+  // Al vecino no se le ofrece "Ver y adherir" a su propio reclamo: no puede adherir a él (#162).
+  it("si el único reclamo cercano es del mismo vecino, no devuelve nada", async () => {
+    const vecino = await ingresarComo("vecino");
+    await db.insert(reclamo).values({ usuarioId: vecino, categoriaId: bache, ubicacion: { x: plaza.longitud, y: plaza.latitud } });
+
+    expect(await buscarReclamoCercano({ ubicacion: cerca, categoriaId: bache })).toBeUndefined();
+  });
+
+  it("si hay uno propio más cerca y otro de otra persona, devuelve el de la otra persona", async () => {
+    const vecino = await ingresarComo("vecino");
+    // El propio está justo donde consulta; el de la autora, unos 20 m más lejos.
+    await db.insert(reclamo).values({ usuarioId: vecino, categoriaId: bache, ubicacion: { x: cerca.longitud, y: cerca.latitud } });
+    const ajeno = await crearReclamo();
+
+    expect(await buscarReclamoCercano({ ubicacion: cerca, categoriaId: bache })).toMatchObject({ id: ajeno });
+  });
+
   it("sin reclamos cerca, o de otra categoría, no devuelve nada", async () => {
     await crearReclamo();
     const [{ id: otraCategoria }] = await db

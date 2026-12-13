@@ -83,11 +83,20 @@ npx ccusage@latest session
 
 El último campo es el más importante para el informe: muestra **qué hizo la IA y qué tuvieron que corregir ustedes**.
 
+### Si se usó claude.ai
+
+ccusage lee solo los registros de Claude Code. Las conversaciones en claude.ai (en el navegador o en la app de escritorio o del celular) no quedan en esos registros, y claude.ai no muestra cuántos tokens se usaron. Por eso:
+
+- **Si en la tarea se usó solo claude.ai,** en "Tokens de entrada" y "Tokens de salida" se escribe `No disponible (claude.ai)`, y en "Para qué se usó" se cuenta qué se le pidió, por ejemplo: "Explicar cómo funciona el índice espacial de PostGIS".
+- **Si se usaron claude.ai y Claude Code,** los tokens de Claude Code se miden con ccusage como siempre, y debajo de la tabla se agrega una nota que diga para qué se usó claude.ai y que esa parte no está medida. Por ejemplo: `> Además se usó claude.ai para revisar la redacción del manual; esos tokens no están incluidos porque claude.ai no los muestra.`
+
+No se inventa ni se estima un número: en la suma semanal de la sección 4, esos PR se cuentan como "sin medir".
+
 ## 4. Totales para el informe
 
 Al cerrar cada semana, un integrante (por turno, en orden alfabético) suma los consumos registrados en los PR de esa semana en la tabla de abajo.
 
-Los tokens de entrada se suman con el mismo criterio: sin caché, escritos en caché y leídos de caché.
+Los tokens de entrada se suman con el mismo criterio: sin caché, escritos en caché y leídos de caché. Si un PR tiene una parte de claude.ai sin medir, se suma lo medido y en "PR incluidos" se marca ese PR con "(parte en claude.ai, sin medir)".
 
 | Semana | Tokens de entrada | Tokens de salida | PR incluidos |
 |---|---|---|---|

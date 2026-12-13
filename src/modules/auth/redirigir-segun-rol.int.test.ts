@@ -54,6 +54,24 @@ async function ingresarComo(rol: Rol) {
 const redireccionA = (ruta: string) => expect.objectContaining({ digest: expect.stringContaining(`;${ruta};`) });
 
 describe("redirigirSegunRol", () => {
+  it("un vecino que vino del detalle de un reclamo vuelve ahí (#157)", async () => {
+    await ingresarComo("vecino");
+
+    await expect(redirigirSegunRol("/reclamos/12")).rejects.toEqual(redireccionA("/reclamos/12"));
+  });
+
+  it("una dirección para volver que no es de la app se ignora: el vecino va al mapa", async () => {
+    await ingresarComo("vecino");
+
+    await expect(redirigirSegunRol("https://otro-sitio.com")).rejects.toEqual(redireccionA("/"));
+  });
+
+  it("un operador sigue yendo a la bandeja aunque haya una pantalla para volver", async () => {
+    await ingresarComo("operador");
+
+    await expect(redirigirSegunRol("/reclamos/12")).rejects.toEqual(redireccionA("/bandeja"));
+  });
+
   it("un vecino llega al mapa", async () => {
     await ingresarComo("vecino");
 

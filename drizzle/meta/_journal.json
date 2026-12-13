@@ -15,6 +15,13 @@
       "when": 1797053244982,
       "tag": "0001_subida_foto",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797131180165,
+      "tag": "0002_foto_unica",
+      "breakpoints": true
     }
   ]
 }

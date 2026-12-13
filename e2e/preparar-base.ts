@@ -12,12 +12,15 @@
 //    un área, como lo haría un administrador (G10). El administrador también se registra como
 //    vecino y después se le cambia el rol: no tiene área. Cerrar sesión borra la sesión de la base,
 //    así que ese test no puede usar la de la vecina que comparten los demás, y como `celular` y
-//    `escritorio` corren a la vez, cada uno necesita la suya.
+//    `escritorio` corren a la vez, cada uno necesita la suya. Además registra las vecinas que usan
+//    los tests que suben fotos (`VECINAS_QUE_SUBEN_FOTOS`), así ninguna llega al límite de fotos
+//    por día de la app (#188).
 // 3. Escribe en la salida, como JSON, la cookie de la sesión de cada uno. La firma Better Auth con
 //    BETTER_AUTH_SECRET, la misma clave que usa la app que se prueba.
 import { loadEnvConfig } from "@next/env";
 import { PREFIJO_DE_ADMINISTRACION_DE_PRUEBA } from "./administracion-de-prueba-prefijo";
 import { COOKIE_DE_SESION, registrarConSesion } from "./registrar-de-prueba";
+import { VECINAS_QUE_SUBEN_FOTOS } from "./sesiones";
 
 loadEnvConfig(process.cwd());
 
@@ -44,6 +47,9 @@ async function main() {
     await db.update(usuario).set({ rol: "administrador" }).where(eq(usuario.id, administrador.id));
     const cierreCelular = await registrar("Vecina que cierra sesión", "cierre-celular");
     const cierreEscritorio = await registrar("Vecina que cierra sesión", "cierre-escritorio");
+    const subenFotos = await Promise.all(
+      Array.from({ length: VECINAS_QUE_SUBEN_FOTOS }, (_, n) => registrar("Vecina de prueba", `fotos-${n}`)),
+    );
 
     console.log(
       JSON.stringify({
@@ -52,6 +58,7 @@ async function main() {
         administrador: { name: COOKIE_DE_SESION, value: administrador.valor },
         cierreCelular: { name: COOKIE_DE_SESION, value: cierreCelular.valor },
         cierreEscritorio: { name: COOKIE_DE_SESION, value: cierreEscritorio.valor },
+        subenFotos: subenFotos.map((vecina) => ({ name: COOKIE_DE_SESION, value: vecina.valor })),
       }),
     );
   } finally {

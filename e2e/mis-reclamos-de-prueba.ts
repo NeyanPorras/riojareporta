@@ -11,7 +11,7 @@
 // DATABASE_URL, que en la computadora es la de desarrollo: por eso borra al terminar.
 import { loadEnvConfig } from "@next/env";
 import { idDeCategoria } from "./categoria-de-prueba";
-import { FOTO_DE_MIS_RECLAMOS } from "./mis-reclamos-de-prueba-foto";
+import { fotoDeMisReclamos } from "./mis-reclamos-de-prueba-foto";
 import { COOKIE_DE_SESION, registrarConSesion } from "./registrar-de-prueba";
 
 loadEnvConfig(process.cwd());
@@ -58,7 +58,7 @@ async function main() {
           { usuarioId: otro, categoriaId: bache, ubicacion: PLAZA, estado: "recibido", creadoEn: new Date("2026-03-13T13:00:00Z") },
         ])
         .returning({ id: reclamo.id });
-      await db.insert(reclamoFoto).values({ reclamoId: recibido.id, url: FOTO_DE_MIS_RECLAMOS });
+      await db.insert(reclamoFoto).values({ reclamoId: recibido.id, url: fotoDeMisReclamos(vecina.id) });
       // El historial: quién hizo cada cambio no importa, porque el detalle de mi reclamo no lo muestra.
       await db.insert(historialEstado).values([
         { reclamoId: enProceso.id, usuarioId: vecina.id, estadoNuevo: "recibido", creadoEn: new Date("2026-03-02T13:00:00Z") },
