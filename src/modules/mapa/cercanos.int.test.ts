@@ -45,6 +45,20 @@ function crearReclamo(ubicacion: PuntoGps, datos: { categoriaId?: number; estado
 }
 
 describe("obtenerReclamosCercanos", () => {
+  it("con un usuario para excluir, no devuelve los reclamos de ese usuario (#162)", async () => {
+    await db.insert(usuario).values({ id: "otra", nombre: "Otra vecina", email: "otra@ejemplo.com" });
+    await crearReclamo(aMetros(5));
+    const deOtra = await db
+      .insert(reclamo)
+      .values({ usuarioId: "otra", categoriaId: bache, ubicacion: aMetros(20) })
+      .returning({ id: reclamo.id })
+      .then(([fila]) => fila.id);
+
+    const cercanos = await obtenerReclamosCercanos({ ubicacion: PLAZA, categoriaId: bache, excluirUsuarioId: "vecina" });
+
+    expect(cercanos.map((r) => r.id)).toEqual([deOtra]);
+  });
+
   it("encuentra uno a 25 m y no uno a 40 m ni uno de otra categoría", async () => {
     const a25 = await crearReclamo(aMetros(25));
     await crearReclamo(aMetros(40, "este"));
