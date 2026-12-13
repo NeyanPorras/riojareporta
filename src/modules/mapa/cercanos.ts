@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, ne, sql } from "drizzle-orm";
 import { db } from "@/shared/db";
 import { SRID_GPS, type PuntoGps } from "@/shared/db/punto-gps";
 import { reclamo, type EstadoReclamo } from "@/shared/db/schema";
@@ -24,11 +24,13 @@ export type ReclamoCercano = {
 /**
  * Reclamos de la misma categoría a 30 m o menos de `ubicacion`, para avisarle al vecino que
  * quizá ya está reportado y puede adherir en lugar de duplicarlo (M9). Solo los que aceptan
- * adhesiones (recibidos o en proceso), del más cercano al más lejano.
+ * adhesiones (recibidos o en proceso), del más cercano al más lejano. Con `excluirUsuarioId`, deja
+ * afuera los reclamos de ese usuario: el vecino no puede adherir a los suyos (#162).
  */
 export async function obtenerReclamosCercanos(consulta: {
   ubicacion: PuntoGps;
   categoriaId: number;
+  excluirUsuarioId?: string;
 }): Promise<ReclamoCercano[]> {
   const { x, y } = consulta.ubicacion;
   const punto = sql`ST_SetSRID(ST_MakePoint(${x}::double precision, ${y}::double precision), ${SRID_GPS}::integer)`;
@@ -43,6 +45,7 @@ export async function obtenerReclamosCercanos(consulta: {
         // Solo los que aceptan adhesiones (M6): el aviso de M9 ofrece adherir en lugar de duplicar.
         // Un reclamo resuelto, rechazado o anulado en el mismo lugar no evita cargar uno nuevo.
         inArray(reclamo.estado, [...ESTADOS_QUE_ACEPTAN_ADHESION]),
+        consulta.excluirUsuarioId === undefined ? undefined : ne(reclamo.usuarioId, consulta.excluirUsuarioId),
         sql`ST_DWithin(${reclamo.ubicacion}, ${punto}, ${MARGEN_EN_GRADOS}::double precision)`,
         sql`ST_DWithin(${reclamo.ubicacion}::geography, ${punto}::geography, ${RADIO_DE_CERCANIA}::double precision)`,
       ),

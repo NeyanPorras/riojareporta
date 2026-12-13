@@ -49,11 +49,12 @@ export type ReclamoCercanoParaAvisar = { id: number; distancia: number };
 /**
  * El reclamo más cercano de la misma categoría a 30 m o menos de la ubicación, para el aviso del
  * paso 3 del nuevo reclamo (M9), o `undefined` si no hay ninguno. Solo cuenta los que aceptan
- * adhesiones (`obtenerReclamosCercanos`). Con datos inválidos tampoco devuelve nada: el aviso es
+ * adhesiones (`obtenerReclamosCercanos`), y no los del mismo vecino: no puede adherir a los suyos,
+ * así que el aviso no le ofrece "Ver y adherir" a uno propio (#162). Con datos inválidos tampoco devuelve nada: el aviso es
  * una ayuda, y el vecino puede seguir con su reclamo.
  */
 export async function buscarReclamoCercano(consulta: ConsultaDeCercanos): Promise<ReclamoCercanoParaAvisar | undefined> {
-  await requerirRol("vecino");
+  const vecino = await requerirRol("vecino");
   const datos = esquemaConsultaDeCercanos.safeParse(consulta);
   if (!datos.success) return undefined;
 
@@ -61,6 +62,7 @@ export async function buscarReclamoCercano(consulta: ConsultaDeCercanos): Promis
   const [masCercano] = await obtenerReclamosCercanos({
     ubicacion: { x: longitud, y: latitud },
     categoriaId: datos.data.categoriaId,
+    excluirUsuarioId: vecino.id,
   });
   return masCercano && { id: masCercano.id, distancia: masCercano.distancia };
 }
