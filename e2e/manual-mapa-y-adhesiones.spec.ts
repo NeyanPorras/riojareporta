@@ -22,6 +22,7 @@ test("cada texto que cita el manual se comprueba en este test", () => {
   cadaCitadoSeComprueba("e2e/manual-mapa-y-adhesiones.spec.ts", {
     "No se pudo cargar el mapa. Revisá tu conexión y volvé a abrir la página.": "se comprueba con `AVISO_SIN_MAPA`",
     "No hay reclamos de Basural.": "es un ejemplo: la categoría sin reclamos depende de la base",
+    "Todavía no hay reclamos.": "la base de los tests siempre tiene reclamos: lo comprueba `src/modules/mapa/rules.test.ts`",
     "Ver y adherir": "es de la pantalla 4: lo comprueba `manual-nuevo-reclamo-y-mis-reclamos.spec.ts`",
   });
 });

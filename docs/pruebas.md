@@ -8,8 +8,8 @@ El objetivo de los tests es que ninguna integración rompa lo que ya funciona. E
 
 | Nivel | Qué prueba | Herramienta | Dónde está |
 |---|---|---|---|
-| **Unitarios** | Las reglas de negocio de cada módulo, sin base de datos ni pantallas | Vitest | `src/modules/<modulo>/rules.test.ts`, al lado del archivo que prueba |
-| **De integración** | Las acciones y consultas contra una base de datos PostgreSQL con PostGIS real, levantada en Docker | Vitest | `src/modules/<modulo>/*.int.test.ts` |
+| **Unitarios** | Las reglas de negocio de cada módulo, sin base de datos ni pantallas | Vitest | `src/**/*.test.ts`, al lado del archivo que prueba (por ejemplo, `src/modules/<modulo>/rules.test.ts`) |
+| **De integración** | Las acciones y consultas contra una base de datos PostgreSQL con PostGIS real, levantada en Docker | Vitest | `src/**/*.int.test.ts` (por ejemplo, `src/modules/<modulo>/queries.int.test.ts`) |
 | **De punta a punta** | Cada pantalla y los recorridos completos de un usuario, en un navegador automatizado | Playwright | `e2e/*.spec.ts` |
 
 Los componentes de React que hacen algo en el navegador sin una pantalla que lo muestre, como `alCargar` del mapa (#107), se prueban con Vitest y Testing Library en un archivo `.test.tsx` al lado del componente. Ese archivo empieza con `// @vitest-environment jsdom`, que simula el navegador, y reemplaza lo que jsdom no tiene, como el WebGL de MapLibre. Ejemplo: `src/shared/ui/mapa.test.tsx`.
@@ -25,7 +25,9 @@ Cubren dos cosas, más el manual:
 - **Cada pantalla**, con un archivo por pantalla (por ejemplo, `e2e/mapa.spec.ts` o `e2e/bandeja.spec.ts`). Comprueban lo que solo se ve en el navegador: lo que muestra la pantalla, sus avisos y mensajes de error, quién puede entrar y quién es redirigido, y lo que lee un lector de pantalla, como el nombre del mapa.
 - **Los tres recorridos completos** de la sección 3, que cruzan varias pantallas y usuarios.
 
-Además, cada sección del [manual de usuario](manual/README.md) tiene su test (por ejemplo, `e2e/manual-ingreso-y-perfil.spec.ts`). Comprueba que cada texto que el manual cita entre comillas esté en la pantalla y que existan sus capturas: así, si cambia una pantalla, el test falla hasta que se actualice el manual. Con `ACTUALIZAR_CAPTURAS=1` también vuelve a sacar las capturas.
+Otros archivos prueban lo que cruza varias pantallas: la barra de pestañas (`barra-de-pestanas.spec.ts`), la pantalla de error (`pantalla-de-error.spec.ts`), la app sin conexión (`sin-conexion.spec.ts`), volver al reclamo después de ingresar (`volver-al-reclamo.spec.ts`) y la compresión de fotos (`comprimir-foto.spec.ts`).
+
+Además, cada sección del [manual de usuario](manual/README.md) tiene su test (por ejemplo, `e2e/manual-ingreso-y-perfil.spec.ts`). Comprueba que cada texto que el manual cita entre comillas esté en la pantalla y que existan sus capturas: así, si cambia una pantalla, el test falla hasta que se actualice el manual. Con `ACTUALIZAR_CAPTURAS=1` también vuelve a sacar las capturas, que se guardan en `docs/manual/capturas/`. Cada sección las saca en un solo proyecto: `celular`, o `escritorio` para el panel municipal. `e2e/manual-indice.spec.ts` comprueba que el índice del manual enlace cada sección.
 
 Son los tests más lentos y los que más se rompen cuando cambia una pantalla. Por eso no vuelven a probar las reglas: que `validarFotos` rechace 4 fotos lo prueba un test unitario, y el de punta a punta comprueba que la pantalla no deje subir una cuarta. Corren en paralelo, con el tamaño de un celular y el de una computadora (ver la sección 5).
 
@@ -40,16 +42,16 @@ Son los tests más lentos y los que más se rompen cuando cambia una pantalla. P
 
 ## 3. Recorridos de punta a punta
 
-1. Un vecino ingresa, crea un reclamo con foto y ubicación, y lo ve en "Mis reclamos" en estado Recibido. Lo prueba `e2e/crear-y-ver-mi-reclamo.spec.ts` (C1). La vecina entra con una sesión preparada, como los demás tests (ver la sección 5); entrar desde la pantalla lo prueba `e2e/ingreso.spec.ts`.
+1. Un vecino ingresa, crea un reclamo con foto y ubicación, y lo ve en "Mis reclamos" en estado Recibido. Lo prueba `e2e/crear-y-ver-mi-reclamo.spec.ts` (C1). La vecina es una cuenta nueva para el test, sin reclamos: `e2e/vecina-de-prueba.ts` la registra desde el código, como la preparación de la sección 5, y la borra al terminar. Entrar desde la pantalla lo prueba `e2e/ingreso.spec.ts`.
 2. Otro vecino ve el reclamo en el mapa y adhiere. Lo prueba `e2e/otro-vecino-adhiere.spec.ts` (C2): una vecina crea el reclamo desde la pantalla, como en la C1, y otro vecino, en el mismo navegador pero con su sesión, toca el pin en el mapa, abre el detalle y dice "Yo también". Los dos comparten con la C1 los pasos de crear el reclamo (`e2e/recorrido-de-prueba.ts`).
 3. Un operador del área ve el reclamo en su bandeja, lo pasa a En proceso y luego a Resuelto; el vecino ve el estado actualizado. Lo prueba `e2e/operador-resuelve.spec.ts` (C3): una vecina crea el reclamo desde la pantalla, el operador de prueba, del área de Bache, lo encuentra en la bandeja y le cambia el estado con una observación, y la vecina ve "Resuelto" en "Mis reclamos" y las observaciones en el historial de su reclamo.
 
 ## 4. Integración continua
 
 - **GitHub Actions** corre los tres niveles de tests en cada pull request y en cada cambio de `main`. El flujo está en `.github/workflows/tests.yml` y tiene un trabajo por nivel, así el pull request muestra el resultado de cada uno:
-  - **Unitarios, lint y tipos:** `npm run lint`, `npx tsc --noEmit` y `npm run test:coverage`;
+  - **Unitarios, lint y tipos:** `npm run lint`, `npx next typegen && npx tsc --noEmit` y `npm run test:coverage`;
   - **Integración:** `npm run test:int`, contra un PostgreSQL con PostGIS que se crea para la ejecución y se borra al terminar;
-  - **Punta a punta:** compila la versión de producción y corre `npm run test:e2e` en Chromium.
+  - **Punta a punta:** contra su propio PostgreSQL con PostGIS, al que primero le aplica las migraciones (`npm run db:migrate`), compila la versión de producción y corre `npm run test:e2e` en Chromium.
 - La regla de `main` exige que esa verificación pase (**Require status checks to pass**): un pull request con tests fallando no se puede mergear, aunque tenga una aprobación.
 - Cada ejecución genera un **reporte de cobertura** de los tests unitarios (qué porcentaje del código ejecutan). El resumen aparece en la página de la ejecución, en la pestaña **Actions**, y el reporte completo se descarga desde ahí como `cobertura`. Si fallan los tests de punta a punta, también se guarda el reporte de Playwright.
 
@@ -79,7 +81,7 @@ Son los tests más lentos y los que más se rompen cuando cambia una pantalla. P
 
 ### Cómo comprobar una redirección al ingreso
 
-Las pantallas protegidas leen la sesión dentro de un `<Suspense>` (`requerirSesion()`, `requerirRol()` o `requerirRolEnPantalla()`), porque `cacheComponents` no deja leerla afuera. Sin sesión, la respuesta **no es un 307**: es un 200, sin `Location`, y la redirección llega dentro del contenido, que el navegador aplica al recibirlo. Lo hace React, y además Next.js agrega un `<meta http-equiv="refresh">` que lo hace al segundo, por si no hay JavaScript. Pasa igual con `npm run dev` y con `npm run start`. Solo una página que redirige antes de cualquier `<Suspense>`, como `/administracion`, responde con un 307.
+Las pantallas protegidas leen la sesión dentro de un `<Suspense>` (`requerirSesion()` o `requerirRolEnPantalla()`; `requerirRol()` es para las acciones), porque `cacheComponents` no deja leerla afuera. Sin sesión, la respuesta **no es un 307**: es un 200, sin `Location`, y la redirección llega dentro del contenido, que el navegador aplica al recibirlo. Lo hace React, y además Next.js agrega un `<meta http-equiv="refresh">` que lo hace al segundo, por si no hay JavaScript. Pasa igual con `npm run dev` y con `npm run start`. Solo una página que redirige antes de cualquier `<Suspense>`, como `/administracion`, responde con un 307.
 
 Por eso, un test de punta a punta que comprueba la redirección al ingreso espera la **dirección final** con `toHaveURL`, que reintenta hasta que el navegador termina de redirigir:
 
@@ -91,7 +93,7 @@ test("sin sesión, lleva al ingreso", async ({ page }) => {
 });
 ```
 
-No sirve comprobar el código de la respuesta (`(await page.goto("/perfil"))?.status()` da 200), ni pedir la página con `request.get`, que no ejecuta la redirección y también recibe un 200. Lo mismo vale para las otras redirecciones de las pantallas, como la de un operador que intenta entrar al mapa del vecino. Ejemplos: `e2e/perfil.spec.ts`, `e2e/redireccion-segun-rol.spec.ts` y `e2e/administracion.spec.ts`.
+No sirve comprobar el código de la respuesta (`(await page.goto("/perfil"))?.status()` da 200), ni pedir la página con `request.get`, que no ejecuta la redirección y también recibe un 200. Lo mismo vale para las otras redirecciones de las pantallas, como la de un vecino que intenta entrar a la bandeja. Ejemplos: `e2e/perfil.spec.ts`, `e2e/redireccion-segun-rol.spec.ts` y `e2e/administracion.spec.ts`.
 
 ## 6. Reglas de trabajo
 

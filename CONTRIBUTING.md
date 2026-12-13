@@ -15,7 +15,7 @@ Reglas de trabajo del equipo. Aplican a todos, incluido el dueño del repositori
 4. **Escribir los tests** de lo que se agrega ([estrategia de pruebas](docs/pruebas.md)) y correrlos localmente.
 5. **Abrir el pull request** completando la plantilla y escribiendo `Closes #<número del issue>`.
 6. **Esperar la revisión.** Corregir lo que se pida en la misma rama.
-7. **Hacer el merge** cuando tenga una aprobación y los tests pasen. La tarea pasa sola a *Terminada* y la rama se borra sola.
+7. **Hacer el merge** cuando tenga una aprobación y los tests pasen: GitHub exige los tres trabajos de *Tests* (Unitarios, lint y tipos; Integración; y Punta a punta). La tarea pasa sola a *Terminada* y la rama se borra sola.
 
 ## 2. Nombres de ramas
 
@@ -32,7 +32,7 @@ Reglas de trabajo del equipo. Aplican a todos, incluido el dueño del repositori
 
 ## 3. Mensajes de commit
 
-Se usa el formato de **commits convencionales**: `tipo(módulo): descripción`, en minúsculas y en modo imperativo.
+Se usa el formato de **commits convencionales**: `tipo(alcance): descripción`, en minúsculas y en modo imperativo. El alcance es el módulo (`auth`, `reclamos`, `mapa`, `gestion`) o, para lo que es común a todos, `base`, `e2e`, `pruebas` o `manual`.
 
 ```
 feat(reclamos): add photo step to the new claim form

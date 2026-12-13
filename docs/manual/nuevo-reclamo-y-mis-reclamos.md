@@ -23,6 +23,8 @@ Cada reclamo lleva de 1 a 3 fotos donde se vea bien el problema.
 
 Cada foto se achica y se sube apenas la elegís, así no gasta muchos datos. Debajo se ve cuántas llevás (por ejemplo, "1 de 3 fotos"). Para sacar una, tocá la ✕ de su esquina. Sin fotos, la app avisa "Agregá al menos una foto del problema." y no deja seguir. Con al menos una, tocá "Siguiente".
 
+Se aceptan fotos JPG, PNG o WebP. Las fotos que subís y no quedan en ningún reclamo se borran después de un día. Si en un día subís 50 fotos sin usarlas en un reclamo, la app avisa "Llegaste al límite de 50 fotos por día. Probá de nuevo más tarde.". Si falla la conexión, la app avisa que no se pudieron subir las fotos: probá de nuevo en unos minutos.
+
 ### Paso 3, Ubicación
 
 <img src="capturas/nuevo-reclamo-ubicacion.png" alt="Paso 3 del nuevo reclamo, con el mapa y el pin en la ubicación del GPS" width="280">
@@ -44,10 +46,12 @@ Si no se puede usar el GPS, marcá el lugar a mano, tocando el mapa:
 
 <img src="capturas/nuevo-reclamo-cercano.png" alt="Aviso Ya hay un reclamo de bache a 20 metros, con los botones Ver y adherir y Es otro, continuar" width="280">
 
-Si a menos de 30 metros ya hay un reclamo de la misma categoría, la app lo avisa, por ejemplo: "Ya hay un reclamo de bache a 20 m."
+Si a 30 metros o menos ya hay un reclamo de la misma categoría hecho por otro vecino, en estado Recibido o En proceso, la app lo avisa, por ejemplo: "Ya hay un reclamo de bache a 20 m." No avisa de tus propios reclamos, ni de los resueltos, rechazados o anulados.
 
 - "Ver y adherir" abre ese reclamo, donde podés decir "Yo también" para sumarte en lugar de hacer otro. Así la municipalidad ve cuántos vecinos tienen el mismo problema.
 - "Es otro, continuar" sigue con tu reclamo nuevo.
+
+Al tocar "Ver y adherir" salís del reclamo nuevo, y lo que cargaste no se guarda.
 
 ### Paso 4, Descripción
 
@@ -58,6 +62,8 @@ Los dos campos son opcionales:
 - "Descripción (opcional)": contá brevemente el problema.
 - "Dirección o referencia (opcional)": la calle y la altura, o una referencia, como una esquina. El lugar exacto ya quedó marcado en el mapa.
 
+La descripción admite hasta 1000 caracteres, y la dirección, hasta 200.
+
 ### Paso 5, Confirmar
 
 <img src="capturas/nuevo-reclamo-confirmar.png" alt="Paso 5 del nuevo reclamo, con el resumen y el botón Enviar reclamo" width="280">
@@ -65,6 +71,8 @@ Los dos campos son opcionales:
 En "Revisá tu reclamo" ves la categoría, las fotos, la dirección y la descripción. Si no escribiste dirección, dice "Sin dirección: queda el lugar que marcaste en el mapa."; si no escribiste descripción, "Sin descripción.". Para cambiar algo, volvé con la flecha ←.
 
 Tocá "Enviar reclamo". El reclamo queda en estado Recibido y la app abre su detalle, el mismo que ven los demás vecinos desde el mapa. Para seguirlo, usá Mis reclamos.
+
+Si aparece un aviso, el reclamo no se envió. "No se pudo enviar el reclamo. Probá de nuevo en unos minutos." es un problema de conexión o del servidor: volvé a tocar "Enviar reclamo". "Esa categoría ya no está disponible. Elegí otra." quiere decir que la Municipalidad dejó de recibir reclamos de esa categoría mientras lo cargabas: volvé al paso 1 tocando la flecha ← hasta llegar, y elegí otra.
 
 ## Pantalla 5, Mis reclamos
 

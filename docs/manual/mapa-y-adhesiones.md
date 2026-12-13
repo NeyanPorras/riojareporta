@@ -31,7 +31,7 @@ Arriba del mapa hay un botón por cada categoría, como "Bache" o "Alumbrado", y
 
 El filtro queda en la dirección de la página: si abrís un reclamo y volvés con el botón para ir atrás del celular o del navegador, el mapa sigue filtrado. También podés compartir esa dirección para que otro vea el mismo filtro. En cambio, "← Volver al mapa", en el detalle del reclamo, vuelve al mapa con todos los reclamos.
 
-Si una categoría no tiene reclamos, el mapa queda sin pines y arriba aparece un aviso, por ejemplo "No hay reclamos de Basural.".
+Si una categoría no tiene reclamos, el mapa queda sin pines y arriba aparece un aviso, por ejemplo "No hay reclamos de Basural.". Si todavía no hay ningún reclamo, dice "Todavía no hay reclamos.".
 
 ### Si el mapa no carga
 

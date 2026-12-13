@@ -46,9 +46,10 @@ npm run dev      # levanta la app en http://localhost:3000
 npm run lint     # revisa el código con ESLint
 npm run build    # compila la versión de producción
 npm test         # corre los tests unitarios
+npm run test:watch # corre los tests unitarios y los repite al guardar un archivo
 npm run test:coverage # corre los tests unitarios y genera el reporte de cobertura en coverage/
 npm run test:int # corre los tests de integración (requiere la base levantada)
-npm run test:e2e # corre los tests de punta a punta en un navegador (la primera vez: npx playwright install chromium)
+npm run test:e2e # corre los tests de punta a punta en un navegador (requiere la base levantada y migrada; la primera vez: npx playwright install chromium)
 ```
 
 Los componentes visuales de [shadcn/ui](https://ui.shadcn.com/) se agregan con su herramienta y quedan en `src/shared/ui/` (configurado en `components.json`):
@@ -83,7 +84,7 @@ docker compose down -v   # apaga la base y borra todos sus datos
 
 Si se cambió `POSTGRES_USER` en `.env`, reemplazar `riojareporta` por ese usuario en el comando de `psql`.
 
-Con la base levantada, la página de inicio muestra "Base de datos conectada" con las versiones de PostgreSQL y PostGIS. La conexión está en `src/shared/db/`, y los cambios de esquema se manejan con migraciones de Drizzle:
+La conexión con la base está en `src/shared/db/`, y los cambios de esquema se manejan con migraciones de Drizzle:
 
 ```bash
 npm run db:generate   # genera una migración a partir de src/shared/db/schema.ts
@@ -99,7 +100,7 @@ El ingreso de usuarios usa Better Auth, configurado en `src/shared/auth/`, con s
 
 No necesita configuración. Quien se registra con su nombre, correo y una contraseña de al menos 8 caracteres queda como **vecino**, con la sesión abierta. La app no envía correos, así que el correo no se verifica. Por eso, si alguien se registró con correo y contraseña y después intenta entrar con Google con el mismo correo, Better Auth no une las dos cuentas y el ingreso con Google da el error `account_not_linked`: tiene que seguir entrando con su contraseña. Así nadie puede registrar el correo de otra persona para entrar a su cuenta de Google.
 
-En producción, Better Auth limita los intentos de ingreso por dirección IP (unos 3 cada 10 segundos) y responde 429 a los que se pasan.
+En producción, Better Auth limita los intentos de ingreso y de registro por dirección IP (unos 3 cada 10 segundos) y responde 429 a los que se pasan.
 
 ### Ingreso con Google
 

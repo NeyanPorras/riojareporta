@@ -1,7 +1,7 @@
 "use server";
 
-// Server Actions del módulo `mapa`. Cada una sigue el flujo de docs/arquitectura.md (sección 3):
-// verifica el rol, valida los datos, aplica las reglas de `rules.ts` y escribe.
+// Server Actions del módulo `mapa`. Cada una verifica el rol y valida los datos (docs/arquitectura.md,
+// sección 3). `adherirAReclamo` aplica las reglas de `rules.ts` y escribe; `buscarReclamoCercano` solo lee.
 
 import { revalidatePath } from "next/cache";
 import { requerirRol } from "@/shared/auth";

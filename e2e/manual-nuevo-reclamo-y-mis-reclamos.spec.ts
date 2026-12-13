@@ -50,6 +50,9 @@ function lugarDelProceso(desplazamiento = 0) {
 test("cada texto que cita el manual se comprueba en este test", () => {
   cadaCitadoSeComprueba("e2e/manual-nuevo-reclamo-y-mis-reclamos.spec.ts", {
     Rechazado: "se compara con `NOMBRE_DEL_ESTADO.rechazado`, en la lista de Mis reclamos",
+    "Llegaste al límite de 50 fotos por día. Probá de nuevo más tarde.": "es un aviso de error que este test no provoca: lo comprueba `src/modules/reclamos/subidas.int.test.ts`",
+    "No se pudo enviar el reclamo. Probá de nuevo en unos minutos.": "es un aviso de error que este test no provoca: lo comprueba `src/modules/reclamos/components/pasos-finales.test.tsx`",
+    "Esa categoría ya no está disponible. Elegí otra.": "es un aviso de error que este test no provoca: lo comprueba `src/modules/reclamos/crear-reclamo.int.test.ts`",
     "Yo también": "es de la pantalla 3: lo comprueba `manual-mapa-y-adhesiones.spec.ts`",
   });
 });
