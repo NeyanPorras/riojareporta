@@ -110,3 +110,18 @@ export async function numerosFijos(page: Page, numeros: Record<string, number>) 
     }
   }, numeros);
 }
+
+/**
+ * Las fechas y horas de los reclamos de prueba son las de la corrida. Para que las capturas no
+ * cambien cada vez que se vuelven a sacar, muestran una fecha y una hora fijas, como el ejemplo del
+ * wireframe ("12/03/2026 10:41"). Solo cambia el texto de la página, y solo cuando se sacan las capturas.
+ */
+export async function fechasFijas(page: Page) {
+  if (!process.env.ACTUALIZAR_CAPTURAS) return;
+  await page.evaluate(() => {
+    const recorrido = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let nodo = recorrido.nextNode(); nodo; nodo = recorrido.nextNode()) {
+      nodo.textContent = nodo.textContent!.replace(/\b\d{2}\/\d{2}\/\d{4}\b/g, "12/03/2026").replace(/\b\d{2}:\d{2}\b/g, "10:41");
+    }
+  });
+}

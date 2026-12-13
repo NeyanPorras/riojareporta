@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { expect, test, type Browser, type Page, type TestInfo } from "@playwright/test";
+import { fechasFijas, numerosFijos } from "./manual-de-prueba";
 import { ARCHIVO_SESION_ADMINISTRADOR, ARCHIVO_SESION_OPERADOR, ARCHIVO_SESION_VECINO } from "./sesiones";
 
 // Manual de usuario, sección "Panel municipal" (C7): `docs/manual/panel-municipal.md`.
@@ -53,11 +54,9 @@ function reclamoRecibido(): number {
   return JSON.parse(bandejaDePrueba("recibido", datos.usuarioId).trim().split("\n").at(-1)!).id;
 }
 
-// PNG de 1 x 1 píxel, para responder a las fotos de prueba.
-const PNG = Buffer.from(
-  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=",
-  "base64",
-);
+// La foto de ejemplo del manual (la misma de `manual-nuevo-reclamo-y-mis-reclamos.spec.ts`), para
+// responder a las fotos de prueba: así la captura de la gestión muestra cómo se ven las fotos del vecino.
+const FOTO = readFileSync("e2e/foto-del-manual.jpg");
 
 let datos: Datos;
 
@@ -70,9 +69,9 @@ test.afterAll(() => {
 });
 
 test.beforeEach(async ({ page }) => {
-  // Las fotos de prueba apuntan a un almacenamiento que no existe: se responden con una imagen.
+  // Las fotos de prueba apuntan a un almacenamiento que no existe: se responden con la foto de ejemplo.
   await page.route("https://almacenamiento.e2e.test/**", (ruta) =>
-    ruta.fulfill({ status: 200, contentType: "image/png", body: PNG }),
+    ruta.fulfill({ status: 200, contentType: "image/jpeg", body: FOTO }),
   );
 });
 
@@ -140,6 +139,8 @@ test.describe("Pantalla 8, Bandeja, con la sesión de un operador", () => {
     await page.getByLabel("Buscar por dirección").evaluate((buscador) => {
       (buscador as HTMLInputElement).value = "martin";
     });
+    await numerosFijos(page, { [datos.reclamos.conAdhesiones]: 131 });
+    await fechasFijas(page);
     await capturar(page, testInfo, "bandeja");
   });
 
@@ -185,6 +186,8 @@ test.describe("Pantalla 9, Gestión de reclamo", () => {
     // Que el mapa termine de cargar antes de la captura. Solo al sacarla: en GitHub Actions, el test no
     // depende de que respondan los mapas de OpenFreeMap.
     if (process.env.ACTUALIZAR_CAPTURAS) await page.waitForLoadState("networkidle");
+    await numerosFijos(page, { [datos.reclamos.conAdhesiones]: 131 });
+    await fechasFijas(page);
     await capturar(page, testInfo, "gestion");
   });
 
