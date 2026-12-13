@@ -53,11 +53,9 @@ function reclamoRecibido(): number {
   return JSON.parse(bandejaDePrueba("recibido", datos.usuarioId).trim().split("\n").at(-1)!).id;
 }
 
-// PNG de 1 x 1 píxel, para responder a las fotos de prueba.
-const PNG = Buffer.from(
-  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=",
-  "base64",
-);
+// La foto de ejemplo del manual (la misma de `manual-nuevo-reclamo-y-mis-reclamos.spec.ts`), para
+// responder a las fotos de prueba: así la captura de la gestión muestra cómo se ven las fotos del vecino.
+const FOTO = readFileSync("e2e/foto-del-manual.jpg");
 
 let datos: Datos;
 
@@ -70,9 +68,9 @@ test.afterAll(() => {
 });
 
 test.beforeEach(async ({ page }) => {
-  // Las fotos de prueba apuntan a un almacenamiento que no existe: se responden con una imagen.
+  // Las fotos de prueba apuntan a un almacenamiento que no existe: se responden con la foto de ejemplo.
   await page.route("https://almacenamiento.e2e.test/**", (ruta) =>
-    ruta.fulfill({ status: 200, contentType: "image/png", body: PNG }),
+    ruta.fulfill({ status: 200, contentType: "image/jpeg", body: FOTO }),
   );
 });
 
