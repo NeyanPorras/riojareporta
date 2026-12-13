@@ -20,10 +20,12 @@ La búsqueda de reclamos cercanos depende de funciones de PostGIS. Una base de d
 
 ### Qué cubren los tests de punta a punta
 
-Cubren dos cosas:
+Cubren dos cosas, más el manual:
 
 - **Cada pantalla**, con un archivo por pantalla (por ejemplo, `e2e/mapa.spec.ts` o `e2e/bandeja.spec.ts`). Comprueban lo que solo se ve en el navegador: lo que muestra la pantalla, sus avisos y mensajes de error, quién puede entrar y quién es redirigido, y lo que lee un lector de pantalla, como el nombre del mapa.
 - **Los tres recorridos completos** de la sección 3, que cruzan varias pantallas y usuarios.
+
+Además, cada sección del [manual de usuario](manual/README.md) tiene su test (por ejemplo, `e2e/manual-ingreso-y-perfil.spec.ts`). Comprueba que cada texto que el manual cita entre comillas esté en la pantalla y que existan sus capturas: así, si cambia una pantalla, el test falla hasta que se actualice el manual. Con `ACTUALIZAR_CAPTURAS=1` también vuelve a sacar las capturas.
 
 Son los tests más lentos y los que más se rompen cuando cambia una pantalla. Por eso no vuelven a probar las reglas: que `validarFotos` rechace 4 fotos lo prueba un test unitario, y el de punta a punta comprueba que la pantalla no deje subir una cuarta. Corren en paralelo, con el tamaño de un celular y el de una computadora (ver la sección 5).
 

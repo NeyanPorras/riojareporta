@@ -26,6 +26,7 @@ Uriel Ulises Rivero Molina, Victor Ezequiel Leguiza Abdala, Kevin Ignacio Azcurr
 | [Pantallas](docs/pantallas.md) y [wireframes](docs/wireframes/wireframes.pdf) | Las 10 pantallas aprobadas y su diseño de baja fidelidad |
 | [Diagrama entidad-relación](docs/diagrama-entidad-relacion.png) | Estructura de la base de datos |
 | [Pruebas](docs/pruebas.md) | Estrategia de tests, cómo correrlos y dónde ver los resultados |
+| [Manual de usuario](docs/manual/README.md) | Cómo usar cada pantalla, con capturas |
 | [Uso de IA](docs/uso-ia.md) | Herramientas, proveedores de confianza y registro de consumo |
 | [Bitácora de problemas](docs/bitacora/README.md) | Problemas encontrados y cómo se resolvieron |
 | [Cambios al informe](docs/cambios-al-informe.md) | Diferencias entre el informe técnico y lo que se desarrolla |
