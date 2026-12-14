@@ -197,10 +197,15 @@ test.describe("Pantalla 4, Nuevo reclamo", () => {
 
   test("si el GPS no responde", async ({ page, context, baseURL }) => {
     await abrir(page, context, baseURL);
-    // El navegador no consigue la ubicación (código 2, POSITION_UNAVAILABLE), por ejemplo sin señal.
+    // El navegador no consigue la ubicación (código 2, POSITION_UNAVAILABLE), por ejemplo sin señal. El
+    // paso 3 escucha al GPS con `watchPosition` (#229): se reemplaza esa función.
     await page.addInitScript(() => {
-      navigator.geolocation.getCurrentPosition = (_exito, error) =>
-        error?.({ code: 2, message: "Sin señal", PERMISSION_DENIED: 1, POSITION_UNAVAILABLE: 2, TIMEOUT: 3 } as GeolocationPositionError);
+      navigator.geolocation.watchPosition = (_exito, error) => {
+        setTimeout(() =>
+          error?.({ code: 2, message: "Sin señal", PERMISSION_DENIED: 1, POSITION_UNAVAILABLE: 2, TIMEOUT: 3 } as GeolocationPositionError),
+        );
+        return 1;
+      };
     });
     await page.goto("/reclamos/nuevo");
     await page.getByRole("button", { name: "Bache" }).click();
