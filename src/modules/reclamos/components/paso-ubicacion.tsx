@@ -1,15 +1,27 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import { AvisoReclamoCercano } from "@/modules/mapa/client";
 import { Button } from "@/shared/ui/button";
 import { Mapa } from "@/shared/ui/mapa";
 import { estaEnLaCiudad, type PuntoDelMapa } from "@/shared/ui/punto-del-mapa";
-import { mensajeSinUbicacion } from "../rules";
+import { mensajeSinUbicacion, mensajeUbicacionDelGps, PRECISION_SUFICIENTE } from "../rules";
 import type { UbicacionDelReclamo } from "../schema";
 
-// Cuánto espera al GPS y cuán vieja puede ser una ubicación que el celular ya tenía.
-const OPCIONES_GPS: PositionOptions = { enableHighAccuracy: true, timeout: 15_000, maximumAge: 30_000 };
+// Se escucha al GPS hasta tener una ubicación precisa o hasta que pasa este tiempo. No se usan las
+// ubicaciones que el celular ya tenía: suelen ser aproximadas, del wifi o de las antenas (#229).
+const ESPERA_GPS = 15_000;
+const OPCIONES_GPS: PositionOptions = { enableHighAccuracy: true, maximumAge: 0 };
+
+/** El pedido de ubicación en curso: el seguimiento del GPS y el plazo para dejar de esperarlo. */
+type Escucha = { id: number; plazo: ReturnType<typeof setTimeout> };
+
+function dejarDeEscuchar(escucha: RefObject<Escucha | null>) {
+  if (!escucha.current) return;
+  navigator.geolocation.clearWatch(escucha.current.id);
+  clearTimeout(escucha.current.plazo);
+  escucha.current = null;
+}
 
 // Solo se aceptan reclamos dentro de la ciudad (#151).
 const GPS_FUERA_DE_LA_CIUDAD = "Tu ubicación está fuera de la ciudad de La Rioja. Tocá el mapa donde está el problema.";
@@ -17,13 +29,14 @@ const PIN_FUERA_DE_LA_CIUDAD = "Ese lugar está fuera de la ciudad de La Rioja. 
 
 type Estado =
   | { tipo: "buscando" }
-  | { tipo: "gps" }
+  | { tipo: "gps"; precision: number }
   | { tipo: "en-el-mapa" }
   | { tipo: "aviso"; mensaje: string };
 
 /**
- * Paso 3 del nuevo reclamo (R7, docs/wireframes 4c): la ubicación del problema. Al entrar toma la
- * ubicación del GPS y pone el pin ahí; el vecino lo puede arrastrar, correr con las flechas o tocar
+ * Paso 3 del nuevo reclamo (R7, docs/wireframes 4c): la ubicación del problema. Al entrar escucha al
+ * GPS y pone el pin en la mejor ubicación que recibe, hasta que una es precisa (`PRECISION_SUFICIENTE`)
+ * o pasan 15 segundos; si queda una aproximada, se lo avisa al vecino (#229). El vecino lo puede arrastrar, correr con las flechas o tocar
  * el mapa donde está el problema. Si el GPS falla, no hay permiso o el vecino está fuera de la ciudad,
  * la marca a mano tocando el mapa, que no deja salir de la ciudad (#151).
  * La ubicación queda en el borrador con cada cambio, así no se pierde al volver a un paso anterior.
@@ -53,31 +66,51 @@ export function PasoUbicacion({
     alCambiarActual.current = alCambiar;
   });
 
+  const escucha = useRef<Escucha | null>(null);
+
   function pedirGps() {
     if (!("geolocation" in navigator)) {
       // Fuera de la ejecución actual, igual que la respuesta del GPS.
       queueMicrotask(() => setEstado({ tipo: "aviso", mensaje: mensajeSinUbicacion() }));
       return;
     }
+    dejarDeEscuchar(escucha);
     marcoAMano.current = false;
-    navigator.geolocation.getCurrentPosition(
+    // La precisión, en metros, de la mejor ubicación que ya se puso en el mapa.
+    let mejor: number | undefined;
+    const id = navigator.geolocation.watchPosition(
       ({ coords }) => {
-        if (marcoAMano.current) return;
+        if (marcoAMano.current) return dejarDeEscuchar(escucha);
         // Fuera de la ciudad no se pone el pin: el vecino lo marca en el mapa, que no sale de la ciudad.
         if (!estaEnLaCiudad([coords.longitude, coords.latitude])) {
-          setEstado({ tipo: "aviso", mensaje: GPS_FUERA_DE_LA_CIUDAD });
+          if (mejor === undefined) {
+            dejarDeEscuchar(escucha);
+            setEstado({ tipo: "aviso", mensaje: GPS_FUERA_DE_LA_CIUDAD });
+          }
           return;
         }
+        if (mejor !== undefined && coords.accuracy >= mejor) return;
+        mejor = coords.accuracy;
         alCambiarActual.current({ latitud: coords.latitude, longitud: coords.longitude });
         setCentro([coords.longitude, coords.latitude]);
-        setEstado({ tipo: "gps" });
+        setEstado({ tipo: "gps", precision: coords.accuracy });
+        if (coords.accuracy <= PRECISION_SUFICIENTE) dejarDeEscuchar(escucha);
       },
       (error) => {
-        if (marcoAMano.current) return;
+        // Si ya hay una ubicación en el mapa, queda esa.
+        if (marcoAMano.current || mejor !== undefined) return;
+        dejarDeEscuchar(escucha);
         setEstado({ tipo: "aviso", mensaje: mensajeSinUbicacion(error.code) });
       },
       OPCIONES_GPS,
     );
+    const plazo = setTimeout(() => {
+      dejarDeEscuchar(escucha);
+      if (mejor === undefined && !marcoAMano.current) {
+        setEstado({ tipo: "aviso", mensaje: mensajeSinUbicacion(GeolocationPositionError.TIMEOUT) });
+      }
+    }, ESPERA_GPS);
+    escucha.current = { id, plazo };
   }
 
   // Al entrar al paso sin ubicación, se pide el GPS una sola vez.
@@ -87,9 +120,19 @@ export function PasoUbicacion({
     pidioAlEntrar.current = true;
     pedirGps();
   });
+  // Al salir del paso se deja de escuchar al GPS. En desarrollo, React desmonta y vuelve a montar el
+  // componente: al volver, el efecto de arriba lo pide de nuevo.
+  useEffect(
+    () => () => {
+      dejarDeEscuchar(escucha);
+      pidioAlEntrar.current = false;
+    },
+    [],
+  );
 
   function moverPin([longitud, latitud]: PuntoDelMapa) {
     marcoAMano.current = true;
+    dejarDeEscuchar(escucha);
     // El mapa no deja ver afuera de la ciudad, pero con las flechas el pin podría pasar el borde:
     // se queda en el último lugar válido.
     if (!estaEnLaCiudad([longitud, latitud])) {
@@ -116,7 +159,7 @@ export function PasoUbicacion({
       />
       <p role="status" className="text-sm text-muted-foreground">
         {estado.tipo === "buscando" && "Buscando tu ubicación…"}
-        {estado.tipo === "gps" && "Ubicación tomada por GPS. Mové el pin si hace falta."}
+        {estado.tipo === "gps" && mensajeUbicacionDelGps(estado.precision)}
         {estado.tipo === "en-el-mapa" && "Ubicación marcada en el mapa. Podés moverla si hace falta."}
         {estado.tipo === "aviso" && estado.mensaje}
       </p>

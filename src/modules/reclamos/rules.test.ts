@@ -7,6 +7,8 @@ import {
   esRutaDeFotoDeReclamo,
   MAX_FOTOS,
   mensajeSinUbicacion,
+  mensajeUbicacionDelGps,
+  PRECISION_SUFICIENTE,
   rutaDeFotoNueva,
   puedeAnular,
   TAMANO_MAXIMO_FOTO,
@@ -139,6 +141,24 @@ describe("ESTADO_INICIAL", () => {
   it("todo reclamo empieza en Recibido, que es el único estado en que se puede anular", () => {
     expect(ESTADO_INICIAL).toBe("recibido");
     expect(puedeAnular(ESTADO_INICIAL)).toBe(true);
+  });
+});
+
+describe("mensajeUbicacionDelGps", () => {
+  it.each([5, PRECISION_SUFICIENTE])("con una precisión de %i m, dice que la tomó el GPS", (precision) => {
+    expect(mensajeUbicacionDelGps(precision)).toBe("Ubicación tomada por GPS. Mové el pin si hace falta.");
+  });
+
+  it("con una precisión peor, avisa que es aproximada y a cuántos metros, para que el vecino revise el pin", () => {
+    expect(mensajeUbicacionDelGps(PRECISION_SUFICIENTE + 1)).toBe(
+      `Ubicación aproximada (a unos ${PRECISION_SUFICIENTE + 1} m). Revisá el pin y movelo si hace falta.`,
+    );
+  });
+
+  it("redondea los metros y separa los miles con punto", () => {
+    expect(mensajeUbicacionDelGps(1234.6)).toBe(
+      "Ubicación aproximada (a unos 1.235 m). Revisá el pin y movelo si hace falta.",
+    );
   });
 });
 

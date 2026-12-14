@@ -111,6 +111,7 @@ Los textos que MapLibre pone en el mapa, como el nombre del botón de la atribuc
 Un reclamo se considera cercano a otro si es de **la misma categoría** y está a **30 metros o menos**. La distancia es la constante `RADIO_DE_CERCANIA`, en `modules/mapa/cercanos.ts`.
 
 - El GPS de un celular tiene un error de unos 5 metros a cielo abierto, que crece entre edificios y árboles. 30 metros absorbe el error de dos celulares que reportan el mismo problema.
+- La misma distancia es la precisión con la que el paso 3 da por buena una ubicación del GPS (`PRECISION_SUFICIENTE`, en `modules/reclamos/rules.ts`, #229): con una peor, el pin podría caer fuera del radio de un reclamo que ya existe.
 - El aviso no bloquea: si es otro problema, el vecino continúa. Por eso conviene una distancia más bien amplia.
 - El aviso no cuenta los reclamos del mismo vecino: no puede adherir a los suyos, así que ofrecerle "Ver y adherir" no le sirve (#162).
 
