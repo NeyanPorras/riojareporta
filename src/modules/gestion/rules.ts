@@ -127,6 +127,9 @@ export function textoDeAdhesionesDeLaGestion(cantidad: number): string {
 /** Los estados por los que se filtra la bandeja (G4): todos menos anulado, que nunca aparece en ella. */
 export const ESTADOS_DE_LA_BANDEJA: readonly EstadoReclamo[] = ESTADOS_RECLAMO.filter((estado) => estado !== "anulado");
 
+/** Un estado que puede tener un reclamo de la bandeja: todos menos Anulado. */
+export type EstadoDeLaBandeja = Exclude<EstadoReclamo, "anulado">;
+
 /**
  * Lo que el operador eligió en los filtros de la bandeja: el estado y la categoría (G4), y parte de
  * la dirección del reclamo (G5). Sin un campo, no se filtra por él.
@@ -158,6 +161,19 @@ export function filtroDeLaBandeja(
   const direccion = textoDeLaBusqueda(primero(parametros.buscar) ?? "");
   if (direccion) filtro.direccion = direccion;
   return filtro;
+}
+
+/**
+ * La dirección de la bandeja con sus filtros, al revés que `filtroDeLaBandeja`. "Todos", "Todas" y
+ * un buscador vacío no van en la dirección. La usan los filtros (G4, G5) y los totales por estado (#232).
+ */
+export function direccionDeLaBandeja(filtro: FiltroDeLaBandeja): string {
+  const parametros = new URLSearchParams();
+  if (filtro.estado) parametros.set("estado", filtro.estado);
+  if (filtro.categoriaId !== undefined) parametros.set("categoria", String(filtro.categoriaId));
+  if (filtro.direccion) parametros.set("buscar", filtro.direccion);
+  const consulta = parametros.toString();
+  return consulta ? `/bandeja?${consulta}` : "/bandeja";
 }
 
 /** Lo que dice la bandeja cuando la tabla queda vacía: sin filtros, que no hay reclamos; con filtros, que no hay con esos. */

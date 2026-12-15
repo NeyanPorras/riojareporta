@@ -9,6 +9,7 @@
     --font-sans: var(--font-sans);
     --color-sidebar-ring: var(--sidebar-ring);
     --color-olivo: var(--olivo);
+    --color-olivo-oscuro: var(--olivo-oscuro);
     --color-estado-recibido: var(--estado-recibido);
     --color-estado-recibido-suave: var(--estado-recibido-suave);
     --color-estado-recibido-texto: var(--estado-recibido-texto);
@@ -81,6 +82,7 @@
     --accent: #f5ebe0;
     --accent-foreground: #2a211c;
     --olivo: #5b7a2b;
+    --olivo-oscuro: #3f5a1c; /* para texto sobre un fondo de olivo suave */
     --destructive: #b91c1c;
     --border: #e6dccf;
     --input: #e6dccf;
