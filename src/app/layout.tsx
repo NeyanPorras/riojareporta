@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { Bricolage_Grotesque, Geist } from "next/font/google";
 import { cn } from "@/shared/ui/utils";
+import { COLOR_PRINCIPAL } from "./colores-de-la-app";
 import { RegistrarServiceWorker } from "./registrar-service-worker";
 
 const geist = Geist({ subsets: ["latin"], variable: "--font-sans" });
@@ -14,9 +15,9 @@ export const metadata: Metadata = {
     "Reportá problemas de la vía pública de la ciudad de La Rioja y seguí su estado.",
 };
 
-// Color de la barra del navegador en el celular; coincide con `theme_color` del manifiesto.
+// Color de la barra del navegador en el celular; el mismo que `theme_color` del manifiesto.
 export const viewport: Viewport = {
-  themeColor: "#b5482a",
+  themeColor: COLOR_PRINCIPAL,
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
