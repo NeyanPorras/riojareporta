@@ -1,6 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="112" fill="#171717"/>
-  <path d="M256 92c-79 0-143 62-143 139 0 105 143 205 143 205s143-100 143-205c0-77-64-139-143-139z" fill="#fff"/>
-  <rect x="242" y="148" width="28" height="96" rx="14" fill="#171717"/>
-  <circle cx="256" cy="280" r="17" fill="#171717"/>
+  <!-- Identidad "Tierra riojana" (#231): fondo terracota, cerros y el pin de un reclamo. -->
+  <clipPath id="borde"><rect width="512" height="512" rx="112"/></clipPath>
+  <g clip-path="url(#borde)">
+    <rect width="512" height="512" fill="#b5482a"/>
+    <path d="M0 420l120-104 70 52 122-118 200 170v92H0z" fill="#8f3519"/>
+    <path d="M0 478l160-36 120 22 232-40v88H0z" fill="#5b7a2b"/>
+  </g>
+  <path d="M256 82c-79 0-143 62-143 139 0 105 143 205 143 205s143-100 143-205c0-77-64-139-143-139z" fill="#fff"/>
+  <rect x="242" y="138" width="28" height="96" rx="14" fill="#b5482a"/>
+  <circle cx="256" cy="270" r="17" fill="#b5482a"/>
 </svg>
