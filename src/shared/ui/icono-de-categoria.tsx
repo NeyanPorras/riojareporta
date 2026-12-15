@@ -10,27 +10,36 @@ import {
 } from "lucide-react";
 import { createElement } from "react";
 
-// Las categorías las crea el administrador (G8), así que el ícono se elige por palabras del nombre.
-// Una categoría que no coincide con ninguna lleva el pin.
-const ICONOS_POR_PALABRA: readonly [palabras: readonly string[], icono: LucideIcon][] = [
+// Las categorías las crea el administrador (G8), así que el ícono se elige por las palabras del nombre:
+// una palabra cuenta si empieza con alguna de estas, así "basur" vale para "Basural" y "Basura". Se
+// mira palabra por palabra, en orden, así "Árbol caído en la calle" lleva el árbol y no el bache. Una
+// categoría sin ninguna lleva el pin.
+const ICONOS_POR_PALABRA: readonly [comienzos: readonly string[], icono: LucideIcon][] = [
   [["bache", "calle", "vereda", "asfalto", "pavimento"], Construction],
   [["alumbrado", "luminaria", "luz", "lampara", "farol"], Lightbulb],
   [["basur", "residuo", "limpieza", "contenedor"], Trash2],
-  [["poda", "arbol", "rama", "plaza", "espacio verde"], TreeDeciduous],
-  [["agua", "cloaca", "desag", "perdida", "inunda"], Droplets],
+  [["poda", "arbol", "rama"], TreeDeciduous],
+  [["agua", "cloaca", "desague", "inunda"], Droplets],
   [["semaforo", "transito", "senal", "cartel"], TrafficCone],
 ];
 
-/** Sin mayúsculas ni tildes, para comparar "Árbol caído" con "arbol". */
-function normalizar(texto: string): string {
-  return texto.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
+/** Las palabras del nombre, sin mayúsculas ni tildes, para comparar "Árbol" con "arbol". */
+function palabras(texto: string): string[] {
+  return texto
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .toLowerCase()
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter(Boolean);
 }
 
 /** El ícono de una categoría, según su nombre (#231). */
 export function iconoDeCategoria(nombre: string): LucideIcon {
-  const normalizado = normalizar(nombre);
-  const encontrado = ICONOS_POR_PALABRA.find(([palabras]) => palabras.some((palabra) => normalizado.includes(palabra)));
-  return encontrado?.[1] ?? MapPin;
+  for (const palabra of palabras(nombre)) {
+    const encontrado = ICONOS_POR_PALABRA.find(([comienzos]) => comienzos.some((comienzo) => palabra.startsWith(comienzo)));
+    if (encontrado) return encontrado[1];
+  }
+  return MapPin;
 }
 
 /** El ícono de una categoría. Es decoración para el lector de pantalla: el nombre va al lado. */
