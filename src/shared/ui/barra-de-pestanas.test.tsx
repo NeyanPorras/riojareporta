@@ -49,6 +49,13 @@ describe("BarraDePestanas", () => {
     expect(actuales.map((enlace) => enlace.textContent)).toEqual([nombre]);
   });
 
+  it("el ícono de una pestaña no cambia su nombre", () => {
+    render(<BarraDePestanas pestanas={[{ nombre: "Mapa", href: "/", icono: <svg data-testid="icono" /> }]} etiqueta="Secciones" />);
+
+    const enlace = screen.getByRole("link", { name: "Mapa" });
+    expect(within(enlace).getByTestId("icono").parentElement?.getAttribute("aria-hidden")).toBe("true");
+  });
+
   it("en una pantalla que no es de ninguna pestaña, no marca ninguna", () => {
     rutaActual = "/mis-reclamos/12";
     render(<BarraDePestanas pestanas={PESTANAS} etiqueta="Secciones" />);

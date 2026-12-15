@@ -5,9 +5,25 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
-    --font-heading: var(--font-sans);
+    --font-heading: var(--font-titulos);
     --font-sans: var(--font-sans);
     --color-sidebar-ring: var(--sidebar-ring);
+    --color-olivo: var(--olivo);
+    --color-estado-recibido: var(--estado-recibido);
+    --color-estado-recibido-suave: var(--estado-recibido-suave);
+    --color-estado-recibido-texto: var(--estado-recibido-texto);
+    --color-estado-en-proceso: var(--estado-en-proceso);
+    --color-estado-en-proceso-suave: var(--estado-en-proceso-suave);
+    --color-estado-en-proceso-texto: var(--estado-en-proceso-texto);
+    --color-estado-resuelto: var(--estado-resuelto);
+    --color-estado-resuelto-suave: var(--estado-resuelto-suave);
+    --color-estado-resuelto-texto: var(--estado-resuelto-texto);
+    --color-estado-rechazado: var(--estado-rechazado);
+    --color-estado-rechazado-suave: var(--estado-rechazado-suave);
+    --color-estado-rechazado-texto: var(--estado-rechazado-texto);
+    --color-estado-anulado: var(--estado-anulado);
+    --color-estado-anulado-suave: var(--estado-anulado-suave);
+    --color-estado-anulado-texto: var(--estado-anulado-texto);
     --color-sidebar-border: var(--sidebar-border);
     --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
     --color-sidebar-accent: var(--sidebar-accent);
@@ -48,73 +64,61 @@
 }
 
 :root {
-    --background: oklch(1 0 0);
-    --foreground: oklch(0.145 0 0);
-    --card: oklch(1 0 0);
-    --card-foreground: oklch(0.145 0 0);
-    --popover: oklch(1 0 0);
-    --popover-foreground: oklch(0.145 0 0);
-    --primary: oklch(0.205 0 0);
-    --primary-foreground: oklch(0.985 0 0);
-    --secondary: oklch(0.97 0 0);
-    --secondary-foreground: oklch(0.205 0 0);
-    --muted: oklch(0.97 0 0);
-    --muted-foreground: oklch(0.556 0 0);
-    --accent: oklch(0.97 0 0);
-    --accent-foreground: oklch(0.205 0 0);
-    --destructive: oklch(0.577 0.245 27.325);
-    --border: oklch(0.922 0 0);
-    --input: oklch(0.922 0 0);
-    --ring: oklch(0.708 0 0);
-    --chart-1: oklch(0.87 0 0);
-    --chart-2: oklch(0.556 0 0);
-    --chart-3: oklch(0.439 0 0);
-    --chart-4: oklch(0.371 0 0);
-    --chart-5: oklch(0.269 0 0);
-    --radius: 0.625rem;
-    --sidebar: oklch(0.985 0 0);
-    --sidebar-foreground: oklch(0.145 0 0);
-    --sidebar-primary: oklch(0.205 0 0);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.97 0 0);
-    --sidebar-accent-foreground: oklch(0.205 0 0);
-    --sidebar-border: oklch(0.922 0 0);
-    --sidebar-ring: oklch(0.708 0 0);
+    /* Identidad "Tierra riojana" (#231): terracota de Talampaya, arena y verde olivo.
+       Todos los textos cumplen el contraste AA (4,5:1) sobre su fondo. */
+    --background: #faf6f0; /* arena */
+    --foreground: #2a211c;
+    --card: #ffffff;
+    --card-foreground: #2a211c;
+    --popover: #ffffff;
+    --popover-foreground: #2a211c;
+    --primary: #b5482a; /* terracota */
+    --primary-foreground: #ffffff;
+    --secondary: #f1eae0;
+    --secondary-foreground: #2a211c;
+    --muted: #f1eae0;
+    --muted-foreground: #6e6259;
+    --accent: #f5ebe0;
+    --accent-foreground: #2a211c;
+    --olivo: #5b7a2b;
+    --destructive: #b91c1c;
+    --border: #e6dccf;
+    --input: #e6dccf;
+    --ring: #b5482a;
+    --chart-1: #b5482a;
+    --chart-2: #5b7a2b;
+    --chart-3: #2563eb;
+    --chart-4: #d97706;
+    --chart-5: #78716c;
+    --radius: 0.75rem;
+    --sidebar: #faf6f0;
+    --sidebar-foreground: #2a211c;
+    --sidebar-primary: #b5482a;
+    --sidebar-primary-foreground: #ffffff;
+    --sidebar-accent: #f5ebe0;
+    --sidebar-accent-foreground: #2a211c;
+    --sidebar-border: #e6dccf;
+    --sidebar-ring: #b5482a;
+
+    /* Estados del reclamo: el color del pin del mapa y, para las etiquetas, un fondo suave con el
+       texto oscuro del mismo tono. Se usan desde `src/shared/ui/estado-del-reclamo.tsx`. */
+    --estado-recibido: #2563eb;
+    --estado-recibido-suave: #e0ecfa;
+    --estado-recibido-texto: #1e4f8f;
+    --estado-en-proceso: #d97706;
+    --estado-en-proceso-suave: #fdf0d2;
+    --estado-en-proceso-texto: #8a5300;
+    --estado-resuelto: #4d7c0f;
+    --estado-resuelto-suave: #e3f0d6;
+    --estado-resuelto-texto: #3b6213;
+    --estado-rechazado: #b91c1c;
+    --estado-rechazado-suave: #fbe1de;
+    --estado-rechazado-texto: #a32019;
+    --estado-anulado: #78716c;
+    --estado-anulado-suave: #eeeae6;
+    --estado-anulado-texto: #57504a;
 }
 
-.dark {
-    --background: oklch(0.145 0 0);
-    --foreground: oklch(0.985 0 0);
-    --card: oklch(0.205 0 0);
-    --card-foreground: oklch(0.985 0 0);
-    --popover: oklch(0.205 0 0);
-    --popover-foreground: oklch(0.985 0 0);
-    --primary: oklch(0.922 0 0);
-    --primary-foreground: oklch(0.205 0 0);
-    --secondary: oklch(0.269 0 0);
-    --secondary-foreground: oklch(0.985 0 0);
-    --muted: oklch(0.269 0 0);
-    --muted-foreground: oklch(0.708 0 0);
-    --accent: oklch(0.269 0 0);
-    --accent-foreground: oklch(0.985 0 0);
-    --destructive: oklch(0.704 0.191 22.216);
-    --border: oklch(1 0 0 / 10%);
-    --input: oklch(1 0 0 / 15%);
-    --ring: oklch(0.556 0 0);
-    --chart-1: oklch(0.87 0 0);
-    --chart-2: oklch(0.556 0 0);
-    --chart-3: oklch(0.439 0 0);
-    --chart-4: oklch(0.371 0 0);
-    --chart-5: oklch(0.269 0 0);
-    --sidebar: oklch(0.205 0 0);
-    --sidebar-foreground: oklch(0.985 0 0);
-    --sidebar-primary: oklch(0.488 0.243 264.376);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.269 0 0);
-    --sidebar-accent-foreground: oklch(0.985 0 0);
-    --sidebar-border: oklch(1 0 0 / 10%);
-    --sidebar-ring: oklch(0.556 0 0);
-}
 
 @layer base {
   * {
@@ -125,5 +129,8 @@
     }
   html {
     @apply font-sans;
+    }
+  h1, h2 {
+    @apply font-heading tracking-tight;
     }
 }

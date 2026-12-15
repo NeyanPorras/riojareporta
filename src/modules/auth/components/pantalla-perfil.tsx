@@ -32,11 +32,11 @@ export async function PantallaPerfil({
           ← Volver a la bandeja
         </Link>
       )}
-      <h1 className="self-start text-2xl font-semibold">Perfil</h1>
+      <h1 className="self-start text-2xl font-bold">Perfil</h1>
       <div className="flex flex-1 flex-col items-center gap-2 pt-6 text-center">
         <div
           aria-hidden
-          className="flex size-20 items-center justify-center rounded-full bg-muted text-3xl font-semibold text-muted-foreground"
+          className="flex size-24 items-center justify-center rounded-full bg-primary text-4xl font-semibold text-primary-foreground shadow-lg shadow-primary/25"
         >
           {inicialDelUsuario(usuario.name, usuario.email)}
         </div>

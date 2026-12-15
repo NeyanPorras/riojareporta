@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { COLOR_DE_FONDO, COLOR_PRINCIPAL } from "./colores-de-la-app";
 import manifest from "./manifest";
 
 // Lee el ancho y el alto de un PNG desde su encabezado.
@@ -29,5 +30,16 @@ describe("manifiesto web", () => {
     for (const icono of iconos) {
       expect(medidasPng(icono.src), icono.src).toBe(icono.sizes);
     }
+  });
+
+  it("usa los colores de la app, los mismos de globals.css (#231)", () => {
+    expect(datos.theme_color).toBe(COLOR_PRINCIPAL);
+    expect(datos.background_color).toBe(COLOR_DE_FONDO);
+    const estilos = readFileSync(join(process.cwd(), "src/app/globals.css"), "utf8");
+    expect(estilos).toContain(`--primary: ${COLOR_PRINCIPAL};`);
+    expect(estilos).toContain(`--background: ${COLOR_DE_FONDO};`);
+    // La página sin conexión no puede importar el color: lo tiene escrito.
+    const sinConexion = readFileSync(join(process.cwd(), "public/sin-conexion.html"), "utf8");
+    expect(sinConexion).toContain(`<meta name="theme-color" content="${COLOR_PRINCIPAL}" />`);
   });
 });

@@ -12,11 +12,21 @@ type ErrorDeIngreso = string | string[] | undefined;
  */
 export function PantallaIngreso({ error }: { error: Promise<ErrorDeIngreso> }) {
   return (
-    <main className="mx-auto flex min-h-dvh max-w-sm flex-col items-center gap-3 px-6 py-10">
-      <div className="flex flex-1 flex-col items-center justify-center gap-4 text-center">
-        <Image src="/icon.svg" alt="RiojaReporta" width={96} height={96} priority />
-        <h1 className="text-3xl font-semibold">RiojaReporta</h1>
-        <p className="text-muted-foreground">Reportá problemas de tu calle en segundos</p>
+    <main className="relative mx-auto flex min-h-dvh max-w-sm flex-col items-center gap-3 overflow-hidden px-6 py-10">
+      <Cerros />
+      <div className="relative flex flex-1 flex-col items-center justify-center gap-4 text-center">
+        <Image
+          src="/icon.svg"
+          alt="RiojaReporta"
+          width={112}
+          height={112}
+          priority
+          className="rounded-[28px] shadow-xl shadow-primary/25"
+        />
+        <h1 className="text-4xl font-bold">
+          Rioja<span className="text-primary">Reporta</span>
+        </h1>
+        <p className="max-w-60 text-balance text-muted-foreground">Reportá problemas de tu calle en segundos</p>
       </div>
       {/* El error llega en la dirección, que se conoce recién al pedir la página, así que solo
           el aviso espera. Los botones quedan afuera del Suspense: si quedaran adentro, React los
@@ -30,6 +40,24 @@ export function PantallaIngreso({ error }: { error: Promise<ErrorDeIngreso> }) {
         }
       />
     </main>
+  );
+}
+
+/**
+ * Los cerros riojanos de fondo, arriba de la pantalla (#231). Son decoración: no los lee un lector de
+ * pantalla y no reciben toques.
+ */
+function Cerros() {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 400 160"
+      preserveAspectRatio="none"
+      className="pointer-events-none absolute inset-x-0 top-0 h-48 w-full text-primary"
+    >
+      <path d="M0 0h400v96l-70-38-60 44-80-70-90 76-50-30L0 112z" fill="currentColor" opacity="0.12" />
+      <path d="M0 0h400v52l-90 40-70-36-90 52-80-48L0 84z" fill="currentColor" opacity="0.1" />
+    </svg>
   );
 }
 

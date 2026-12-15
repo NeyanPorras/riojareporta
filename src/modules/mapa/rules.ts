@@ -3,6 +3,7 @@
 import { MAYOR_ID } from "@/shared/db/id";
 import type { EstadoReclamo, Rol } from "@/shared/db/schema";
 import type { MarcadorDelMapa } from "@/shared/ui/mapa";
+import { COLOR_DEL_ESTADO } from "@/shared/ui/estado-del-reclamo";
 import { NOMBRE_DEL_ESTADO } from "@/shared/ui/nombre-del-estado";
 import type { ReclamoDelMapa } from "./queries";
 
@@ -46,6 +47,7 @@ export function marcadorDeReclamo(reclamo: ReclamoDelMapa): MarcadorDelMapa {
     posicion: [reclamo.ubicacion.x, reclamo.ubicacion.y],
     etiqueta: `Reclamo ${reclamo.id}: ${reclamo.categoria}, ${NOMBRE_DEL_ESTADO[reclamo.estado]}`,
     href: direccionDelDetalle(reclamo.id),
+    color: COLOR_DEL_ESTADO[reclamo.estado],
   };
 }
 

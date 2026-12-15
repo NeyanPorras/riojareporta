@@ -8,7 +8,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#ffffff" />
+    <meta name="theme-color" content="#b5482a" />
     <title>Sin conexión · RiojaReporta</title>
     <!-- Sin ícono de pestaña: sin red no se podría cargar, y el navegador lo pediría igual. -->
     <link rel="icon" href="data:," />
@@ -35,7 +35,7 @@
     </script>
     <style>
       :root {
-        color-scheme: light dark;
+        color-scheme: light;
         font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
       }
       body {
@@ -46,8 +46,8 @@
         justify-content: center;
         padding: 24px;
         box-sizing: border-box;
-        background: #ffffff;
-        color: #171717;
+        background: #faf6f0;
+        color: #2a211c;
         text-align: center;
       }
       main {
@@ -63,7 +63,7 @@
       }
       p {
         margin: 0;
-        color: #525252;
+        color: #6e6259;
         line-height: 1.5;
       }
       button {
@@ -73,22 +73,9 @@
         padding: 10px 20px;
         font: inherit;
         font-weight: 500;
-        background: #171717;
-        color: #fafafa;
+        background: #b5482a;
+        color: #ffffff;
         cursor: pointer;
-      }
-      @media (prefers-color-scheme: dark) {
-        body {
-          background: #171717;
-          color: #fafafa;
-        }
-        p {
-          color: #a3a3a3;
-        }
-        button {
-          background: #fafafa;
-          color: #171717;
-        }
       }
     </style>
   </head>
@@ -96,10 +83,15 @@
     <main>
       <!-- El ícono de la app (public/icons/icon.svg). -->
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="72" height="72" aria-hidden="true">
-        <rect width="512" height="512" rx="112" fill="#171717" />
-        <path d="M256 92c-79 0-143 62-143 139 0 105 143 205 143 205s143-100 143-205c0-77-64-139-143-139z" fill="#fff" />
-        <rect x="242" y="148" width="28" height="96" rx="14" fill="#171717" />
-        <circle cx="256" cy="280" r="17" fill="#171717" />
+        <clipPath id="borde"><rect width="512" height="512" rx="112"/></clipPath>
+        <g clip-path="url(#borde)">
+          <rect width="512" height="512" fill="#b5482a"/>
+          <path d="M0 420l120-104 70 52 122-118 200 170v92H0z" fill="#8f3519"/>
+          <path d="M0 478l160-36 120 22 232-40v88H0z" fill="#5b7a2b"/>
+        </g>
+        <path d="M256 82c-79 0-143 62-143 139 0 105 143 205 143 205s143-100 143-205c0-77-64-139-143-139z" fill="#fff"/>
+        <rect x="242" y="138" width="28" height="96" rx="14" fill="#b5482a"/>
+        <circle cx="256" cy="270" r="17" fill="#b5482a"/>
       </svg>
       <h1>Sin conexión</h1>
       <p role="status">RiojaReporta necesita internet para mostrar y enviar reclamos. Revisá tu conexión: la página se va a cargar sola cuando vuelva.</p>

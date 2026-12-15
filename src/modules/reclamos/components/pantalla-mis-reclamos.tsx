@@ -1,8 +1,10 @@
+import { ClipboardList } from "lucide-react";
 import Link from "next/link";
 import { requerirRolEnPantalla } from "@/modules/auth";
 import { buttonVariants } from "@/shared/ui/button";
+import { EtiquetaDeEstado } from "@/shared/ui/estado-del-reclamo";
 import { fechaDelReclamo } from "@/shared/ui/fecha";
-import { NOMBRE_DEL_ESTADO } from "@/shared/ui/nombre-del-estado";
+import { IconoDeCategoria } from "@/shared/ui/icono-de-categoria";
 import { cn } from "@/shared/ui/utils";
 import { obtenerMisReclamos, type MiReclamo } from "../queries";
 import { direccionDeMiReclamo } from "../rules";
@@ -21,11 +23,14 @@ export async function PantallaMisReclamos() {
   return (
     <main className="mx-auto flex min-h-full w-full max-w-md flex-col">
       <section className="flex flex-col gap-4 p-4">
-        <h1 className="text-lg font-semibold">Mis reclamos</h1>
+        <h1 className="text-2xl font-bold">Mis reclamos</h1>
         {reclamos.length === 0 ? (
-          <div className="flex flex-col gap-3">
+          <div className="flex flex-col items-center gap-4 rounded-2xl border border-dashed bg-card px-6 py-10 text-center">
+            <span aria-hidden="true" className="flex size-14 items-center justify-center rounded-full bg-primary/10 text-primary">
+              <ClipboardList className="size-7" />
+            </span>
             <p className="text-sm text-muted-foreground">Todavía no hiciste ningún reclamo.</p>
-            <Link href="/reclamos/nuevo" className={cn(buttonVariants({ size: "lg" }), "h-12 text-base")}>
+            <Link href="/reclamos/nuevo" className={cn(buttonVariants({ size: "lg" }), "h-12 w-full rounded-full text-base")}>
               + Nuevo reclamo
             </Link>
           </div>
@@ -35,7 +40,7 @@ export async function PantallaMisReclamos() {
               <li key={reclamo.id}>
                 <Link
                   href={direccionDeMiReclamo(reclamo.id)}
-                  className="flex items-center gap-3 rounded-lg border p-2 hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                  className="flex items-center gap-3 rounded-xl border bg-card p-2.5 shadow-sm transition-colors hover:border-primary/40 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                 >
                   <ContenidoDeLaFila reclamo={reclamo} />
                 </Link>
@@ -48,16 +53,21 @@ export async function PantallaMisReclamos() {
   );
 }
 
-/** La miniatura, la categoría, el número, la fecha y el estado de un reclamo de la lista. */
+/**
+ * La miniatura, la categoría, el número, la fecha y el estado de un reclamo de la lista. Sin fotos,
+ * la miniatura es el ícono de la categoría (#231).
+ */
 function ContenidoDeLaFila({ reclamo }: { reclamo: MiReclamo }) {
   return (
     <>
       {reclamo.foto ? (
         // Las fotos están en Supabase Storage y ya se comprimieron al subirlas (R3).
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={reclamo.foto} alt="" loading="lazy" className="size-14 shrink-0 rounded-md bg-muted object-cover" />
+        <img src={reclamo.foto} alt="" loading="lazy" className="size-14 shrink-0 rounded-lg bg-muted object-cover" />
       ) : (
-        <span aria-hidden="true" className="size-14 shrink-0 rounded-md bg-muted" />
+        <span aria-hidden="true" className="flex size-14 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+          <IconoDeCategoria nombre={reclamo.categoria} className="size-6" />
+        </span>
       )}
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="font-medium">{reclamo.categoria}</span>
@@ -65,9 +75,7 @@ function ContenidoDeLaFila({ reclamo }: { reclamo: MiReclamo }) {
           Reclamo {reclamo.id} · {fechaDelReclamo(reclamo.creadoEn)}
         </span>
       </span>
-      <span className="shrink-0 rounded-full bg-muted px-2 py-1 text-xs font-medium">
-        {NOMBRE_DEL_ESTADO[reclamo.estado]}
-      </span>
+      <EtiquetaDeEstado estado={reclamo.estado} />
     </>
   );
 }

@@ -78,7 +78,7 @@ Si aparece un aviso, el reclamo no se envió. "No se pudo enviar el reclamo. Pro
 
 <img src="capturas/mis-reclamos.png" alt="Lista de Mis reclamos con cuatro reclamos en los estados Recibido, En proceso, Resuelto y Anulado" width="280">
 
-Se abre con la pestaña "Mis reclamos", abajo. Muestra todos tus reclamos, del más nuevo al más viejo, con la primera foto, la categoría, el número, la fecha y el estado:
+Se abre con la pestaña "Mis reclamos", abajo. Muestra todos tus reclamos, del más nuevo al más viejo, con la primera foto (si no tiene fotos, el ícono de su categoría), la categoría, el número, la fecha y el estado, con su color:
 
 | Estado | Qué quiere decir |
 |---|---|

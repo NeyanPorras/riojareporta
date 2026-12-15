@@ -24,6 +24,7 @@
 
 ## Decisiones de diseño
 
+- La identidad visual es **Tierra riojana** (#231): terracota de Talampaya como color principal, fondo arena y verde olivo, con títulos en Bricolage Grotesque. Los colores están en `src/app/globals.css`. Cada estado de un reclamo tiene su color y su ícono (`src/shared/ui/estado-del-reclamo.tsx`): azul Recibido, naranja En proceso, verde Resuelto, rojo Rechazado y gris Anulado. El color nunca va solo: la etiqueta dice el nombre del estado y el pin del mapa lo dice al lector de pantalla. Cada categoría muestra un ícono según su nombre (`src/shared/ui/icono-de-categoria.tsx`), o un pin si no coincide con ninguno.
 - El mapa es la pantalla principal del vecino: primero ve lo que ya está reportado y después carga lo suyo.
 - Mapa, Mis reclamos y Perfil tienen abajo la barra de pestañas "Mapa", "Mis reclamos" y "Perfil" (#138). Mis reclamos no tiene "Volver al mapa", porque la pestaña hace lo mismo. Los pasos del nuevo reclamo y los detalles no la muestran.
 - El mapa y el detalle de reclamo son públicos: se ven sin sesión. Mis reclamos y el detalle de mi reclamo los abre solo un vecino; otro rol vuelve a su pantalla principal. El perfil lo abre cualquiera con sesión: el operador y el administrador lo ven sin pestañas y con "← Volver a la bandeja" (#214). Desde la bandeja no hay enlace al perfil: se llega escribiendo `/perfil`.
