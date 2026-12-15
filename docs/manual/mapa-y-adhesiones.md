@@ -10,13 +10,14 @@ Es la pantalla principal del vecino: al entrar a la app llegás acá. De arriba 
 
 - el nombre de la app, "RiojaReporta";
 - los botones para filtrar por categoría (ver [Filtrar por categoría](#filtrar-por-categoría));
+- la leyenda con el color de cada estado;
 - el mapa de la ciudad, con un pin por cada reclamo;
 - el botón "+ Nuevo reclamo", para hacer uno (ver [Nuevo reclamo](nuevo-reclamo-y-mis-reclamos.md#pantalla-4-nuevo-reclamo));
 - la barra de pestañas: "Mapa", "Mis reclamos" y "Perfil".
 
 El mapa se abre centrado en la plaza 25 de Mayo, con toda la ciudad a la vista. Para moverlo, arrastralo con el dedo; para acercarte o alejarte, usá dos dedos (en la computadora, la rueda del mouse).
 
-Cada pin es un reclamo de un vecino, en el lugar que marcó. Están todos los reclamos, en cualquier estado, salvo los anulados. Los pines no dicen de qué es cada reclamo: para verlo, tocá el pin y se abre su detalle (ver [Pantalla 3](#pantalla-3-detalle-de-reclamo)). Con un lector de pantalla, cada pin se lee con su número, su categoría y su estado, por ejemplo "Reclamo 128: Bache, En proceso".
+Cada pin es un reclamo de un vecino, en el lugar que marcó. Están todos los reclamos, en cualquier estado, salvo los anulados. El color del pin dice en qué estado está el reclamo, como muestra la leyenda de arriba del mapa: azul para Recibido, naranja para En proceso, verde para Resuelto y rojo para Rechazado. Los pines no dicen de qué es cada reclamo: para verlo, tocá el pin y se abre su detalle (ver [Pantalla 3](#pantalla-3-detalle-de-reclamo)). Con un lector de pantalla, cada pin se lee con su número, su categoría y su estado, por ejemplo "Reclamo 128: Bache, En proceso".
 
 Para hacer un reclamo hay que entrar a la app: sin una sesión iniciada, "+ Nuevo reclamo" lleva a la pantalla de ingreso (ver [Ingreso y perfil](ingreso-y-perfil.md)).
 
