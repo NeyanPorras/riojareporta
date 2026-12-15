@@ -30,6 +30,8 @@ export type MarcadorDelMapa = {
    * (G6), donde el pin es el del reclamo que ya se está viendo.
    */
   href?: string;
+  /** Color del pin, por ejemplo el de su estado (`COLOR_DEL_ESTADO`). Si no se pasa, el principal. */
+  color?: string;
 };
 
 /**
@@ -272,7 +274,7 @@ function crearPinAjustable(alCorrer: (direccion: Direccion) => void): HTMLDivEle
   elemento.setAttribute("role", "button");
   elemento.setAttribute("aria-roledescription", "pin");
   elemento.className =
-    "block cursor-grab rounded-full text-destructive outline-none focus-visible:ring-3 focus-visible:ring-ring/50 active:cursor-grabbing";
+    "block cursor-grab rounded-full text-primary outline-none focus-visible:ring-3 focus-visible:ring-ring/50 active:cursor-grabbing";
   elemento.innerHTML = ICONO_PIN;
   elemento.addEventListener("keydown", (evento) => {
     const direccion = direccionDeLaTecla(evento.key);
@@ -298,6 +300,7 @@ function crearPin(marcador: MarcadorDelMapa, navegar: (href: string) => void): H
     imagen.setAttribute("aria-label", marcador.etiqueta);
     imagen.title = marcador.etiqueta;
     imagen.className = "block text-primary";
+    if (marcador.color) imagen.style.color = marcador.color;
     imagen.innerHTML = ICONO_PIN;
     return imagen;
   }
@@ -308,6 +311,7 @@ function crearPin(marcador: MarcadorDelMapa, navegar: (href: string) => void): H
   enlace.title = marcador.etiqueta;
   enlace.className =
     "block cursor-pointer rounded-full text-primary outline-none focus-visible:ring-3 focus-visible:ring-ring/50";
+  if (marcador.color) enlace.style.color = marcador.color;
   enlace.innerHTML = ICONO_PIN;
   enlace.addEventListener("click", (evento) => {
     // Con Ctrl, Cmd, Shift o el botón del medio, el navegador lo abre en otra pestaña, como cualquier enlace.

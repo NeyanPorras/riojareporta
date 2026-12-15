@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { requerirRolEnPantalla } from "@/modules/auth";
 import { idDelDetalle, textoDeAdhesiones } from "@/modules/mapa";
 import { fechaDelReclamo } from "@/shared/ui/fecha";
-import { NOMBRE_DEL_ESTADO } from "@/shared/ui/nombre-del-estado";
+import { COLOR_DEL_ESTADO, EtiquetaDeEstado } from "@/shared/ui/estado-del-reclamo";
 import { anularReclamo } from "../actions";
 import { obtenerMiReclamo } from "../queries";
 import { lineaDeMiHistorial, puedeAnular } from "../rules";
@@ -26,13 +26,13 @@ export async function PantallaMiReclamo({ id }: { id: Promise<string> }) {
 
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col">
-      <header className="flex items-center border-b px-4 py-3">
-        <Link href="/mis-reclamos" className="text-sm font-medium underline-offset-4 hover:underline">
+      <header className="flex items-center border-b bg-card px-4 py-3">
+        <Link href="/mis-reclamos" className="text-sm font-medium text-primary underline-offset-4 hover:underline">
           ← Mis reclamos
         </Link>
       </header>
       <article className="flex flex-col gap-4 p-4">
-        <h1 className="text-lg font-semibold">Mi reclamo {reclamo.id}</h1>
+        <h1 className="text-2xl font-bold">Mi reclamo {reclamo.id}</h1>
 
         {reclamo.fotos.length > 0 ? (
           <ul aria-label="Fotos del reclamo" className="flex snap-x gap-2 overflow-x-auto">
@@ -44,20 +44,22 @@ export async function PantallaMiReclamo({ id }: { id: Promise<string> }) {
                   src={foto}
                   alt={`Foto ${i + 1} de ${reclamo.fotos.length}`}
                   loading="lazy"
-                  className="aspect-[4/3] w-full rounded-lg bg-muted object-cover"
+                  className="aspect-[4/3] w-full rounded-xl bg-muted object-cover"
                 />
               </li>
             ))}
           </ul>
         ) : (
-          <p className="rounded-lg bg-muted p-4 text-sm text-muted-foreground">Este reclamo no tiene fotos.</p>
+          <p className="rounded-xl bg-muted p-4 text-sm text-muted-foreground">Este reclamo no tiene fotos.</p>
         )}
 
-        <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
+        <dl className="grid grid-cols-[auto_1fr] items-center gap-x-4 gap-y-2.5 rounded-xl border bg-card p-4 text-sm shadow-sm">
           <dt className="text-muted-foreground">Categoría</dt>
           <dd>{reclamo.categoria}</dd>
           <dt className="text-muted-foreground">Estado</dt>
-          <dd>{NOMBRE_DEL_ESTADO[reclamo.estado]}</dd>
+          <dd>
+            <EtiquetaDeEstado estado={reclamo.estado} />
+          </dd>
           <dt className="text-muted-foreground">Dirección</dt>
           <dd>{reclamo.direccion ?? "Sin dirección cargada"}</dd>
           <dt className="text-muted-foreground">Descripción</dt>
@@ -75,9 +77,17 @@ export async function PantallaMiReclamo({ id }: { id: Promise<string> }) {
           {/* Todo reclamo tiene al menos el registro de cuando se hizo (`crearReclamo`), pero uno
               cargado de otra forma podría no tenerlo. */}
           {reclamo.historial.length > 0 ? (
-            <ol aria-labelledby="titulo-historial" className="flex flex-col gap-2 border-l pl-4 text-sm">
+            <ol aria-labelledby="titulo-historial" className="ml-1 flex flex-col gap-3 border-l-2 pl-4 text-sm">
               {reclamo.historial.map((entrada, i) => (
-                <li key={i}>{lineaDeMiHistorial(entrada)}</li>
+                <li key={i} className="relative">
+                  {/* Un punto del color del estado sobre la línea del historial. */}
+                  <span
+                    aria-hidden="true"
+                    className="absolute top-1 -left-[23px] size-3 rounded-full ring-2 ring-background"
+                    style={{ backgroundColor: COLOR_DEL_ESTADO[entrada.estadoNuevo] }}
+                  />
+                  {lineaDeMiHistorial(entrada)}
+                </li>
               ))}
             </ol>
           ) : (

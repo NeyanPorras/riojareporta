@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { direccionDeIngresoParaVolverA } from "@/modules/auth";
 import { obtenerUsuarioConSesion } from "@/shared/auth";
 import type { EstadoReclamo, Rol } from "@/shared/db/schema";
-import { NOMBRE_DEL_ESTADO } from "@/shared/ui/nombre-del-estado";
+import { EtiquetaDeEstado } from "@/shared/ui/estado-del-reclamo";
 import { obtenerDetalleDelReclamo } from "../detalle";
 import { obtenerSituacionDeAdhesion } from "../queries";
 import { botonDeAdhesion, direccionDelDetalle, idDelDetalle, textoDeAdhesiones } from "../rules";
@@ -18,8 +18,8 @@ import { BotonYoTambien } from "./boton-yo-tambien";
 export function PantallaDetalleReclamo({ id }: { id: Promise<string> }) {
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col">
-      <header className="flex items-center border-b px-4 py-3">
-        <Link href="/" className="text-sm font-medium underline-offset-4 hover:underline">
+      <header className="flex items-center border-b bg-card px-4 py-3">
+        <Link href="/" className="text-sm font-medium text-primary underline-offset-4 hover:underline">
           ← Volver al mapa
         </Link>
       </header>
@@ -38,7 +38,7 @@ async function Detalle({ id }: { id: Promise<string> }) {
 
   return (
     <article className="flex flex-col gap-4 p-4">
-      <h1 className="text-lg font-semibold">Reclamo {reclamo.id}</h1>
+      <h1 className="text-2xl font-bold">Reclamo {reclamo.id}</h1>
 
       {reclamo.fotos.length > 0 ? (
         <ul aria-label="Fotos del reclamo" className="flex snap-x gap-2 overflow-x-auto">
@@ -50,20 +50,22 @@ async function Detalle({ id }: { id: Promise<string> }) {
                 src={foto}
                 alt={`Foto ${i + 1} de ${reclamo.fotos.length}`}
                 loading="lazy"
-                className="aspect-[4/3] w-full rounded-lg bg-muted object-cover"
+                className="aspect-[4/3] w-full rounded-xl bg-muted object-cover"
               />
             </li>
           ))}
         </ul>
       ) : (
-        <p className="rounded-lg bg-muted p-4 text-sm text-muted-foreground">Este reclamo no tiene fotos.</p>
+        <p className="rounded-xl bg-muted p-4 text-sm text-muted-foreground">Este reclamo no tiene fotos.</p>
       )}
 
-      <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
+      <dl className="grid grid-cols-[auto_1fr] items-center gap-x-4 gap-y-2.5 rounded-xl border bg-card p-4 text-sm shadow-sm">
         <dt className="text-muted-foreground">Categoría</dt>
         <dd>{reclamo.categoria}</dd>
         <dt className="text-muted-foreground">Estado</dt>
-        <dd>{NOMBRE_DEL_ESTADO[reclamo.estado]}</dd>
+        <dd>
+          <EtiquetaDeEstado estado={reclamo.estado} />
+        </dd>
         <dt className="text-muted-foreground">Dirección</dt>
         <dd>{reclamo.direccion ?? "Sin dirección cargada"}</dd>
         <dt className="text-muted-foreground">Adhesiones</dt>

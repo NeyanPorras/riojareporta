@@ -1,9 +1,11 @@
 "use client";
 
+import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type ChangeEvent } from "react";
 import { Button } from "@/shared/ui/button";
+import { IconoDeCategoria } from "@/shared/ui/icono-de-categoria";
 import { cn } from "@/shared/ui/utils";
 import { crearReclamo, pedirUrlDeSubidaDeFoto } from "../actions";
 import type { BorradorReclamo } from "../borrador";
@@ -35,14 +37,14 @@ export function NuevoReclamo({ categorias }: { categorias: CategoriaParaReclamar
         <div className="flex items-center gap-2">
           {paso === 1 ? (
             <Link href="/" aria-label="Volver" className="rounded-lg p-2 hover:bg-muted">
-              ←
+              <ArrowLeft aria-hidden="true" className="size-5" />
             </Link>
           ) : (
             <button type="button" aria-label="Volver" className="rounded-lg p-2 hover:bg-muted" onClick={() => setPaso(paso - 1)}>
-              ←
+              <ArrowLeft aria-hidden="true" className="size-5" />
             </button>
           )}
-          <h1 className="flex-1 text-lg font-semibold">Nuevo reclamo</h1>
+          <h1 className="flex-1 text-xl font-bold">Nuevo reclamo</h1>
           <p className="text-sm text-muted-foreground">
             <span aria-hidden="true">
               {paso}/{PASOS.length}
@@ -54,7 +56,7 @@ export function NuevoReclamo({ categorias }: { categorias: CategoriaParaReclamar
         </div>
         <div className="flex gap-1" aria-hidden="true">
           {PASOS.map((nombre, i) => (
-            <span key={nombre} className={cn("h-1 flex-1 rounded-full", i < paso ? "bg-primary" : "bg-muted")} />
+            <span key={nombre} className={cn("h-1.5 flex-1 rounded-full", i < paso ? "bg-primary" : "bg-muted")} />
           ))}
         </div>
       </header>
@@ -117,17 +119,29 @@ function PasoCategoria({
     <section className="flex flex-col gap-3">
       <h2 className="font-semibold">¿Qué querés reportar?</h2>
       <div role="group" aria-label="Categorías" className="flex flex-col gap-2">
-        {categorias.map((categoria) => (
-          <Button
-            key={categoria.id}
-            variant={categoria.id === elegida ? "default" : "outline"}
-            aria-pressed={categoria.id === elegida}
-            className="h-12 w-full justify-start text-base"
-            onClick={() => alElegir(categoria.id)}
-          >
-            {categoria.nombre}
-          </Button>
-        ))}
+        {categorias.map((categoria) => {
+          const esLaElegida = categoria.id === elegida;
+          return (
+            <Button
+              key={categoria.id}
+              variant={esLaElegida ? "default" : "outline"}
+              aria-pressed={esLaElegida}
+              className="h-14 w-full justify-start gap-3 bg-card px-3 text-base aria-pressed:bg-primary"
+              onClick={() => alElegir(categoria.id)}
+            >
+              <span
+                aria-hidden="true"
+                className={cn(
+                  "flex size-9 items-center justify-center rounded-lg",
+                  esLaElegida ? "bg-primary-foreground/20" : "bg-primary/10 text-primary",
+                )}
+              >
+                <IconoDeCategoria nombre={categoria.nombre} className="size-5" />
+              </span>
+              {categoria.nombre}
+            </Button>
+          );
+        })}
       </div>
     </section>
   );

@@ -36,6 +36,10 @@ describe("marcadorDeReclamo", () => {
   it("tiene una etiqueta con el número, la categoría y el estado", () => {
     expect(marcadorDeReclamo(reclamo)).toMatchObject({ id: 12, etiqueta: "Reclamo 12: Bache, En proceso" });
   });
+
+  it("tiene el color de su estado (#231)", () => {
+    expect(marcadorDeReclamo(reclamo).color).toBe("var(--estado-en-proceso)");
+  });
 });
 
 describe("NOMBRE_DEL_ESTADO", () => {

@@ -4,8 +4,12 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "./utils";
 
-/** Una pestaña de la barra: su nombre y la pantalla a la que lleva. */
-export type Pestana = { nombre: string; href: string };
+/**
+ * Una pestaña de la barra: su nombre, la pantalla a la que lleva y, si tiene, su ícono (#231). El
+ * ícono es un elemento ya armado (`<MapIcon />`) y no el componente, para poder pasarlo desde una
+ * pantalla del servidor.
+ */
+export type Pestana = { nombre: string; href: string; icono?: React.ReactNode };
 
 /**
  * Barra de pestañas de abajo (docs/wireframes, pantallas 2, 5 y 7). Cada pestaña es un enlace, y la
@@ -15,9 +19,9 @@ export type Pestana = { nombre: string; href: string };
 export function BarraDePestanas({ pestanas, etiqueta }: { pestanas: readonly Pestana[]; etiqueta: string }) {
   const ruta = usePathname();
   return (
-    <nav aria-label={etiqueta} className="border-t bg-background">
+    <nav aria-label={etiqueta} className="border-t bg-card pb-[env(safe-area-inset-bottom)]">
       <ul className="mx-auto flex max-w-md">
-        {pestanas.map(({ nombre, href }) => {
+        {pestanas.map(({ nombre, href, icono }) => {
           const actual = ruta === href;
           return (
             <li key={href} className="flex-1">
@@ -25,10 +29,19 @@ export function BarraDePestanas({ pestanas, etiqueta }: { pestanas: readonly Pes
                 href={href}
                 aria-current={actual ? "page" : undefined}
                 className={cn(
-                  "flex h-14 items-center justify-center text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+                  "group flex h-16 flex-col items-center justify-center gap-0.5 text-xs outline-none focus-visible:ring-3 focus-visible:ring-ring/50 [&_svg]:size-5",
                   actual ? "font-semibold text-primary" : "text-muted-foreground hover:text-foreground",
                 )}
               >
+                {icono && (
+                  // La pestaña actual lleva el ícono sobre una pastilla del color principal.
+                  <span
+                    aria-hidden="true"
+                    className={cn("flex h-7 w-12 items-center justify-center rounded-full", actual && "bg-primary/12")}
+                  >
+                    {icono}
+                  </span>
+                )}
                 {nombre}
               </Link>
             </li>

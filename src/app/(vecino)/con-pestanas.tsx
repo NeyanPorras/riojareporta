@@ -1,12 +1,13 @@
+import { ClipboardList, MapIcon, UserRound } from "lucide-react";
 import { BarraDePestanas, type Pestana } from "@/shared/ui/barra-de-pestanas";
 
 // Las pestañas de las pantallas principales del vecino (docs/wireframes): Mapa (pantalla 2),
 // Mis reclamos (pantalla 5) y Perfil (pantalla 7). Los pasos del nuevo reclamo y los detalles no
 // la muestran, como en el wireframe (#138).
 const PESTANAS_DEL_VECINO: readonly Pestana[] = [
-  { nombre: "Mapa", href: "/" },
-  { nombre: "Mis reclamos", href: "/mis-reclamos" },
-  { nombre: "Perfil", href: "/perfil" },
+  { nombre: "Mapa", href: "/", icono: <MapIcon /> },
+  { nombre: "Mis reclamos", href: "/mis-reclamos", icono: <ClipboardList /> },
+  { nombre: "Perfil", href: "/perfil", icono: <UserRound /> },
 ];
 
 /**

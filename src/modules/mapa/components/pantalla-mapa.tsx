@@ -1,8 +1,11 @@
+import Image from "next/image";
 import Link from "next/link";
 import { cache, Suspense } from "react";
 import { obtenerCategoriasParaReclamar } from "@/modules/reclamos";
 import { buttonVariants } from "@/shared/ui/button";
+import { COLOR_DEL_ESTADO } from "@/shared/ui/estado-del-reclamo";
 import { Mapa } from "@/shared/ui/mapa";
+import { NOMBRE_DEL_ESTADO } from "@/shared/ui/nombre-del-estado";
 import { cn } from "@/shared/ui/utils";
 import { obtenerReclamosDelMapa } from "../queries";
 import { avisoSinReclamos, categoriaDelFiltro, direccionDelFiltro, marcadorDeReclamo } from "../rules";
@@ -23,19 +26,26 @@ const obtenerCategoriasDelFiltro = cache(obtenerCategoriasParaReclamar);
 export function PantallaMapa({ categoria }: { categoria: ParametroCategoria }) {
   return (
     <main className="relative flex h-full flex-col">
-      <header className="flex items-center justify-between border-b px-4 py-3">
-        <h1 className="text-lg font-semibold">RiojaReporta</h1>
+      <header className="flex items-center gap-2 border-b bg-card px-4 py-3">
+        <Image src="/icon.svg" alt="" width={28} height={28} priority />
+        <h1 className="text-xl font-bold">
+          Rioja<span className="text-primary">Reporta</span>
+        </h1>
       </header>
       {/* Las categorías y los reclamos se leen de la base al pedir la página, así que solo esto espera. */}
       <Suspense fallback={<FiltroCargando />}>
         <FiltroDeCategorias categoria={categoria} />
       </Suspense>
+      <LeyendaDeEstados />
       <Suspense fallback={<CargandoMapa />}>
         <MapaConReclamos categoria={categoria} />
       </Suspense>
       <Link
         href="/reclamos/nuevo"
-        className={cn(buttonVariants({ size: "lg" }), "absolute right-4 bottom-12 z-10 h-11 px-4 shadow-lg")}
+        className={cn(
+          buttonVariants({ size: "lg" }),
+          "absolute right-4 bottom-12 z-10 h-12 rounded-full px-5 text-base shadow-lg shadow-primary/30",
+        )}
       >
         + Nuevo reclamo
       </Link>
@@ -49,7 +59,7 @@ async function FiltroDeCategorias({ categoria }: { categoria: ParametroCategoria
   const opciones = [{ id: undefined, nombre: "Todos" }, ...categorias];
 
   return (
-    <nav aria-label="Filtrar por categoría" className="border-b">
+    <nav aria-label="Filtrar por categoría" className="border-b bg-card">
       <ul className="flex gap-2 overflow-x-auto px-4 py-2">
         {opciones.map((opcion) => {
           const activa = opcion.id === elegida;
@@ -95,10 +105,29 @@ async function MapaConReclamos({ categoria }: { categoria: ParametroCategoria })
   );
 }
 
+/** Los estados que se ven en el mapa (los anulados no aparecen), con el color de su pin. */
+const ESTADOS_DEL_MAPA = ["recibido", "en_proceso", "resuelto", "rechazado"] as const;
+
+function LeyendaDeEstados() {
+  return (
+    <ul
+      aria-label="Colores de los pines"
+      className="flex gap-x-3 overflow-x-auto border-b bg-card px-4 py-1.5 text-xs whitespace-nowrap text-muted-foreground"
+    >
+      {ESTADOS_DEL_MAPA.map((estado) => (
+        <li key={estado} className="flex items-center gap-1">
+          <span aria-hidden="true" className="size-2.5 rounded-full" style={{ backgroundColor: COLOR_DEL_ESTADO[estado] }} />
+          {NOMBRE_DEL_ESTADO[estado]}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 // Mismo alto que el filtro (chips de 36 px y 8 px arriba y abajo), para que el mapa no salte al cargarse.
 function FiltroCargando() {
   return (
-    <div className="border-b px-4 py-2">
+    <div className="border-b bg-card px-4 py-2">
       <div className="h-9" />
     </div>
   );
