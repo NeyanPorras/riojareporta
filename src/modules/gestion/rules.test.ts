@@ -6,6 +6,7 @@ import {
   direccionDeLaGestion,
   ESTADOS_DE_LA_BANDEJA,
   estadosSiguientes,
+  direccionDeLaBandeja,
   filtroDeLaBandeja,
   LARGO_MAXIMO_DE_LA_OBSERVACION,
   LARGO_MAXIMO_DEL_NOMBRE,
@@ -376,5 +377,20 @@ describe("validarAreaDeOperador", () => {
 
   it.each([undefined, "", "0", "-1", "1.5", "abc", "1234567890"])("rechaza un área que no es un número de área (%j)", (areaId) => {
     expect(validarAreaDeOperador({ areaId })).toEqual({ ok: false, errores: { areaId: "Elegí el área del operador." } });
+  });
+});
+
+describe("direccionDeLaBandeja", () => {
+  it("sin filtros es la bandeja sola", () => {
+    expect(direccionDeLaBandeja({})).toBe("/bandeja");
+  });
+
+  it("lleva el estado, la categoría y lo buscado, y vuelve a dar el mismo filtro", () => {
+    const filtro = { estado: "en_proceso", categoriaId: 3, direccion: "San Martín" } as const;
+    const direccion = direccionDeLaBandeja(filtro);
+    expect(direccion).toBe("/bandeja?estado=en_proceso&categoria=3&buscar=San+Mart%C3%ADn");
+
+    const parametros = Object.fromEntries(new URL(direccion, "http://localhost").searchParams);
+    expect(filtroDeLaBandeja(parametros, [{ id: 3 }])).toEqual(filtro);
   });
 });
