@@ -1,25 +1,17 @@
 "use client";
 
-import { useEffect, useRef, useState, type RefObject } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AvisoReclamoCercano } from "@/modules/mapa/client";
 import { Button } from "@/shared/ui/button";
 import { Mapa } from "@/shared/ui/mapa";
 import { estaEnLaCiudad, type PuntoDelMapa } from "@/shared/ui/punto-del-mapa";
-import { mensajeSinUbicacion, mensajeUbicacionDelGps, PRECISION_SUFICIENTE } from "../rules";
+import { escucharGps } from "../escuchar-gps";
+import { mensajeSinUbicacion, mensajeUbicacionDelGps } from "../rules";
 import type { UbicacionDelReclamo } from "../schema";
 
-// Se escucha al GPS hasta tener una ubicación precisa o hasta que pasa este tiempo. No se usan las
-// ubicaciones que el celular ya tenía: suelen ser aproximadas, del wifi o de las antenas (#229).
-const ESPERA_GPS = 15_000;
-const OPCIONES_GPS: PositionOptions = { enableHighAccuracy: true, maximumAge: 0 };
-
-/** El pedido de ubicación en curso: el seguimiento del GPS y el plazo para dejar de esperarlo. */
-type Escucha = { id: number; plazo: ReturnType<typeof setTimeout> };
-
-function dejarDeEscuchar(escucha: RefObject<Escucha | null>) {
-  if (!escucha.current) return;
-  navigator.geolocation.clearWatch(escucha.current.id);
-  clearTimeout(escucha.current.plazo);
+/** Deja de escuchar al GPS, si se lo estaba escuchando. */
+function dejarDeEscuchar(escucha: { current: (() => void) | null }) {
+  escucha.current?.();
   escucha.current = null;
 }
 
@@ -35,9 +27,9 @@ type Estado =
 
 /**
  * Paso 3 del nuevo reclamo (R7, docs/wireframes 4c): la ubicación del problema. Al entrar escucha al
- * GPS y pone el pin en la mejor ubicación que recibe, hasta que una es precisa (`PRECISION_SUFICIENTE`)
- * o pasan 15 segundos; si queda una aproximada, se lo avisa al vecino (#229). El vecino lo puede arrastrar, correr con las flechas o tocar
- * el mapa donde está el problema. Si el GPS falla, no hay permiso o el vecino está fuera de la ciudad,
+ * GPS (`escucharGps`) y pone el pin en la mejor ubicación que recibe; si queda una aproximada, se lo
+ * avisa al vecino (#229). El vecino lo puede arrastrar, correr con las flechas o tocar el mapa donde
+ * está el problema. Si el GPS falla, no hay permiso o el vecino está fuera de la ciudad,
  * la marca a mano tocando el mapa, que no deja salir de la ciudad (#151).
  * La ubicación queda en el borrador con cada cambio, así no se pierde al volver a un paso anterior.
  * Si ya hay un reclamo de la misma categoría cerca, lo avisa (M9) para que el vecino adhiera.
@@ -66,7 +58,7 @@ export function PasoUbicacion({
     alCambiarActual.current = alCambiar;
   });
 
-  const escucha = useRef<Escucha | null>(null);
+  const escucha = useRef<(() => void) | null>(null);
 
   function pedirGps() {
     if (!("geolocation" in navigator)) {
@@ -76,41 +68,19 @@ export function PasoUbicacion({
     }
     dejarDeEscuchar(escucha);
     marcoAMano.current = false;
-    // La precisión, en metros, de la mejor ubicación que ya se puso en el mapa.
-    let mejor: number | undefined;
-    const id = navigator.geolocation.watchPosition(
-      ({ coords }) => {
-        if (marcoAMano.current) return dejarDeEscuchar(escucha);
-        // Fuera de la ciudad no se pone el pin: el vecino lo marca en el mapa, que no sale de la ciudad.
-        if (!estaEnLaCiudad([coords.longitude, coords.latitude])) {
-          if (mejor === undefined) {
-            dejarDeEscuchar(escucha);
-            setEstado({ tipo: "aviso", mensaje: GPS_FUERA_DE_LA_CIUDAD });
-          }
-          return;
-        }
-        if (mejor !== undefined && coords.accuracy >= mejor) return;
-        mejor = coords.accuracy;
-        alCambiarActual.current({ latitud: coords.latitude, longitud: coords.longitude });
-        setCentro([coords.longitude, coords.latitude]);
-        setEstado({ tipo: "gps", precision: coords.accuracy });
-        if (coords.accuracy <= PRECISION_SUFICIENTE) dejarDeEscuchar(escucha);
-      },
-      (error) => {
-        // Si ya hay una ubicación en el mapa, queda esa.
-        if (marcoAMano.current || mejor !== undefined) return;
-        dejarDeEscuchar(escucha);
-        setEstado({ tipo: "aviso", mensaje: mensajeSinUbicacion(error.code) });
-      },
-      OPCIONES_GPS,
-    );
-    const plazo = setTimeout(() => {
-      dejarDeEscuchar(escucha);
-      if (mejor === undefined && !marcoAMano.current) {
-        setEstado({ tipo: "aviso", mensaje: mensajeSinUbicacion(GeolocationPositionError.TIMEOUT) });
+    escucha.current = escucharGps(navigator.geolocation, (lectura) => {
+      if (marcoAMano.current) return dejarDeEscuchar(escucha);
+      if (lectura.tipo === "ubicacion") {
+        alCambiarActual.current({ latitud: lectura.latitud, longitud: lectura.longitud });
+        setCentro([lectura.longitud, lectura.latitud]);
+        setEstado({ tipo: "gps", precision: lectura.precision });
+      } else if (lectura.tipo === "fuera-de-la-ciudad") {
+        // No se pone el pin: el vecino lo marca en el mapa, que no sale de la ciudad.
+        setEstado({ tipo: "aviso", mensaje: GPS_FUERA_DE_LA_CIUDAD });
+      } else {
+        setEstado({ tipo: "aviso", mensaje: mensajeSinUbicacion(lectura.codigo) });
       }
-    }, ESPERA_GPS);
-    escucha.current = { id, plazo };
+    });
   }
 
   // Al entrar al paso sin ubicación, se pide el GPS una sola vez.
