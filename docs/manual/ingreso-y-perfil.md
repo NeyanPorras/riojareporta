@@ -72,7 +72,7 @@ Toda cuenta nueva es de vecino. Para el personal de la municipalidad: primero en
 
 <img src="capturas/perfil.png" alt="Pantalla de perfil con la inicial, el nombre, el correo, el botón Cerrar sesión y la barra de pestañas" width="280">
 
-La pantalla "Perfil" muestra la inicial de tu nombre, tu nombre y tu correo. La puede abrir cualquiera con una sesión iniciada, sea vecino, operador o administrador. El vecino la abre con la pestaña "Perfil", en la barra de abajo de la pantalla, junto a "Mapa" y "Mis reclamos". El panel municipal todavía no tiene un enlace al perfil: el operador y el administrador lo abren agregando `/perfil` a la dirección de la app. Ellos lo ven sin la barra de pestañas, y con "← Volver a la bandeja" arriba para volver a su bandeja.
+La pantalla "Perfil" muestra la inicial de tu nombre, tu nombre y tu correo. La puede abrir cualquiera con una sesión iniciada, sea vecino, operador o administrador. El vecino la abre con la pestaña "Perfil", en la barra de abajo de la pantalla, junto a "Mapa" y "Mis reclamos". El operador y el administrador la abren con el enlace "Perfil", en la barra de arriba de la bandeja. Ellos lo ven sin la barra de pestañas, y con "← Volver a la bandeja" arriba para volver a su bandeja.
 
 ### Cerrar la sesión
 

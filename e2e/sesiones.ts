@@ -19,6 +19,14 @@ export const ARCHIVO_SESION_ADMINISTRADOR = "playwright/.auth/administrador.json
 export const archivoSesionParaCerrar = (proyecto: string) => `playwright/.auth/cierre-${proyecto}.json`;
 
 /**
+ * Otra sesión del operador de prueba, una por proyecto, que solo usa el test de cerrar sesión desde la
+ * bandeja (`perfil.spec.ts`, #227). Es el mismo operador, pero no la sesión que comparten los demás
+ * tests: cerrar sesión borra solo esta. Como `archivoSesionParaCerrar`, ese test no se puede repetir
+ * ni reintentar.
+ */
+export const archivoSesionOperadorParaCerrar = (proyecto: string) => `playwright/.auth/cierre-operador-${proyecto}.json`;
+
+/**
  * Cuántas vecinas prepara `sesion.setup.ts` para los tests que suben fotos. La app le permite a cada
  * vecino 50 fotos por día (#182): si todos esos tests usaran la misma vecina, una suite larga o
  * repetida llegaría al límite y la foto del paso 2 no aparecería (#188).

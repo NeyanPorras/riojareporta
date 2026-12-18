@@ -39,15 +39,32 @@ export function patronDeCorreo(prefijo: string) {
  * el prefijo tiene que estar en `PREFIJOS_CON_RECLAMOS`.
  */
 export async function registrarConSesion(auth: typeof Auth, nombre: string, prefijo: string) {
+  const email = correoDePrueba(prefijo, String(Date.now()));
   const { headers, response } = await auth.api.signUpEmail({
-    body: { name: nombre, email: correoDePrueba(prefijo, String(Date.now())), password: "una-clave-segura" },
+    body: { name: nombre, email, password: CLAVE_DE_PRUEBA },
     returnHeaders: true,
   });
+  return { id: response.user.id, email, valor: valorDeLaCookie(headers) };
+}
+
+/**
+ * Abre otra sesión de alguien que ya registró `registrarConSesion`, y devuelve el valor de su cookie.
+ * Sirve para un test que cierra la sesión: cerrar sesión borra solo esa, y la que comparten los
+ * demás tests sigue sirviendo.
+ */
+export async function otraSesion(auth: typeof Auth, email: string) {
+  const { headers } = await auth.api.signInEmail({ body: { email, password: CLAVE_DE_PRUEBA }, returnHeaders: true });
+  return valorDeLaCookie(headers);
+}
+
+const CLAVE_DE_PRUEBA = "una-clave-segura";
+
+function valorDeLaCookie(headers: Headers) {
   // Cada `Set-Cookie` es "nombre=valor; Path=/; ...". El valor puede tener "=", así que se corta en el primero.
   const cookie = headers
     .getSetCookie()
     .map((linea) => linea.split(";")[0])
     .find((par) => par.startsWith(`${COOKIE_DE_SESION}=`));
   if (!cookie) throw new Error(`Better Auth no devolvió la cookie ${COOKIE_DE_SESION}.`);
-  return { id: response.user.id, valor: cookie.slice(cookie.indexOf("=") + 1) };
+  return cookie.slice(cookie.indexOf("=") + 1);
 }

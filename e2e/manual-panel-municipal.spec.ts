@@ -171,6 +171,9 @@ test.describe("Pantalla 8, Bandeja, con la sesión del administrador", () => {
     expect(manual()).toContain('"Área"');
     await expect(page.getByRole("link", { name: "Administración" })).toBeVisible();
     expect(manual()).toContain('"Administración"');
+    // El administrador también llega al perfil desde la bandeja (#227).
+    await expect(page.getByRole("navigation", { name: "Panel municipal" }).getByRole("link", { name: "Perfil" })).toBeVisible();
+    expect(manual()).toContain('"Perfil"');
   });
 });
 
