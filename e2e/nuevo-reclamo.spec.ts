@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { CATEGORIAS_INICIALES } from "@/shared/db/datos-iniciales";
 import { foto, simularAlmacenamiento } from "./fotos-de-prueba";
-import { sesionParaSubirFotos } from "./sesiones";
+import { ARCHIVO_SESION_ADMINISTRADOR, ARCHIVO_SESION_OPERADOR, sesionParaSubirFotos } from "./sesiones";
 
 // Pantalla 4, Nuevo reclamo (en pasos). R5: paso 1, elegir la categoría. R6: paso 2, las fotos.
 
@@ -140,3 +140,22 @@ test("sin sesión, lleva a la pantalla de ingreso", async ({ page }) => {
 
   await expect(page).toHaveURL(/\/ingreso$/);
 });
+
+// Solo un vecino puede hacer un reclamo: los demás vuelven a su pantalla principal, en lugar de llegar
+// hasta las fotos y que la subida falle (#226).
+for (const { quien, sesion, titulo } of [
+  { quien: "un operador", sesion: ARCHIVO_SESION_OPERADOR, titulo: "Reclamos del área" },
+  { quien: "un administrador", sesion: ARCHIVO_SESION_ADMINISTRADOR, titulo: "Reclamos de todas las áreas" },
+]) {
+  test.describe(`con la sesión de ${quien}`, () => {
+    test.use({ storageState: sesion });
+
+    test(`${quien} que abre el nuevo reclamo vuelve a la bandeja`, async ({ page }) => {
+      await page.goto("/reclamos/nuevo");
+
+      await expect(page).toHaveURL(/\/bandeja$/);
+      await expect(page.getByRole("heading", { level: 1, name: titulo })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Nuevo reclamo" })).toHaveCount(0);
+    });
+  });
+}

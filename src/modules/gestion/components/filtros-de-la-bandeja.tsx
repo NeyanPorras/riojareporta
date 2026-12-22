@@ -1,11 +1,12 @@
 "use client";
 
-import { usePathname, useRouter } from "next/navigation";
+import { Search } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import type { EstadoReclamo } from "@/shared/db/schema";
 import { NOMBRE_DEL_ESTADO } from "@/shared/ui/nombre-del-estado";
 import { LARGO_MAXIMO_DE_LA_BUSQUEDA, textoDeLaBusqueda } from "../busqueda";
-import type { FiltroDeLaBandeja } from "../rules";
+import { direccionDeLaBandeja, type FiltroDeLaBandeja } from "../rules";
 
 // Cuánto se espera después de la última letra para buscar: así no se pide la tabla en cada tecla.
 const ESPERA_AL_ESCRIBIR_MS = 300;
@@ -35,7 +36,6 @@ export function FiltrosDeLaBandeja({
   filtro: FiltroDeLaBandeja;
 }) {
   const router = useRouter();
-  const ruta = usePathname();
   const [elegido, setElegido] = useState(filtro);
   // Lo que está escrito en el buscador, tal cual: con espacios, aunque todavía no se haya buscado.
   const [texto, setTexto] = useState(filtro.direccion ?? "");
@@ -66,14 +66,8 @@ export function FiltrosDeLaBandeja({
   function filtrar(nuevo: FiltroDeLaBandeja) {
     clearTimeout(busquedaPendiente.current);
     setEnviada(nuevo.direccion);
-    const parametros = new URLSearchParams();
-    // "Todos", "Todas" y un buscador vacío no van en la dirección.
-    if (nuevo.estado) parametros.set("estado", nuevo.estado);
-    if (nuevo.categoriaId !== undefined) parametros.set("categoria", String(nuevo.categoriaId));
-    if (nuevo.direccion) parametros.set("buscar", nuevo.direccion);
-    const consulta = parametros.toString();
     // `replace`: cambiar un filtro no suma una página para "Atrás".
-    iniciarCarga(() => router.replace(consulta ? `${ruta}?${consulta}` : ruta, { scroll: false }));
+    iniciarCarga(() => router.replace(direccionDeLaBandeja(nuevo), { scroll: false }));
   }
 
   function elegir(nuevo: FiltroDeLaBandeja) {
@@ -94,7 +88,7 @@ export function FiltrosDeLaBandeja({
   return (
     <form
       aria-label="Filtros de la bandeja"
-      className="flex flex-wrap gap-3"
+      className="flex flex-wrap items-center gap-x-5 gap-y-3 rounded-xl border bg-card p-3 shadow-sm"
       onSubmit={(evento) => {
         // Enter en el buscador busca enseguida, sin esperar.
         evento.preventDefault();
@@ -127,15 +121,21 @@ export function FiltrosDeLaBandeja({
       </Selector>
       <label className="flex items-center gap-2 text-sm font-medium">
         Buscar:
-        <input
-          type="search"
-          aria-label="Buscar por dirección"
-          placeholder="dirección…"
-          maxLength={LARGO_MAXIMO_DE_LA_BUSQUEDA}
-          value={texto}
-          onChange={(evento) => escribir(evento.target.value)}
-          className="h-9 w-52 rounded-lg border border-input bg-background px-2 text-sm font-normal outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
-        />
+        <span className="relative">
+          <Search
+            aria-hidden="true"
+            className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
+          />
+          <input
+            type="search"
+            aria-label="Buscar por dirección"
+            placeholder="dirección…"
+            maxLength={LARGO_MAXIMO_DE_LA_BUSQUEDA}
+            value={texto}
+            onChange={(evento) => escribir(evento.target.value)}
+            className="h-10 w-56 rounded-lg border border-input bg-background pr-2 pl-8 text-sm font-normal outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+          />
+        </span>
       </label>
       <p role="status" className="self-center text-sm text-muted-foreground">
         {cargando ? "Cargando…" : ""}
@@ -161,7 +161,7 @@ function Selector({
       <select
         value={valor}
         onChange={(evento) => alCambiar(evento.target.value)}
-        className="h-9 rounded-lg border border-input bg-background px-2 text-sm font-normal outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+        className="h-10 rounded-lg border border-input bg-background px-2 text-sm font-normal outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
       >
         {children}
       </select>

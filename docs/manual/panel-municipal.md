@@ -11,9 +11,11 @@ Para entrar al panel, se usa la misma pantalla de ingreso que los vecinos (ver [
 
 ## Pantalla 8, Bandeja
 
-<img src="capturas/bandeja.png" alt="Bandeja del área con los filtros, el buscador y la tabla de reclamos" width="720">
+<img src="capturas/bandeja.png" alt="Bandeja del área con los totales por estado, los filtros, el buscador y la tabla de reclamos" width="720">
 
 La bandeja del operador se llama "Reclamos del área" y muestra, debajo del título, el nombre de su área. La del administrador se llama "Reclamos de todas las áreas" y tiene una columna más, "Área".
+
+Debajo del título están los totales: cuántos reclamos hay en cada estado, Recibido, En proceso, Resuelto y Rechazado, sin contar los filtros. Cada total tiene el color de su estado, el mismo que en la tabla y en el mapa de los vecinos. Al hacer clic en uno, la tabla muestra solo los reclamos en ese estado.
 
 La tabla muestra, para cada reclamo, su número (#), la "Categoría", la "Dirección" (o "Sin dirección"), la "Fecha", las "Adhesiones" (cuántos vecinos se sumaron al reclamo) y el "Estado". Los reclamos están "Ordenados por cantidad de adhesiones.": arriba quedan los que afectan a más vecinos. Los reclamos anulados por el vecino no aparecen.
 
@@ -73,7 +75,7 @@ Resuelto y Rechazado no se reabren: si el problema vuelve, el vecino hace otro r
 
 <img src="capturas/administracion-categorias.png" alt="Administración, sección Categorías, con la tabla de categorías" width="720">
 
-Solo para el administrador. Se llega desde su bandeja, con el enlace "Administración", y "Bandeja" vuelve a ella. Tiene tres secciones: "Categorías", "Áreas" y "Operadores". Cada una muestra una tabla, con "Editar" y "Dar de baja" en cada fila.
+Solo para el administrador. Se llega desde su bandeja, con el enlace "Administración" de la barra de arriba, y "Bandeja", en la misma barra, vuelve a ella. Tiene tres secciones: "Categorías", "Áreas" y "Operadores". Cada una muestra una tabla, con "Editar" y "Dar de baja" en cada fila.
 
 En categorías y áreas, dar de baja no borra nada: la fila sigue en la tabla, con No en la columna Activa y el botón "Dar de alta" para volver a activarla.
 

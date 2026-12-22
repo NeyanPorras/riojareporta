@@ -19,7 +19,7 @@ El mapa se abre centrado en la plaza 25 de Mayo, con toda la ciudad a la vista. 
 
 Cada pin es un reclamo de un vecino, en el lugar que marcó. Están todos los reclamos, en cualquier estado, salvo los anulados. El color del pin dice en qué estado está el reclamo, como muestra la leyenda de arriba del mapa: azul para Recibido, naranja para En proceso, verde para Resuelto y rojo para Rechazado. Los pines no dicen de qué es cada reclamo: para verlo, tocá el pin y se abre su detalle (ver [Pantalla 3](#pantalla-3-detalle-de-reclamo)). Con un lector de pantalla, cada pin se lee con su número, su categoría y su estado, por ejemplo "Reclamo 128: Bache, En proceso".
 
-Para hacer un reclamo hay que entrar a la app: sin una sesión iniciada, "+ Nuevo reclamo" lleva a la pantalla de ingreso (ver [Ingreso y perfil](ingreso-y-perfil.md)).
+Para hacer un reclamo hay que entrar a la app: sin una sesión iniciada, "+ Nuevo reclamo" lleva a la pantalla de ingreso (ver [Ingreso y perfil](ingreso-y-perfil.md)). Los reclamos los hacen solo los vecinos: a un operador o un administrador, el botón lo lleva a la bandeja.
 
 ### Filtrar por categoría
 
