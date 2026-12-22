@@ -275,6 +275,33 @@ test.describe("filtros de la bandeja, con la sesión de un operador", () => {
     await expect.poll(() => new URL(page.url()).searchParams.get("buscar")).toBe("Av.");
   });
 
+  test("tocar un total filtra por su estado, sin perder lo buscado, y lo deja marcado (#232)", async ({ page }) => {
+    const { conAdhesiones, sinAdhesiones } = datos.reclamos;
+    const buscado = `prueba ${datos.usuarioId}`;
+    await page.goto(`/bandeja?buscar=${encodeURIComponent(buscado)}`);
+    const totales = page.getByRole("navigation", { name: "Resumen de la bandeja" });
+    const total = (estado: string) => totales.getByRole("link", { name: new RegExp(estado) });
+
+    await total("En proceso").click();
+
+    await expect.poll(() => new URL(page.url()).searchParams.get("estado")).toBe("en_proceso");
+    expect(new URL(page.url()).searchParams.get("buscar")).toBe(buscado);
+    await expect(page.getByLabel("Estado")).toHaveValue("en_proceso");
+    await expect(page.getByLabel("Buscar por dirección")).toHaveValue(buscado);
+    await expect(total("En proceso")).toHaveAttribute("aria-current", "page");
+    await expect(total("Recibido")).not.toHaveAttribute("aria-current");
+    // El reclamo en proceso no tiene dirección, así que con la búsqueda no aparece ninguno.
+    await expect(page.getByText("No hay reclamos con estos filtros.")).toBeVisible();
+
+    await total("Recibido").click();
+
+    await expect.poll(() => new URL(page.url()).searchParams.get("estado")).toBe("recibido");
+    await expect(fila(page, conAdhesiones)).toBeVisible();
+    await expect(fila(page, sinAdhesiones)).toHaveCount(0);
+    expect(new Set(await columna(page, 5))).toStrictEqual(new Set(["Recibido"]));
+    await expect(total("Recibido")).toHaveAttribute("aria-current", "page");
+  });
+
   test("elegir un estado justo después de escribir no pierde lo escrito", async ({ page }) => {
     const { sinAdhesiones } = datos.reclamos;
     await page.goto("/bandeja");
