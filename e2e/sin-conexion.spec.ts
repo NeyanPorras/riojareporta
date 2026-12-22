@@ -72,6 +72,74 @@ test("si la red vuelve pero el servidor todavía no responde, sigue probando has
   expect(pruebasFallidas).toBe(2);
 });
 
+test("sin conexión, Reintentar no recarga y avisa que todavía no hay conexión", async ({ page, context }) => {
+  await abrirConServiceWorker(page);
+  await context.setOffline(true);
+  await page.reload();
+  // Una marca en la página: si se recargara, se perdería.
+  await page.evaluate(() => document.body.setAttribute("data-marca", "sin-recargar"));
+  const estado = page.getByRole("status");
+
+  // La segunda vez también avisa: vuelve a decir "Probando…" antes de repetir el resultado (#234).
+  for (let vez = 0; vez < 2; vez++) {
+    await page.getByRole("button", { name: "Reintentar" }).click();
+
+    await expect(estado).toHaveText("Probando…");
+    await expect(estado).toContainText("Todavía no hay conexión.");
+  }
+  await expect(page.locator("body")).toHaveAttribute("data-marca", "sin-recargar");
+});
+
+test("con la conexión de vuelta, Reintentar carga la página que se quiso abrir", async ({ page, context }) => {
+  await abrirConServiceWorker(page);
+  await context.setOffline(true);
+  await page.goto("/?categoria=1");
+  await expect(page.getByRole("heading", { name: "Sin conexión" })).toBeVisible();
+  // La página cree que sigue sin red, así que no se recarga sola: si carga, es por el botón.
+  await page.evaluate(() => Object.defineProperty(navigator, "onLine", { get: () => false }));
+  await context.setOffline(false);
+
+  await page.getByRole("button", { name: "Reintentar" }).click();
+
+  await expect(page.getByRole("heading", { level: 1, name: "RiojaReporta" })).toBeVisible();
+  expect(new URL(page.url()).search).toBe("?categoria=1");
+});
+
+test("si el servidor no contesta nunca, Reintentar no se queda probando", async ({ page, context }) => {
+  await abrirConServiceWorker(page);
+  await context.setOffline(true);
+  await page.clock.install();
+  await page.reload();
+  // Con mala señal, el pedido puede quedar sin respuesta ni error.
+  await page.route("**/icons/icon.svg", () => {});
+  await context.setOffline(false);
+  await page.getByRole("button", { name: "Reintentar" }).click();
+  await expect(page.getByRole("status")).toHaveText("Probando…");
+
+  await page.clock.runFor(11_000);
+
+  await expect(page.getByRole("status")).toContainText("Todavía no hay conexión.");
+});
+
+test("al volver la conexión, recarga una sola vez aunque la página tarde en llegar", async ({ page, context }) => {
+  await abrirConServiceWorker(page);
+  await context.setOffline(true);
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Sin conexión" })).toBeVisible();
+  // La página tarda más que los 3 segundos entre una prueba de conexión y la siguiente.
+  let recargas = 0;
+  await context.route("/", async (ruta) => {
+    recargas++;
+    await new Promise((listo) => setTimeout(listo, 7_000));
+    await ruta.continue().catch(() => {}); // Si se recargó otra vez, este pedido ya se canceló.
+  });
+
+  await context.setOffline(false);
+
+  await expect(page.getByRole("heading", { level: 1, name: "RiojaReporta" })).toBeVisible({ timeout: 15_000 });
+  expect(recargas).toBe(1);
+});
+
 test("con conexión, las páginas se piden a la red y no se muestra el aviso", async ({ page }) => {
   await abrirConServiceWorker(page);
 
