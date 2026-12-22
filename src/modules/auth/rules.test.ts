@@ -6,6 +6,7 @@ import {
   destinoSegunRol,
   direccionDeIngresoParaVolverA,
   direccionDespuesDeEntrar,
+  direccionParaVerificar,
   esPantallaParaVolver,
   inicialDelUsuario,
   mensajeDeErrorDeIngreso,
@@ -49,7 +50,7 @@ describe("mensajeDeErrorDeIngreso", () => {
 
   it("explica qué hacer si el correo ya está registrado con contraseña", () => {
     expect(mensajeDeErrorDeIngreso("account_not_linked")).toBe(
-      "Ese correo ya tiene una cuenta con contraseña. Entrá con tu correo electrónico.",
+      "Ese correo ya tiene una cuenta con contraseña sin verificar. Entrá con tu correo electrónico y, si no sabés la contraseña, elegí una nueva.",
     );
   });
 
@@ -57,7 +58,7 @@ describe("mensajeDeErrorDeIngreso", () => {
     expect(mensajeDeErrorDeIngreso("access_denied")).toBe("Cancelaste el ingreso con Google. Podés intentar de nuevo.");
   });
 
-  it.each(["state_mismatch", "invalid_code", "otro_error_cualquiera"])(
+  it.each(["state_mismatch", "invalid_code", "otro_error_cualquiera", "toString"])(
     "con el error %s muestra un mensaje general",
     (codigo) => {
       expect(mensajeDeErrorDeIngreso(codigo)).toBe("No se pudo entrar con Google. Probá de nuevo.");
@@ -68,6 +69,17 @@ describe("mensajeDeErrorDeIngreso", () => {
     expect(mensajeDeErrorDeIngreso(["access_denied", "account_not_linked"])).toBe(
       "Cancelaste el ingreso con Google. Podés intentar de nuevo.",
     );
+  });
+});
+
+describe("direccionParaVerificar", () => {
+  it("lleva al ingreso, y conserva el reclamo del que vino", () => {
+    expect(direccionParaVerificar(null)).toBe("/ingreso");
+    expect(direccionParaVerificar("/reclamos/12")).toBe("/ingreso?volver=%2Freclamos%2F12");
+  });
+
+  it.each(["https://otro-sitio.com", "//otro-sitio.com", "/reclamos/nuevo"])("descarta %s", (volver) => {
+    expect(direccionParaVerificar(volver)).toBe("/ingreso");
   });
 });
 

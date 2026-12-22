@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/shared/ui/button";
 import { cerrarSesion } from "../cerrar-sesion";
-import { Aviso } from "./opciones-de-ingreso";
+import { Aviso } from "./piezas-del-formulario";
 
 /**
  * Botón "Cerrar sesión" de la pantalla de perfil (A7): cierra la sesión y lleva a `destino`, el ingreso.

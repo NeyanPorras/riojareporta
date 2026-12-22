@@ -4,6 +4,7 @@
 // docs/pruebas.md). La cookie la firma Better Auth con BETTER_AUTH_SECRET, la misma clave que usa
 // la app que se prueba.
 import type { auth as Auth } from "@/shared/auth";
+import { VARIABLES_DE_CORREO_DE_PRUEBA } from "./correo-de-prueba-direccion";
 
 export const COOKIE_DE_SESION = "better-auth.session_token";
 
@@ -35,19 +36,22 @@ export function patronDeCorreo(prefijo: string) {
 }
 
 /**
- * Registra a alguien y devuelve su id y el valor de la cookie de su sesión. Si va a crear reclamos,
- * el prefijo tiene que estar en `PREFIJOS_CON_RECLAMOS`.
+ * Registra a alguien, da su correo por verificado (#115) y devuelve su id y el valor de la cookie de
+ * su sesión. Si va a crear reclamos, el prefijo tiene que estar en `PREFIJOS_CON_RECLAMOS`.
  */
 export async function registrarConSesion(auth: typeof Auth, nombre: string, prefijo: string) {
-  const { headers, response } = await auth.api.signUpEmail({
-    body: { name: nombre, email: correoDePrueba(prefijo, String(Date.now())), password: "una-clave-segura" },
-    returnHeaders: true,
-  });
+  // Al registrarse, la app manda un correo: que vaya al servidor de prueba y no a la cuenta del `.env`.
+  Object.assign(process.env, VARIABLES_DE_CORREO_DE_PRUEBA);
+  const email = correoDePrueba(prefijo, String(Date.now()));
+  const password = "una-clave-segura";
+  const { user } = await auth.api.signUpEmail({ body: { name: nombre, email, password } });
+  await (await auth.$context).internalAdapter.updateUser(user.id, { emailVerified: true });
+  const { headers } = await auth.api.signInEmail({ body: { email, password }, returnHeaders: true });
   // Cada `Set-Cookie` es "nombre=valor; Path=/; ...". El valor puede tener "=", así que se corta en el primero.
   const cookie = headers
     .getSetCookie()
     .map((linea) => linea.split(";")[0])
     .find((par) => par.startsWith(`${COOKIE_DE_SESION}=`));
   if (!cookie) throw new Error(`Better Auth no devolvió la cookie ${COOKIE_DE_SESION}.`);
-  return { id: response.user.id, valor: cookie.slice(cookie.indexOf("=") + 1) };
+  return { id: user.id, valor: cookie.slice(cookie.indexOf("=") + 1) };
 }

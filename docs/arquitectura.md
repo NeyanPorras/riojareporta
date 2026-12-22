@@ -21,6 +21,7 @@ src/
   shared/
     db/                     Conexión, esquema, tipo de punto GPS, tope de ids y datos iniciales
     auth/                   Configuración de Better Auth y control de roles
+    correo/                 Envío de correos por SMTP
     storage/                Subida de fotos a Supabase Storage
     ui/                     Componentes visuales comunes (shadcn/ui), el mapa base, la barra de pestañas y textos comunes
 ```
@@ -54,7 +55,7 @@ Estas reglas evitan que un cambio en un módulo rompa otro sin que nadie se ente
 
 - **Leer:** las pantallas son Server Components que llaman a `queries.ts`.
 - **Escribir:** los formularios llaman a Server Actions de `actions.ts`.
-- **Excepciones:** el aviso de reclamo cercano del paso 3 lee con la Server Action `buscarReclamoCercano`, porque lo pide el navegador al mover el pin. El ingreso, el registro y el cierre de sesión llaman a Better Auth desde el navegador, con `authClient` (`shared/auth/client.ts`).
+- **Excepciones:** el aviso de reclamo cercano del paso 3 lee con la Server Action `buscarReclamoCercano`, porque lo pide el navegador al mover el pin. El ingreso, el registro, el cierre de sesión, la verificación del correo y el cambio de contraseña llaman a Better Auth desde el navegador, con `authClient` (`shared/auth/client.ts`).
 - **No hay API REST propia.** La única ruta de API es `app/api/auth/[...all]/route.ts`, que exige Better Auth.
 
 ### Flujo de una Server Action
@@ -183,6 +184,8 @@ El rol y el área se declaran como campos adicionales del usuario (`additionalFi
 - El rol se lee de la base en cada pedido: si la Municipalidad le cambia el rol a alguien, el cambio vale enseguida, aunque tenga la sesión abierta.
 - **Cada Server Action verifica el rol en el servidor.** Ocultar un botón en la pantalla no alcanza: cualquiera puede llamar a la acción igual.
 - **`requerirSesion()`, `requerirRol()` y `requerirRolEnPantalla()` no se llaman dentro de un `try/catch`.** Para enviar al ingreso, `redirect()` corta lanzando un error: un `catch` se lo tragaría y la acción seguiría sin sesión.
+- **Una cuenta con correo y contraseña no entra hasta verificar el correo** (#115). `shared/auth/index.ts` manda el enlace al registrarse. El enlace lleva al ingreso con un código, que `entrarConCorreo` usa recién cuando la contraseña es correcta: si otra persona registró ese correo, el dueño no le activa la cuenta por tocarlo. Al elegir una contraseña nueva desde el correo, la cuenta queda verificada y se cierran sus sesiones.
+- **Los correos se mandan con `enviarCorreoSinEsperar`** (`shared/correo/`), sin demorar la respuesta: si no, el tiempo de espera revelaría qué correos están registrados. Los textos están en `shared/auth/correos.ts` y no incluyen el nombre de la cuenta, porque lo pudo escribir otra persona.
 - **En producción, la app no arranca con la clave de ejemplo** (#170): al iniciar el servidor, `src/instrumentation-node.ts` llama a `comprobarClaveDeProduccion` (`shared/auth/clave.ts`) y corta el proceso si `BETTER_AUTH_SECRET` es la de `.env.example`.
 - **`@/shared/auth` solo se importa en el servidor**, porque usa `next/headers`. Los componentes del navegador (`"use client"`) usan `@/shared/auth/client`. La excepción es `@/shared/auth/acceso-denegado`, que no usa nada del servidor: así la pantalla de error puede reconocer `AccesoDenegado`.
 

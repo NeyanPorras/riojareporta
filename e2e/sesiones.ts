@@ -18,6 +18,9 @@ export const ARCHIVO_SESION_ADMINISTRADOR = "playwright/.auth/administrador.json
  */
 export const archivoSesionParaCerrar = (proyecto: string) => `playwright/.auth/cierre-${proyecto}.json`;
 
+/** Correo de una vecina que se registró y no verificó su correo (#115): no puede tener sesión. */
+export const CORREO_SIN_VERIFICAR = "e2e-sin-verificar@ejemplo.com";
+
 /**
  * Cuántas vecinas prepara `sesion.setup.ts` para los tests que suben fotos. La app le permite a cada
  * vecino 50 fotos por día (#182): si todos esos tests usaran la misma vecina, una suite larga o

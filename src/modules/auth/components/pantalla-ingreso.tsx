@@ -1,16 +1,19 @@
 import Image from "next/image";
 import { Suspense } from "react";
 import { mensajeDeErrorDeIngreso } from "../rules";
-import { Aviso, OpcionesDeIngreso } from "./opciones-de-ingreso";
+import { OpcionesDeIngreso } from "./opciones-de-ingreso";
+import { Aviso, Confirmacion } from "./piezas-del-formulario";
 
-type ErrorDeIngreso = string | string[] | undefined;
+type Parametro = string | string[] | undefined;
+type ParametrosDelIngreso = Promise<{ error?: Parametro; verificar?: Parametro }>;
 
 /**
  * Pantalla 1, Ingreso (docs/wireframes): logo, frase y los botones "Entrar con Google"
  * y "Entrar con correo electrónico". Es la misma para todos los roles.
- * `error` es el código con el que Google devuelve al usuario si el ingreso falló.
+ * `parametros` son los de la dirección: `error` es el código con el que vuelve el usuario si falló el
+ * ingreso con Google, y `verificar`, el código del enlace para verificar su correo (#115).
  */
-export function PantallaIngreso({ error }: { error: Promise<ErrorDeIngreso> }) {
+export function PantallaIngreso({ parametros }: { parametros: ParametrosDelIngreso }) {
   return (
     <main className="relative mx-auto flex min-h-dvh max-w-sm flex-col items-center gap-3 overflow-hidden px-6 py-10">
       <Cerros />
@@ -28,14 +31,14 @@ export function PantallaIngreso({ error }: { error: Promise<ErrorDeIngreso> }) {
         </h1>
         <p className="max-w-60 text-balance text-muted-foreground">Reportá problemas de tu calle en segundos</p>
       </div>
-      {/* El error llega en la dirección, que se conoce recién al pedir la página, así que solo
+      {/* El aviso llega en la dirección, que se conoce recién al pedir la página, así que solo
           el aviso espera. Los botones quedan afuera del Suspense: si quedaran adentro, React los
           reemplazaría al llegar la dirección y se perdería lo que el usuario ya tocó.
           `OpcionesDeIngreso` deja de mostrar el aviso en cuanto el usuario intenta entrar de nuevo. */}
       <OpcionesDeIngreso
-        avisoDeGoogle={
+        avisoInicial={
           <Suspense fallback={null}>
-            <AvisoDeGoogle error={error} />
+            <AvisoInicial parametros={parametros} />
           </Suspense>
         }
       />
@@ -61,7 +64,11 @@ function Cerros() {
   );
 }
 
-async function AvisoDeGoogle({ error }: { error: Promise<ErrorDeIngreso> }) {
-  const mensaje = mensajeDeErrorDeIngreso(await error);
-  return mensaje ? <Aviso mensaje={mensaje} /> : null;
+async function AvisoInicial({ parametros }: { parametros: ParametrosDelIngreso }) {
+  const { error, verificar } = await parametros;
+  const mensaje = mensajeDeErrorDeIngreso(error);
+  if (mensaje) return <Aviso mensaje={mensaje} />;
+  return verificar ? (
+    <Confirmacion mensaje="Falta un paso: entrá con tu correo y contraseña para verificar tu cuenta." />
+  ) : null;
 }

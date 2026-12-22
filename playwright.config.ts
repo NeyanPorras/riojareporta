@@ -1,5 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
 import { DIRECCION_ALMACENAMIENTO } from "./e2e/almacenamiento-de-prueba-direccion";
+import { DIRECCION_BANDEJA_DE_CORREO, VARIABLES_DE_CORREO_DE_PRUEBA } from "./e2e/correo-de-prueba-direccion";
 
 // Tests de punta a punta (docs/pruebas.md). Se corren con `npm run test:e2e`.
 const enCI = !!process.env.CI;
@@ -50,10 +51,17 @@ export default defineConfig({
   // las fotos en memoria: así nunca se sube nada al bucket real ni hacen falta sus claves en GitHub
   // Actions. Algunos tests interceptan la subida (`simularAlmacenamiento`), y
   // los recorridos completos (C1, C2 y C3) la dejan llegar, para que `crearReclamo` encuentre la foto.
+  // También levanta un servidor de correo de prueba (e2e/correo-de-prueba.ts), que recibe los correos de
+  // la app y los guarda en memoria: nunca se envía uno de verdad (#115).
   webServer: [
     {
       command: "node --import tsx e2e/almacenamiento-de-prueba.ts",
       url: `${DIRECCION_ALMACENAMIENTO}/salud`,
+      reuseExistingServer: !enCI,
+    },
+    {
+      command: "node --import tsx e2e/correo-de-prueba.ts",
+      url: `${DIRECCION_BANDEJA_DE_CORREO}/salud`,
       reuseExistingServer: !enCI,
     },
     {
@@ -63,6 +71,7 @@ export default defineConfig({
       timeout: 120_000,
       // La app firma las URLs de subida con estas claves falsas: el almacenamiento de prueba no las revisa.
       env: {
+        ...VARIABLES_DE_CORREO_DE_PRUEBA,
         STORAGE_ENDPOINT: DIRECCION_ALMACENAMIENTO,
         STORAGE_REGION: "us-east-1",
         STORAGE_ACCESS_KEY_ID: "clave-de-prueba",

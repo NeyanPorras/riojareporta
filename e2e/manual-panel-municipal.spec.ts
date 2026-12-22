@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { expect, test, type Browser, type Page, type TestInfo } from "@playwright/test";
 import { fechasFijas, numerosFijos } from "./manual-de-prueba";
-import { ARCHIVO_SESION_ADMINISTRADOR, ARCHIVO_SESION_OPERADOR, ARCHIVO_SESION_VECINO } from "./sesiones";
+import { ARCHIVO_SESION_ADMINISTRADOR, ARCHIVO_SESION_OPERADOR, CORREO_SIN_VERIFICAR } from "./sesiones";
 
 // Manual de usuario, sección "Panel municipal" (C7): `docs/manual/panel-municipal.md`.
 //
@@ -287,7 +287,7 @@ test.describe("Pantalla 10, Administración", () => {
     await citadoYVisible(page, "Correo del usuario");
     await citadoYVisible(
       page,
-      "El correo con el que entra a RiojaReporta. Tiene que haber entrado al menos una vez con Google.",
+      "El correo con el que entra a RiojaReporta. Tiene que haber entrado al menos una vez.",
     );
     await citadoYVisible(page, "Hacer operador");
     await capturar(page, testInfo, "nuevo-operador");
@@ -302,20 +302,13 @@ test.describe("Pantalla 10, Administración", () => {
     );
   });
 
-  test("no se puede hacer operador a quien creó su cuenta con contraseña", async ({ page, browser }) => {
-    // La vecina de los tests se registró con correo y contraseña, así que su correo no está verificado.
-    const vecina = await browser.newContext({ storageState: ARCHIVO_SESION_VECINO });
-    const perfil = await vecina.newPage();
-    await perfil.goto("/perfil");
-    const correo = await perfil.getByText(/^e2e-vecina-\d+@ejemplo\.com$/).textContent();
-    await vecina.close();
-
+  test("no se puede hacer operador a quien no verificó su correo", async ({ page }) => {
     await page.goto("/administracion/operadores/nuevo");
-    await page.getByLabel("Correo del usuario").fill(correo!);
+    await page.getByLabel("Correo del usuario").fill(CORREO_SIN_VERIFICAR);
     await page.getByLabel("Área").selectOption({ label: "Mantenimiento vial" });
     await page.getByRole("button", { name: "Hacer operador" }).click();
 
-    await citadoYVisible(page, "Ese usuario no verificó su correo. Tiene que entrar con Google antes de hacerlo operador.");
+    await citadoYVisible(page, "Ese usuario no verificó su correo. Tiene que tocar el enlace que le mandamos antes de hacerlo operador.");
   });
 });
 
@@ -349,8 +342,9 @@ test.describe("Pantalla 10, Administración, avisos al hacer operador", () => {
   }
 });
 
-test("el botón de Google que el manual le pide usar al personal", async ({ page }) => {
+test("los dos botones que el manual le pide usar al personal", async ({ page }) => {
   await page.goto("/ingreso");
 
   await citadoYVisible(page, "Entrar con Google");
+  await citadoYVisible(page, "Entrar con correo electrónico");
 });

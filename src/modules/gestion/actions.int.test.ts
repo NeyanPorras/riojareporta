@@ -571,11 +571,11 @@ describe("operadores (G10)", () => {
     });
 
     it("no lo hace si el correo no está verificado: pudo registrarlo otra persona (#115)", async () => {
-      // Se registró con correo y contraseña, que hoy no se verifican.
+      // Se registró con correo y contraseña, y todavía no tocó el enlace que le llegó.
       await db.insert(usuario).values({ id: "luis", nombre: "Luis", email: "luis@ejemplo.com" });
 
       expect(await acciones.crearOperador({}, formularioDeOperador({ correo: "luis@ejemplo.com", areaId: ambiente }))).toEqual({
-        errores: { correo: "Ese usuario no verificó su correo. Tiene que entrar con Google antes de hacerlo operador." },
+        errores: { correo: "Ese usuario no verificó su correo. Tiene que tocar el enlace que le mandamos antes de hacerlo operador." },
         valores: { correo: "luis@ejemplo.com", areaId: String(ambiente) },
       });
       const [luis] = await db.select({ rol: usuario.rol, areaId: usuario.areaId }).from(usuario).where(eq(usuario.id, "luis"));
