@@ -125,7 +125,9 @@ export function textoDeAdhesionesDeLaGestion(cantidad: number): string {
 }
 
 /** Los estados por los que se filtra la bandeja (G4): todos menos anulado, que nunca aparece en ella. */
-export const ESTADOS_DE_LA_BANDEJA: readonly EstadoReclamo[] = ESTADOS_RECLAMO.filter((estado) => estado !== "anulado");
+export const ESTADOS_DE_LA_BANDEJA: readonly EstadoDeLaBandeja[] = ESTADOS_RECLAMO.filter(
+  (estado): estado is EstadoDeLaBandeja => estado !== "anulado",
+);
 
 /** Un estado que puede tener un reclamo de la bandeja: todos menos Anulado. */
 export type EstadoDeLaBandeja = Exclude<EstadoReclamo, "anulado">;

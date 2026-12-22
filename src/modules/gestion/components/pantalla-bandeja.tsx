@@ -108,7 +108,7 @@ function TotalesPorEstado({ totales, filtro }: { totales: Record<EstadoDeLaBande
                   <Icono className="size-5" />
                 </span>
                 <span className="flex flex-col">
-                  <span className="text-2xl leading-none font-bold tabular-nums">{totales[estado as EstadoDeLaBandeja]}</span>
+                  <span className="text-2xl leading-none font-bold tabular-nums">{totales[estado]}</span>
                   <span className="text-xs text-muted-foreground">{NOMBRE_DEL_ESTADO[estado]}</span>
                 </span>
               </Link>
