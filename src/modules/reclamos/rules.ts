@@ -130,6 +130,24 @@ export function validarFotos(fotos: readonly FotoAValidar[]): ResultadoValidacio
 /** Estado con el que se crea todo reclamo: la Municipalidad todavía no empezó a trabajar en él. */
 export const ESTADO_INICIAL: EstadoReclamo = "recibido";
 
+/**
+ * Precisión, en metros, desde la que una ubicación del GPS se toma como buena: la misma distancia con
+ * la que se buscan reclamos cercanos (`RADIO_DE_CERCANIA`, módulo `mapa`). Una ubicación peor suele
+ * venir del wifi o de las antenas, antes de que el teléfono tenga señal de GPS (#229).
+ */
+export const PRECISION_SUFICIENTE = 30;
+
+/**
+ * Qué decirle al vecino cuando el pin quedó donde dijo el GPS. Recibe la precisión de la ubicación en
+ * metros (`GeolocationCoordinates.accuracy`): si es peor que `PRECISION_SUFICIENTE`, avisa que es
+ * aproximada, para que revise el pin.
+ */
+export function mensajeUbicacionDelGps(precision: number): string {
+  if (precision <= PRECISION_SUFICIENTE) return "Ubicación tomada por GPS. Mové el pin si hace falta.";
+  const metros = Math.round(precision).toLocaleString("es-AR");
+  return `Ubicación aproximada (a unos ${metros} m). Revisá el pin y movelo si hace falta.`;
+}
+
 /** Códigos de error de la geolocalización del navegador (`GeolocationPositionError.code`). */
 const PERMISO_DENEGADO = 1;
 

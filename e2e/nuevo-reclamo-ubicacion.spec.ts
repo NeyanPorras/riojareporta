@@ -158,6 +158,48 @@ test.describe("fuera de la ciudad de La Rioja (#151)", () => {
   });
 });
 
+test.describe("con un GPS que primero da una ubicación aproximada", () => {
+  test.use({ permissions: ["geolocation"] });
+
+  test("avisa que es aproximada y, cuando llega una precisa, mueve el pin ahí", async ({ page, context }) => {
+    // Como un teléfono que todavía no tiene señal de GPS: la ubicación sale del wifi, a 500 m.
+    await context.setGeolocation({ ...EN_LA_RIOJA, accuracy: 500 });
+    await irAlPaso3(page);
+
+    await expect(estado(page)).toHaveText(
+      "Ubicación aproximada (a unos 500 m). Revisá el pin y movelo si hace falta.",
+    );
+    await expect(pin(page)).toBeVisible();
+    await expect(siguiente(page)).toBeEnabled();
+
+    // Llega la señal del GPS, unos 200 m al este.
+    await context.setGeolocation({ latitude: EN_LA_RIOJA.latitude, longitude: EN_LA_RIOJA.longitude + 0.002, accuracy: 10 });
+
+    await expect(estado(page)).toHaveText("Ubicación tomada por GPS. Mové el pin si hace falta.");
+    await expect(pin(page)).toBeVisible();
+  });
+
+  test("si el vecino mueve el pin mientras tanto, la ubicación que llega después no lo mueve", async ({ page, context }) => {
+    await context.setGeolocation({ ...EN_LA_RIOJA, accuracy: 500 });
+    await irAlPaso3(page);
+    await expect(estado(page)).toHaveText(
+      "Ubicación aproximada (a unos 500 m). Revisá el pin y movelo si hace falta.",
+    );
+    await pin(page).focus();
+    await page.keyboard.press("ArrowUp");
+    await expect(estado(page)).toHaveText("Ubicación marcada en el mapa. Podés moverla si hace falta.");
+    const marcada = await posicionQuieta(page);
+
+    await context.setGeolocation({ latitude: EN_LA_RIOJA.latitude, longitude: EN_LA_RIOJA.longitude + 0.002, accuracy: 10 });
+
+    // Se comprueba que nada cambie: se espera más de lo que tarda en llegar la ubicación nueva, que en
+    // el test anterior llega enseguida.
+    await page.waitForTimeout(1_500);
+    await expect(estado(page)).toHaveText("Ubicación marcada en el mapa. Podés moverla si hace falta.");
+    expect(await posicionQuieta(page)).toEqual(marcada);
+  });
+});
+
 test.describe("sin permiso para usar la ubicación", () => {
   test.use({ permissions: [] });
 
