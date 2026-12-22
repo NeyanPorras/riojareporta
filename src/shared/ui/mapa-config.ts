@@ -8,10 +8,11 @@ export const ESTILO_MAPA = "https://tiles.openfreemap.org/styles/liberty";
 export const CENTRO_LA_RIOJA: [longitud: number, latitud: number] = [-66.8558, -29.4131];
 
 /**
- * Límites de la ciudad de La Rioja: solo se aceptan reclamos dentro de este rectángulo (#151), porque
- * la Municipalidad no atiende otros municipios. Es el rectángulo que contiene el límite administrativo
- * de la ciudad en OpenStreetMap (Nominatim, "La Rioja, Departamento Capital"), redondeado hacia
- * afuera a la milésima de grado, unos 100 m. Para ampliar la zona, se cambia acá.
+ * Límites de la ciudad de La Rioja: solo se aceptan reclamos dentro de este rectángulo (#151). Es una
+ * decisión del grupo y no el ejido municipal, que es todo el departamento Capital (#177, ver
+ * docs/arquitectura.md#mapas). Es el rectángulo que contiene el límite administrativo de la ciudad en
+ * OpenStreetMap (Nominatim, "La Rioja, Departamento Capital"), redondeado hacia afuera a la milésima
+ * de grado, unos 100 m. Para ampliar la zona, se cambia acá.
  */
 export const LIMITES_LA_RIOJA = { oeste: -66.933, sur: -29.481, este: -66.776, norte: -29.379 } as const;
 
