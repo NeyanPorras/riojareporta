@@ -17,6 +17,7 @@ import {
 } from "@/shared/db/schema";
 import { limpiarBase } from "@/shared/db/tests/limpiar-base";
 import {
+  contarReclamosPorEstado,
   obtenerArea,
   obtenerAreasParaAdministrar,
   obtenerAreasParaElegir,
@@ -176,6 +177,26 @@ describe("obtenerBandejaDelArea", () => {
     await crearReclamo({ categoriaId: bache });
 
     expect(await obtenerBandejaDelArea(operador.areaId)).toEqual([]);
+  });
+});
+
+describe("contarReclamosPorEstado (#232)", () => {
+  it("cuenta los reclamos del área en cada estado, sin los anulados ni los de otras áreas", async () => {
+    await crearReclamo({ categoriaId: alumbrado });
+    await crearReclamo({ categoriaId: semaforo });
+    await crearReclamo({ categoriaId: alumbrado, estado: "en_proceso" });
+    await crearReclamo({ categoriaId: alumbrado, estado: "anulado" });
+    await crearReclamo({ categoriaId: bache, estado: "resuelto" });
+
+    expect(await contarReclamosPorEstado(operador.areaId)).toEqual({ recibido: 2, en_proceso: 1, resuelto: 0, rechazado: 0 });
+  });
+
+  it("al administrador le cuenta los de todas las áreas", async () => {
+    await crearReclamo({ categoriaId: alumbrado });
+    await crearReclamo({ categoriaId: bache, estado: "resuelto" });
+    await crearReclamo({ categoriaId: bache, estado: "rechazado" });
+
+    expect(await contarReclamosPorEstado(undefined)).toEqual({ recibido: 1, en_proceso: 0, resuelto: 1, rechazado: 1 });
   });
 });
 

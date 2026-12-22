@@ -12,7 +12,7 @@ import {
   type EstadoReclamo,
 } from "@/shared/db/schema";
 import { LETRAS_A_CAMBIAR, LETRAS_CAMBIADAS, patronDeLaBusqueda } from "./busqueda";
-import type { EntradaDelHistorial, FiltroDeLaBandeja } from "./rules";
+import type { EntradaDelHistorial, EstadoDeLaBandeja, FiltroDeLaBandeja } from "./rules";
 
 /** Una fila de la bandeja (pantalla 8): lo que muestra la tabla del wireframe. */
 export type ReclamoDeLaBandeja = {
@@ -69,6 +69,23 @@ export async function obtenerBandejaDelArea(
     )
     .groupBy(reclamo.id, categoria.nombre, area.nombre)
     .orderBy(desc(adhesiones), asc(reclamo.creadoEn), asc(reclamo.id));
+}
+
+/**
+ * Cuántos reclamos hay en cada estado de la bandeja (#232): los del área del operador, o los de todas
+ * si es el administrador (`areaId` sin valor). No cuenta los anulados, que la bandeja no muestra, ni
+ * mira los filtros: los totales dicen cuánto trabajo hay, filtre lo que filtre.
+ */
+export async function contarReclamosPorEstado(areaId: number | undefined): Promise<Record<EstadoDeLaBandeja, number>> {
+  const filas = await db
+    .select({ estado: reclamo.estado, cantidad: count() })
+    .from(reclamo)
+    .innerJoin(categoria, eq(reclamo.categoriaId, categoria.id))
+    .where(and(areaId === undefined ? undefined : eq(categoria.areaId, areaId), ne(reclamo.estado, "anulado")))
+    .groupBy(reclamo.estado);
+  const totales = { recibido: 0, en_proceso: 0, resuelto: 0, rechazado: 0 };
+  for (const { estado, cantidad } of filas) if (estado !== "anulado") totales[estado] = cantidad;
+  return totales;
 }
 
 /**

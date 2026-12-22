@@ -30,9 +30,9 @@ export async function PantallaOperadores() {
       {operadores.length === 0 ? (
         <p className="text-sm text-muted-foreground">Todavía no hay operadores.</p>
       ) : (
-        <div className="overflow-x-auto rounded-lg border">
+        <div className="overflow-x-auto rounded-xl border bg-card shadow-sm">
           <table aria-labelledby="titulo-operadores" className="w-full text-left text-sm">
-            <thead className="border-b bg-muted/50 text-muted-foreground">
+            <thead className="border-b bg-muted text-muted-foreground">
               <tr>
                 <th scope="col" className={celda}>Nombre</th>
                 <th scope="col" className={celda}>Correo</th>
