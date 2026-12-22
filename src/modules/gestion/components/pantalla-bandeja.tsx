@@ -53,9 +53,13 @@ export async function PantallaBandeja({
 
   return (
     <>
-      {/* Administración (pantalla 10) es solo para administradores. */}
+      {/* Administración (pantalla 10) es solo para administradores. Perfil es para los dos: es donde
+          el personal cierra la sesión (#227). */}
       <EncabezadoMunicipal
-        enlaces={usuario.rol === "administrador" ? [{ nombre: "Administración", href: RUTA_CATEGORIAS }] : []}
+        enlaces={[
+          ...(usuario.rol === "administrador" ? [{ nombre: "Administración", href: RUTA_CATEGORIAS }] : []),
+          { nombre: "Perfil", href: "/perfil" },
+        ]}
       />
       <main className="mx-auto flex min-h-dvh max-w-5xl flex-col gap-4 px-6 py-6">
         <header className="flex flex-col gap-1">

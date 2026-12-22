@@ -14,7 +14,8 @@
 //    un área, como lo haría un administrador (G10). El administrador también se registra como
 //    vecino y después se le cambia el rol: no tiene área. Cerrar sesión borra la sesión de la base,
 //    así que ese test no puede usar la de la vecina que comparten los demás, y como `celular` y
-//    `escritorio` corren a la vez, cada uno necesita la suya. Además registra las vecinas que usan
+//    `escritorio` corren a la vez, cada uno necesita la suya. Por lo mismo abre otras dos sesiones del
+//    operador, una por proyecto, para el test que cierra la sesión desde la bandeja (#227). Además registra las vecinas que usan
 //    los tests que suben fotos (`VECINAS_QUE_SUBEN_FOTOS`), así ninguna llega al límite de fotos
 //    por día de la app (#188). Antes, los operadores de prueba de corridas anteriores vuelven a ser
 //    vecinos (#206): en la base de la computadora se acumulaban, uno por corrida, y la tabla de
@@ -24,7 +25,7 @@
 //    BETTER_AUTH_SECRET, la misma clave que usa la app que se prueba.
 import { loadEnvConfig } from "@next/env";
 import { PREFIJO_DE_ADMINISTRACION_DE_PRUEBA } from "./administracion-de-prueba-prefijo";
-import { COOKIE_DE_SESION, patronDeCorreo, registrarConSesion } from "./registrar-de-prueba";
+import { COOKIE_DE_SESION, otraSesion, patronDeCorreo, registrarConSesion } from "./registrar-de-prueba";
 import { CORREO_SIN_VERIFICAR, VECINAS_QUE_SUBEN_FOTOS } from "./sesiones";
 
 loadEnvConfig(process.cwd());
@@ -69,6 +70,8 @@ async function main() {
     const operador = await registrar(NOMBRE_DEL_OPERADOR, PREFIJO_DEL_OPERADOR);
     const [{ id: areaId }] = await db.select({ id: area.id }).from(area).orderBy(area.id).limit(1);
     await db.update(usuario).set({ rol: "operador", areaId }).where(eq(usuario.id, operador.id));
+    const cierreOperadorCelular = await otraSesion(auth, operador.email);
+    const cierreOperadorEscritorio = await otraSesion(auth, operador.email);
     const administrador = await registrar("Administradora de prueba", "administrador");
     await db.update(usuario).set({ rol: "administrador" }).where(eq(usuario.id, administrador.id));
     // Siempre la misma: los tests solo comprueban que no se la puede hacer operadora (#115).
@@ -89,6 +92,8 @@ async function main() {
         administrador: { name: COOKIE_DE_SESION, value: administrador.valor },
         cierreCelular: { name: COOKIE_DE_SESION, value: cierreCelular.valor },
         cierreEscritorio: { name: COOKIE_DE_SESION, value: cierreEscritorio.valor },
+        cierreOperadorCelular: { name: COOKIE_DE_SESION, value: cierreOperadorCelular },
+        cierreOperadorEscritorio: { name: COOKIE_DE_SESION, value: cierreOperadorEscritorio },
         subenFotos: subenFotos.map((vecina) => ({ name: COOKIE_DE_SESION, value: vecina.valor })),
       }),
     );

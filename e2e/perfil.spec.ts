@@ -1,5 +1,10 @@
 import { expect, test } from "@playwright/test";
-import { ARCHIVO_SESION_OPERADOR, ARCHIVO_SESION_VECINO, archivoSesionParaCerrar } from "./sesiones";
+import {
+  ARCHIVO_SESION_OPERADOR,
+  ARCHIVO_SESION_VECINO,
+  archivoSesionOperadorParaCerrar,
+  archivoSesionParaCerrar,
+} from "./sesiones";
 
 // Pantalla 7, Perfil (A7): muestra el nombre y el correo, y "Cerrar sesión" vuelve al ingreso.
 
@@ -62,6 +67,26 @@ test.describe("Cerrar sesión", () => {
     // La sesión se borró también en el servidor: aunque alguien hubiera copiado la cookie, ya no sirve.
     await context.addCookies([cookieDeSesion!]);
     await page.goto("/perfil");
+    await expect(page).toHaveURL(/\/ingreso$/);
+  });
+});
+
+// El personal de la Municipalidad llega al perfil desde la bandeja, y ahí cierra la sesión (#227).
+test.describe("Cerrar sesión desde la bandeja, con la sesión de un operador", () => {
+  // Otra sesión del operador de prueba, solo para este test: cerrar sesión la borra (ver
+  // `archivoSesionOperadorParaCerrar`). Por eso no se puede repetir ni reintentar.
+  test.use({ storageState: async ({}, usar, testInfo) => usar(archivoSesionOperadorParaCerrar(testInfo.project.name)) });
+
+  test("el enlace Perfil de la bandeja lleva al perfil, y Cerrar sesión vuelve al ingreso", async ({ page }) => {
+    await page.goto("/bandeja");
+    await page.getByRole("navigation", { name: "Panel municipal" }).getByRole("link", { name: "Perfil" }).click();
+
+    await expect(page).toHaveURL(/\/perfil$/);
+    await expect(page.getByText("Operador de prueba", { exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Cerrar sesión" }).click();
+
+    await expect(page).toHaveURL(/\/ingreso$/);
+    await page.goto("/bandeja");
     await expect(page).toHaveURL(/\/ingreso$/);
   });
 });

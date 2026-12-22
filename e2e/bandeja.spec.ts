@@ -376,6 +376,24 @@ test.describe("filtros de la bandeja, con la sesión de un administrador", () =>
 test.describe("con la sesión de un administrador", () => {
   test.use({ storageState: ARCHIVO_SESION_ADMINISTRADOR });
 
+  // `toBeVisible()` no alcanza: también pasa si el enlace quedó fuera de la pantalla (#227).
+  for (const ancho of [360, 393]) {
+    test(`en una pantalla de ${ancho} px, los enlaces de la barra entran sin deslizar al costado`, async ({ page }) => {
+      await page.setViewportSize({ width: ancho, height: 740 });
+      await page.goto("/bandeja");
+
+      const barra = page.getByRole("navigation", { name: "Panel municipal" });
+      for (const nombre of ["Administración", "Perfil"]) {
+        const enlace = barra.getByRole("link", { name: nombre });
+        await expect(enlace).toBeVisible();
+        const caja = (await enlace.boundingBox())!;
+        expect(caja.x, `"${nombre}" empieza dentro de la pantalla`).toBeGreaterThanOrEqual(0);
+        expect(caja.x + caja.width, `"${nombre}" termina dentro de la pantalla`).toBeLessThanOrEqual(ancho);
+      }
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(ancho);
+    });
+  }
+
   test("la tabla muestra los reclamos de todas las áreas, con su área", async ({ page }) => {
     await page.goto("/bandeja");
 
