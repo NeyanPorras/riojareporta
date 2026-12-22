@@ -21,6 +21,8 @@ La tabla muestra, para cada reclamo, su número (#), la "Categoría", la "Direcc
 
 Para abrir un reclamo, hacé clic en cualquier parte de su fila.
 
+En la barra de arriba, "Perfil" abre tu perfil, donde podés cerrar la sesión (ver [Ingreso y perfil](ingreso-y-perfil.md)). El administrador tiene ahí también el enlace a Administración.
+
 ### Filtrar y buscar
 
 Arriba de la tabla hay dos filtros y un buscador:
