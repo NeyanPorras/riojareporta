@@ -1,6 +1,6 @@
 # Manual de usuario — Nuevo reclamo y Mis reclamos
 
-Esta sección explica cómo hacer un reclamo (pantalla 4, Nuevo reclamo), cómo ver los que hiciste (pantalla 5, Mis reclamos) y cómo seguir cada uno o anularlo (pantalla 6, Detalle de mi reclamo). Son pantallas de vecino: hay que entrar con una cuenta (ver la sección de ingreso).
+Esta sección explica cómo hacer un reclamo (pantalla 4, Nuevo reclamo), cómo ver los que hiciste (pantalla 5, Mis reclamos) y cómo seguir cada uno o anularlo (pantalla 6, Detalle de mi reclamo). Son pantallas de vecino: hay que entrar con una cuenta (ver la sección de ingreso). Si las abre un operador o un administrador, la app lo lleva a la bandeja.
 
 ## Pantalla 4, Nuevo reclamo
 
