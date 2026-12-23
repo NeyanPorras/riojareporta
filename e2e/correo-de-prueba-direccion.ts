@@ -15,7 +15,7 @@ export const VARIABLES_DE_CORREO_DE_PRUEBA = {
 
 /**
  * Espera el último correo que la app le mandó a `para` con un enlace que contenga `parte` (por
- * ejemplo, `/verify-email`), y devuelve ese enlace.
+ * ejemplo, `verificar=`), y devuelve ese enlace.
  */
 export async function enlaceDelCorreo(para: string, parte: string): Promise<string> {
   const consulta = new URLSearchParams({ para, parte });

@@ -22,7 +22,7 @@ Si algo sale mal, volvés a la pantalla de ingreso con uno de estos avisos:
 | Aviso | Qué pasó y qué hacer |
 |---|---|
 | "Cancelaste el ingreso con Google. Podés intentar de nuevo." | Tocaste "Cancelar" en la pantalla de Google. Volvé a tocar "Entrar con Google" cuando quieras. |
-| "Ese correo ya tiene una cuenta con contraseña sin verificar. Entrá con tu correo electrónico y, si no sabés la contraseña, elegí una nueva." | Alguien creó una cuenta con ese correo y no lo verificó. Si fuiste vos, tocá el enlace que te llegó y entrá con tu contraseña. Si no, [elegí una contraseña nueva](#si-olvidaste-tu-contraseña): la cuenta queda a tu nombre, y después también podés entrar con Google. |
+| "Ese correo ya tiene una cuenta con contraseña sin verificar. Entrá con tu correo electrónico y, si no sabés la contraseña, elegí una nueva." | Alguien creó una cuenta con ese correo y no lo verificó. Si fuiste vos, tocá el enlace que te llegó y entrá con tu contraseña. Si no, [elegí una contraseña nueva](#si-olvidaste-tu-contraseña): así recuperás la cuenta, y después también podés entrar con Google. El nombre sigue siendo el que puso quien la creó. |
 | "No se pudo entrar con Google. Probá de nuevo." | Hubo otro problema con Google. Probá de nuevo en unos minutos. |
 
 ### Entrar con el correo electrónico
@@ -51,7 +51,7 @@ Si todavía no tenés cuenta y no querés usar Google:
 
 El enlace vence en 1 hora. Si no te llegó, fijate en el correo no deseado o tocá "Mandar otro enlace": aparece "Te mandamos otro correo.". Si el correo dice que ya tenés una cuenta, entrá con ella: no hace falta crear otra.
 
-Si te llega un correo para verificar una cuenta que no creaste, ignoralo. Si la contraseña que elegiste no funciona, puede que otra persona haya registrado antes tu correo: [elegí una nueva](#si-olvidaste-tu-contraseña) y la cuenta queda a tu nombre.
+Si te llega un correo para verificar una cuenta que no creaste, ignoralo. Si la contraseña que elegiste no funciona, puede que otra persona haya registrado antes tu correo: [elegí una nueva](#si-olvidaste-tu-contraseña) para recuperar la cuenta. El nombre sigue siendo el que puso quien la creó.
 
 Si ya tenés cuenta, "¿Ya tenés cuenta? Entrá" vuelve al formulario para entrar.
 
