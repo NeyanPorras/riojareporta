@@ -140,6 +140,29 @@ test("al volver la conexión, recarga una sola vez aunque la página tarde en ll
   expect(recargas).toBe(1);
 });
 
+test("si se detiene la recarga, Reintentar vuelve a cargar la página", async ({ page, context }) => {
+  await abrirConServiceWorker(page);
+  await context.setOffline(true);
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Sin conexión" })).toBeVisible();
+  const navegador = await context.newCDPSession(page);
+  // La primera recarga no llega nunca; la siguiente sí.
+  let recargas = 0;
+  await context.route("/", async (ruta) => {
+    recargas++;
+    if (recargas > 1) await ruta.continue();
+  });
+  await context.setOffline(false);
+  await expect.poll(() => recargas, { timeout: 10_000 }).toBe(1);
+
+  // Como tocar la ✕ del navegador mientras carga. Con `window.stop()`, Playwright a veces queda esperando.
+  await navegador.send("Page.stopLoading");
+  await page.getByRole("button", { name: "Reintentar" }).click();
+
+  await expect(page.getByRole("heading", { level: 1, name: "RiojaReporta" })).toBeVisible({ timeout: 10_000 });
+  expect(recargas).toBe(2);
+});
+
 test("con conexión, las páginas se piden a la red y no se muestra el aviso", async ({ page }) => {
   await abrirConServiceWorker(page);
 

@@ -42,13 +42,13 @@
 
       async function probarConexion() {
         if (prueba || recargando || !navigator.onLine) return;
-        if (await servidorResponde()) recargar();
+        if ((await servidorResponde()) && !recargando) recargar();
       }
 
-      // Recarga una sola vez: si la página tarda en llegar, otra recarga la haría empezar de nuevo.
+      // La recarga automática se hace una sola vez: si la página tarda en llegar, otra la haría empezar
+      // de nuevo. "Reintentar" recarga siempre: el vecino pudo haber detenido la carga.
       let recargando = false;
       function recargar() {
-        if (recargando) return;
         recargando = true;
         location.reload();
       }
@@ -65,9 +65,9 @@
         estado.style.minHeight = `${estado.offsetHeight}px`;
         estado.textContent = "Probando…";
         const [responde] = await Promise.all([servidorResponde(), new Promise((listo) => setTimeout(listo, 500))]);
+        reintentando = false;
         if (responde) return recargar();
         estado.textContent = "Todavía no hay conexión. La página se va a cargar sola cuando vuelva.";
-        reintentando = false;
       }
 
       window.addEventListener("online", probarConexion);
