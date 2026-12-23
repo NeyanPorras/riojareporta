@@ -28,7 +28,7 @@ export function htmlDelCorreo({ parrafos, enlace, aclaraciones }: Correo): strin
   return [
     '<!doctype html><html lang="es"><body style="margin:0;padding:24px;font-family:Arial,sans-serif;font-size:16px;color:#1c1917">',
     ...parrafos.map(parrafo),
-    `<p style="margin:0 0 24px"><a href="${url}" style="display:inline-block;padding:12px 20px;border-radius:8px;background:#1c1917;color:#ffffff;text-decoration:none">${escaparHtml(enlace.texto)}</a></p>`,
+    `<p style="margin:0 0 24px"><a href="${url}" style="display:inline-block;padding:12px 20px;border-radius:8px;background:#b5482a;color:#ffffff;text-decoration:none">${escaparHtml(enlace.texto)}</a></p>`,
     ...aclaraciones.map(aclaracion),
     aclaracion(`Si el botón no funciona, copiá este enlace en el navegador: ${enlace.url}`),
     '<p style="margin:0;font-weight:bold">RiojaReporta</p></body></html>',

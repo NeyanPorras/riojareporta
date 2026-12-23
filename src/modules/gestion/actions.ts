@@ -374,7 +374,7 @@ export async function crearOperador(
     // Cualquiera pudo registrar el correo de otra persona: solo se da el rol a una cuenta que lo
     // verificó, con el enlace que le llega (#115) o entrando con Google.
     if (!encontrado.emailVerificado) {
-      return { correo: "Ese usuario no verificó su correo. Tiene que tocar el enlace que le mandamos antes de hacerlo operador." };
+      return { correo: "Ese usuario no verificó su correo. Pedile que entre con su cuenta: ahí puede pedir el enlace para verificarlo." };
     }
     await tx.update(usuario).set({ rol: "operador", areaId: validado.areaId }).where(eq(usuario.id, encontrado.id));
     return undefined;

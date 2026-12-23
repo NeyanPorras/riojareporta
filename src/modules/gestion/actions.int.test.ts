@@ -575,7 +575,7 @@ describe("operadores (G10)", () => {
       await db.insert(usuario).values({ id: "luis", nombre: "Luis", email: "luis@ejemplo.com" });
 
       expect(await acciones.crearOperador({}, formularioDeOperador({ correo: "luis@ejemplo.com", areaId: ambiente }))).toEqual({
-        errores: { correo: "Ese usuario no verificó su correo. Tiene que tocar el enlace que le mandamos antes de hacerlo operador." },
+        errores: { correo: "Ese usuario no verificó su correo. Pedile que entre con su cuenta: ahí puede pedir el enlace para verificarlo." },
         valores: { correo: "luis@ejemplo.com", areaId: String(ambiente) },
       });
       const [luis] = await db.select({ rol: usuario.rol, areaId: usuario.areaId }).from(usuario).where(eq(usuario.id, "luis"));

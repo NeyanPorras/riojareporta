@@ -311,7 +311,7 @@ test.describe("Pantalla 10, Administración", () => {
     await page.getByLabel("Área").selectOption({ label: "Mantenimiento vial" });
     await page.getByRole("button", { name: "Hacer operador" }).click();
 
-    await citadoYVisible(page, "Ese usuario no verificó su correo. Tiene que tocar el enlace que le mandamos antes de hacerlo operador.");
+    await citadoYVisible(page, "Ese usuario no verificó su correo. Pedile que entre con su cuenta: ahí puede pedir el enlace para verificarlo.");
   });
 });
 
