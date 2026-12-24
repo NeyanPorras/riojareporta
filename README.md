@@ -98,9 +98,31 @@ El ingreso de usuarios usa Better Auth, configurado en `src/shared/auth/`, con s
 
 ### Ingreso con correo y contraseña
 
-No necesita configuración. Quien se registra con su nombre, correo y una contraseña de al menos 8 caracteres queda como **vecino**, con la sesión abierta. La app no envía correos, así que el correo no se verifica. Por eso, si alguien se registró con correo y contraseña y después intenta entrar con Google con el mismo correo, Better Auth no une las dos cuentas y el ingreso con Google da el error `account_not_linked`: tiene que seguir entrando con su contraseña. Así nadie puede registrar el correo de otra persona para entrar a su cuenta de Google.
+Quien se registra con su nombre, correo y una contraseña de al menos 8 caracteres queda como **vecino**, pero no puede entrar hasta tocar el enlace que le llega por correo y escribir su contraseña (#115). Abrir el enlace no alcanza: si otra persona registró ese correo, el dueño le activaría la cuenta. El enlace vence en 1 hora y se puede pedir otro. Con "¿Olvidaste tu contraseña?" llega un enlace para elegir una nueva, que vence en 1 hora, sirve una sola vez y cierra las sesiones abiertas.
 
-En producción, Better Auth limita los intentos de ingreso y de registro por dirección IP (unos 3 cada 10 segundos) y responde 429 a los que se pasan.
+Mientras el correo no está verificado, Better Auth no une esa cuenta con la de Google: el ingreso con Google da el error `account_not_linked`. Así nadie puede registrar el correo de otra persona para compartir su cuenta. Si a alguien le registraron el correo, lo recupera eligiendo una contraseña nueva: el enlace le llega a esa persona, así que la cuenta queda verificada y la contraseña anterior deja de servir.
+
+Las pantallas no dicen si un correo está registrado. A quien intenta registrarse con uno que ya tiene cuenta, se lo avisa un correo.
+
+En producción, Better Auth limita los intentos de ingreso y de registro por dirección IP (unos 3 ingresos cada 10 segundos y 5 registros por minuto), y los pedidos de correos (3 por minuto), y responde 429 a los que se pasan.
+
+### Envío de correos
+
+La app envía los correos por SMTP con nodemailer (`src/shared/correo/`), con una cuenta de Gmail del proyecto. Para cambiar de proveedor alcanza con cambiar estas variables:
+
+| Variable | Valor |
+|---|---|
+| `SMTP_HOST` | Servidor. Con Gmail, `smtp.gmail.com` |
+| `SMTP_PORT` | Puerto. Con Gmail, `465`, que es el valor por defecto. Con otro puerto, la app exige STARTTLS |
+| `SMTP_USER` | Usuario. Con Gmail, la dirección de la cuenta |
+| `SMTP_PASSWORD` | Contraseña. Con Gmail, una **contraseña de aplicación**, no la de la cuenta |
+| `SMTP_FROM` | Dirección desde la que se envían. Si falta, usa `SMTP_USER` |
+
+**Para desarrollar no hacen falta.** Sin `SMTP_HOST`, `npm run dev` muestra cada correo en la terminal, con su enlace, en lugar de enviarlo. En producción, sin `SMTP_HOST` la app funciona, pero nadie puede verificar una cuenta ni cambiar su contraseña: cada envío queda como error en los registros del servidor.
+
+Para crear la contraseña de aplicación, en la cuenta de Gmail del proyecto: activar la verificación en dos pasos y crear una en [Contraseñas de aplicaciones](https://myaccount.google.com/apppasswords). Se carga solo en `.env` y en el servicio donde se publique la app: no se sube al repositorio ni se comparte en el chat del equipo. Gmail permite unos 500 envíos por día.
+
+Los tests nunca envían correos. Los de integración los guardan en memoria (`src/shared/correo/tests/correos-en-memoria.ts`) y los de punta a punta usan un servidor de prueba (`e2e/correo-de-prueba.ts`).
 
 ### Ingreso con Google
 
@@ -161,11 +183,12 @@ Para publicar la app, en el servidor o servicio donde corra, hay que cargar las 
    ```
 
    Se carga solo en las variables del servidor: no se sube al repositorio ni se comparte en el chat del equipo, y no se usa la misma en desarrollo. Si alguna vez se filtra, se genera otra: al cambiarla se cierran todas las sesiones abiertas y cada usuario vuelve a entrar.
-2. **`BETTER_AUTH_URL`** con la dirección real de la app, con `https://`.
+2. **`BETTER_AUTH_URL`** con la dirección real de la app, con `https://`. Los enlaces de los correos salen de ahí: sin ella, alguien podría pedir un cambio de contraseña ajeno con un enlace a otro sitio.
 3. **`DATABASE_URL`** de una base PostgreSQL con PostGIS. La primera vez se corren `npm run db:migrate` y `npm run db:seed` contra esa base (ver [Base de datos](#base-de-datos)).
 4. **`GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET`**, con el URI de redireccionamiento de la dirección real agregado en Google Cloud (ver [Ingreso con Google](#ingreso-con-google)).
 5. **Las variables `STORAGE_*`** del bucket de fotos (ver [Fotos en Supabase Storage](#fotos-en-supabase-storage)).
-6. Compilar y arrancar la versión de producción:
+6. **Las variables `SMTP_*`** de la cuenta de correo (ver [Envío de correos](#envío-de-correos)). Sin ellas, quien se registra con correo y contraseña no puede entrar.
+7. Compilar y arrancar la versión de producción:
 
    ```bash
    npm run build

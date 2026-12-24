@@ -102,17 +102,17 @@ Son los sectores de la municipalidad que atienden los reclamos. La tabla muestra
 
 Las cuentas no se crean acá: cada persona crea la suya al entrar a RiojaReporta. Para hacer operador a alguien:
 
-1. Pedile que entre una vez a RiojaReporta **con Google**.
+1. Pedile que entre una vez a RiojaReporta, con "Entrar con Google" o con "Entrar con correo electrónico".
 2. Hacé clic en "+ Nuevo operador".
-3. Escribí el "Correo del usuario", el mismo con el que entró (como dice el formulario: "El correo con el que entra a RiojaReporta. Tiene que haber entrado al menos una vez con Google."), y elegí su área.
+3. Escribí el "Correo del usuario", el mismo con el que entró (como dice el formulario: "El correo con el que entra a RiojaReporta. Tiene que haber entrado al menos una vez."), y elegí su área.
 4. Hacé clic en "Hacer operador". La próxima vez que entre, llega a la bandeja de su área.
 
-Tiene que entrar con Google porque así su correo está verificado. Con una cuenta de correo y contraseña no se puede: cualquiera podría haber registrado el correo de otra persona.
+El correo tiene que estar verificado, porque cualquiera podría haber registrado el de otra persona. Con Google ya lo está. Con correo y contraseña, queda verificado cuando toca el enlace que le llega al crear la cuenta y entra.
 
 | Aviso | Qué pasó y qué hacer |
 |---|---|
 | "No hay ningún usuario registrado con ese correo. Tiene que entrar una vez a RiojaReporta antes de hacerlo operador." | Revisá el correo, o pedile que entre primero. |
-| "Ese usuario no verificó su correo. Tiene que entrar con Google antes de hacerlo operador." | Creó su cuenta con correo y contraseña. Pedile que entre con "Entrar con Google", con ese mismo correo. |
+| "Ese usuario no verificó su correo. Pedile que entre con su cuenta: ahí puede pedir el enlace para verificarlo." | Creó su cuenta con correo y contraseña, y todavía no la verificó. Cuando le llegue el enlace, tiene que tocarlo y entrar con su contraseña. Después, volvé a intentarlo. |
 | "Ese usuario ya es operador. Para cambiarle el área, usá Editar en la tabla." | Ya es operador. |
 | "Ese usuario es administrador: no se puede hacer operador." | Los administradores ya ven todas las áreas. |
 

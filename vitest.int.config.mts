@@ -17,7 +17,8 @@ export default defineConfig({
     // Crea la base de tests desde cero y le aplica las migraciones, una vez por corrida.
     globalSetup: ["./src/shared/db/tests/preparar-base.ts"],
     // `src/shared/db` se conecta a DATABASE_URL: en estos tests apunta a la base de tests.
-    env: { DATABASE_URL: urlTests, TEST_DATABASE_URL: urlTests },
+    // Sin `SMTP_HOST` no se envía ningún correo, aunque el `.env` tenga la cuenta real (#115).
+    env: { DATABASE_URL: urlTests, TEST_DATABASE_URL: urlTests, SMTP_HOST: "" },
     // Todos los archivos comparten la misma base: se corren de a uno para que no se pisen.
     fileParallelism: false,
   },

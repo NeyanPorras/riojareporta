@@ -76,6 +76,7 @@ test.describe("Pantalla 1, Ingreso", () => {
     await citadoYVisible(page, "Contraseña");
     await citadoYVisible(page, "Entrar");
     await citadoYVisible(page, "¿No tenés cuenta? Creá una");
+    await citadoYVisible(page, "¿Olvidaste tu contraseña?");
     await citadoYVisible(page, "Volver");
     await capturar(page, testInfo, "ingreso-con-correo");
   });
@@ -118,13 +119,59 @@ test.describe("Pantalla 1, Ingreso", () => {
     await capturar(page, testInfo, "ingreso-con-error");
   });
 
-  test("crear una cuenta con un correo que ya tiene una", async ({ page }) => {
-    await enviarCorreo(page, "sign-up/email", {
-      status: 422,
-      json: { code: "USER_ALREADY_EXISTS", message: "User already exists" },
+  test("después de crear la cuenta, pide revisar el correo", async ({ page }, testInfo) => {
+    await enviarCorreo(page, "sign-up/email", { status: 200, json: { token: null, user: {} } });
+
+    await citadoYVisible(page, "Revisá tu correo");
+    await citadoYVisible(page, "Mandar otro enlace");
+    await expect(page.getByText("Te mandamos un correo a vecina@ejemplo.com.")).toBeVisible();
+    await capturar(page, testInfo, "verificar-correo");
+
+    await page.route("**/api/auth/send-verification-email", (ruta) => ruta.fulfill({ json: { status: true } }));
+    await page.getByRole("button", { name: "Mandar otro enlace" }).click();
+    await citadoYVisible(page, "Te mandamos otro correo.");
+  });
+
+  test("al volver del enlace del correo", async ({ page }) => {
+    await page.goto("/ingreso?verificar=de-prueba");
+    await citadoYVisible(page, "Falta un paso: entrá con tu correo y contraseña para verificar tu cuenta.");
+  });
+
+  test("entrar sin haber verificado el correo", async ({ page }) => {
+    await enviarCorreo(page, "sign-in/email", {
+      status: 403,
+      json: { code: "EMAIL_NOT_VERIFIED", message: "Email not verified" },
     });
 
-    await citadoYVisible(page, "Ya hay una cuenta con ese correo. Probá entrar.");
+    await citadoYVisible(page, "Todavía no verificaste tu correo. Buscá el enlace que te mandamos o pedí otro.");
+    await citadoYVisible(page, "Mandar otro enlace");
+  });
+
+  test("recuperar la contraseña", async ({ page }, testInfo) => {
+    await page.route("**/api/auth/request-password-reset", (ruta) => ruta.fulfill({ json: { status: true } }));
+    await page.goto("/ingreso");
+    await page.getByRole("button", { name: "Entrar con correo electrónico" }).click();
+    await page.getByRole("button", { name: "¿Olvidaste tu contraseña?" }).click();
+    await citadoYVisible(page, "Mandar el enlace");
+    await capturar(page, testInfo, "recuperar-contrasena");
+    await page.getByLabel("Correo electrónico").fill("vecina@ejemplo.com");
+    await page.getByRole("button", { name: "Mandar el enlace" }).click();
+    await citadoYVisible(page, "Revisá tu correo");
+  });
+
+  test("elegir una contraseña nueva", async ({ page }, testInfo) => {
+    await page.route("**/api/auth/reset-password", (ruta) => ruta.fulfill({ json: { status: true } }));
+    await page.goto("/ingreso/nueva-contrasena?token=de-prueba");
+    await citadoYVisible(page, "Contraseña nueva");
+    await citadoYVisible(page, "Guardar la contraseña");
+    await capturar(page, testInfo, "nueva-contrasena");
+    await page.getByLabel("Contraseña nueva").fill("una-clave-cualquiera");
+    await page.getByRole("button", { name: "Guardar la contraseña" }).click();
+    await citadoYVisible(page, "Tu contraseña quedó cambiada. Ya podés entrar.");
+    await citadoYVisible(page, "Ir al ingreso");
+
+    await page.goto("/ingreso/nueva-contrasena?error=INVALID_TOKEN");
+    await citadoYVisible(page, "El enlace venció o ya se usó. Pedí otro.");
   });
 
   test("con demasiados intentos seguidos", async ({ page }) => {
@@ -138,7 +185,10 @@ test.describe("Pantalla 1, Ingreso", () => {
     await citadoYVisible(page, "Cancelaste el ingreso con Google. Podés intentar de nuevo.");
 
     await page.goto("/ingreso?error=account_not_linked");
-    await citadoYVisible(page, "Ese correo ya tiene una cuenta con contraseña. Entrá con tu correo electrónico.");
+    await citadoYVisible(
+      page,
+      "Ese correo ya tiene una cuenta con contraseña sin verificar. Entrá con tu correo electrónico y, si no sabés la contraseña, elegí una nueva.",
+    );
 
     // Cualquier otro error de Google.
     await page.goto("/ingreso?error=server_error");

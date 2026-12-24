@@ -6,5 +6,5 @@ export const metadata: Metadata = {
 };
 
 export default function Ingreso({ searchParams }: PageProps<"/ingreso">) {
-  return <PantallaIngreso error={searchParams.then((parametros) => parametros.error)} />;
+  return <PantallaIngreso parametros={searchParams} />;
 }

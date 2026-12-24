@@ -76,9 +76,25 @@ export function destinoDespuesDeEntrar(rol: string | null | undefined, volver: s
   return rol === "vecino" && esPantallaParaVolver(ruta) ? ruta : destinoSegunRol(rol);
 }
 
-const MENSAJES_DE_GOOGLE: Record<string, string> = {
+/** Pantalla para elegir una contraseña nueva: lleva ahí el enlace del correo (#115). */
+export const RUTA_NUEVA_CONTRASENA = "/ingreso/nueva-contrasena";
+
+/**
+ * Parámetro con el código del enlace para verificar el correo, por ejemplo `/ingreso?verificar=...`.
+ * El enlace no verifica nada solo: el código se usa después de escribir la contraseña (#115).
+ */
+export const PARAMETRO_VERIFICAR = "verificar";
+
+/** Pantalla del ingreso a la que lleva el correo de verificación, con la pantalla para volver si es válida. */
+export function direccionParaVerificar(volver: string | null | undefined): string {
+  return esPantallaParaVolver(volver) ? direccionDeIngresoParaVolverA(volver) : "/ingreso";
+}
+
+const MENSAJES_DE_ERROR: Record<string, string> = {
   // El correo ya está registrado con contraseña y sin verificar: Better Auth no une las cuentas (ver A3).
-  account_not_linked: "Ese correo ya tiene una cuenta con contraseña. Entrá con tu correo electrónico.",
+  // Si lo registró otra persona, el dueño lo recupera eligiendo una contraseña nueva (#115).
+  account_not_linked:
+    "Ese correo ya tiene una cuenta con contraseña sin verificar. Entrá con tu correo electrónico y, si no sabés la contraseña, elegí una nueva.",
   // La persona tocó "Cancelar" en la pantalla de Google.
   access_denied: "Cancelaste el ingreso con Google. Podés intentar de nuevo.",
 };
@@ -91,7 +107,7 @@ const MENSAJE_GENERAL_DE_GOOGLE = "No se pudo entrar con Google. Probá de nuevo
 export function mensajeDeErrorDeIngreso(error: string | string[] | undefined): string | null {
   const codigo = Array.isArray(error) ? error[0] : error;
   if (!codigo) return null;
-  return MENSAJES_DE_GOOGLE[codigo] ?? MENSAJE_GENERAL_DE_GOOGLE;
+  return Object.hasOwn(MENSAJES_DE_ERROR, codigo) ? MENSAJES_DE_ERROR[codigo] : MENSAJE_GENERAL_DE_GOOGLE;
 }
 
 /**

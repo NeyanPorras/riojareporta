@@ -4,6 +4,7 @@
 // docs/pruebas.md). La cookie la firma Better Auth con BETTER_AUTH_SECRET, la misma clave que usa
 // la app que se prueba.
 import type { auth as Auth } from "@/shared/auth";
+import { VARIABLES_DE_CORREO_DE_PRUEBA } from "./correo-de-prueba-direccion";
 
 export const COOKIE_DE_SESION = "better-auth.session_token";
 
@@ -35,16 +36,16 @@ export function patronDeCorreo(prefijo: string) {
 }
 
 /**
- * Registra a alguien y devuelve su id y el valor de la cookie de su sesión. Si va a crear reclamos,
- * el prefijo tiene que estar en `PREFIJOS_CON_RECLAMOS`.
+ * Registra a alguien, da su correo por verificado (#115) y devuelve su id y el valor de la cookie de
+ * su sesión. Si va a crear reclamos, el prefijo tiene que estar en `PREFIJOS_CON_RECLAMOS`.
  */
 export async function registrarConSesion(auth: typeof Auth, nombre: string, prefijo: string) {
+  // Al registrarse, la app manda un correo: que vaya al servidor de prueba y no a la cuenta del `.env`.
+  Object.assign(process.env, VARIABLES_DE_CORREO_DE_PRUEBA);
   const email = correoDePrueba(prefijo, String(Date.now()));
-  const { headers, response } = await auth.api.signUpEmail({
-    body: { name: nombre, email, password: CLAVE_DE_PRUEBA },
-    returnHeaders: true,
-  });
-  return { id: response.user.id, email, valor: valorDeLaCookie(headers) };
+  const { user } = await auth.api.signUpEmail({ body: { name: nombre, email, password: CLAVE_DE_PRUEBA } });
+  await (await auth.$context).internalAdapter.updateUser(user.id, { emailVerified: true });
+  return { id: user.id, email, valor: await otraSesion(auth, email) };
 }
 
 /**

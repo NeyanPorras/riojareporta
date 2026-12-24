@@ -26,7 +26,7 @@
 import { loadEnvConfig } from "@next/env";
 import { PREFIJO_DE_ADMINISTRACION_DE_PRUEBA } from "./administracion-de-prueba-prefijo";
 import { COOKIE_DE_SESION, otraSesion, patronDeCorreo, registrarConSesion } from "./registrar-de-prueba";
-import { VECINAS_QUE_SUBEN_FOTOS } from "./sesiones";
+import { CORREO_SIN_VERIFICAR, VECINAS_QUE_SUBEN_FOTOS } from "./sesiones";
 
 loadEnvConfig(process.cwd());
 
@@ -74,6 +74,11 @@ async function main() {
     const cierreOperadorEscritorio = await otraSesion(auth, operador.email);
     const administrador = await registrar("Administradora de prueba", "administrador");
     await db.update(usuario).set({ rol: "administrador" }).where(eq(usuario.id, administrador.id));
+    // Siempre la misma: los tests solo comprueban que no se la puede hacer operadora (#115).
+    await db
+      .insert(usuario)
+      .values({ id: "e2e-sin-verificar", nombre: "Vecina sin verificar", email: CORREO_SIN_VERIFICAR })
+      .onConflictDoNothing();
     const cierreCelular = await registrar("Vecina que cierra sesión", "cierre-celular");
     const cierreEscritorio = await registrar("Vecina que cierra sesión", "cierre-escritorio");
     const subenFotos = await Promise.all(
