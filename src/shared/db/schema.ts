@@ -70,6 +70,8 @@ export const usuario = pgTable(
     imagen: text("imagen"),
     rol: text("rol", { enum: ROLES }).notNull().default("vecino"),
     areaId: integer("area_id").references(() => area.id),
+    // Último cambio de nombre desde el perfil: hay que esperar para el siguiente (#241). `null`, si nunca lo cambió.
+    nombreCambiadoEn: timestamp("nombre_cambiado_en", { withTimezone: true }),
     creadoEn: creadoEn(),
     actualizadoEn: actualizadoEn(),
   },

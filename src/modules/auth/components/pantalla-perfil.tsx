@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { RUTA_INGRESO, requerirSesion } from "@/shared/auth";
+import { avisoDeEspera, esperaParaCambiarElNombre } from "@/shared/auth/nombre";
 import { inicialDelUsuario, RUTA_BANDEJA } from "../rules";
 import { BotonCerrarSesion } from "./boton-cerrar-sesion";
 import { NombreDelPerfil } from "./nombre-del-perfil";
@@ -23,6 +24,7 @@ export async function PantallaPerfil({
 } = {}) {
   const usuario = await requerirSesion();
   const esVecino = usuario.rol === "vecino";
+  const desde = esperaParaCambiarElNombre(usuario.nombreCambiadoEn);
 
   const pantalla = (
     // Con la barra, la pantalla ocupa el alto que le deja; sin ella, toda la ventana.
@@ -42,7 +44,7 @@ export async function PantallaPerfil({
         >
           {inicialDelUsuario(usuario.name, usuario.email)}
         </div>
-        <NombreDelPerfil nombre={usuario.name} />
+        <NombreDelPerfil nombre={usuario.name} espera={desde && avisoDeEspera(desde)} />
         <p className="text-sm text-muted-foreground">{usuario.email}</p>
       </div>
       <BotonCerrarSesion destino={RUTA_INGRESO} />

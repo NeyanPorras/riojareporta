@@ -178,6 +178,7 @@ test.describe("Pantalla 7, Perfil", () => {
 
     await citadoYVisible(page, "Nombre");
     await citadoYVisible(page, "Guardar");
+    await citadoYVisible(page, "Después de cambiarlo, vas a tener que esperar 30 días para volver a hacerlo.");
     await citadoYVisible(page, "Cancelar");
     await page.getByText(/^e2e-vecina-\d+@ejemplo\.com$/).evaluate((correo) => {
       correo.textContent = "vecina@ejemplo.com";

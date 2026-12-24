@@ -64,6 +64,9 @@ test.describe("Cambiar nombre", () => {
     await page.getByRole("button", { name: "Cambiar nombre" }).click();
     await expect(page.getByLabel("Nombre")).toHaveValue("Vecina del recorrido");
     await expect(page.getByLabel("Nombre")).toBeFocused();
+    await expect(page.getByLabel("Nombre")).toHaveAccessibleDescription(
+      "Después de cambiarlo, vas a tener que esperar 30 días para volver a hacerlo.",
+    );
     await page.getByLabel("Nombre").fill("  Zulema Díaz ");
     await page.getByRole("button", { name: "Guardar" }).click();
 
@@ -71,10 +74,14 @@ test.describe("Cambiar nombre", () => {
     // El círculo muestra la inicial del nombre nuevo.
     await expect(page.getByText("Z", { exact: true })).toBeVisible();
     await expect(page.getByLabel("Nombre")).toHaveCount(0);
-    await expect(page.getByRole("button", { name: "Cambiar nombre" })).toBeFocused();
+    // En lugar del botón dice desde cuándo se puede volver a cambiar.
+    const espera = page.getByText(/^Podés volver a cambiar tu nombre desde el \d{2}\/\d{2}\/\d{4} \d{2}:\d{2}\.$/);
+    await expect(espera).toBeFocused();
+    await expect(page.getByRole("button", { name: "Cambiar nombre" })).toHaveCount(0);
     // Quedó guardado, no solo en la pantalla.
     await page.reload();
     await expect(page.getByText("Zulema Díaz", { exact: true })).toBeVisible();
+    await expect(espera).toBeVisible();
   });
 
   test("no guarda un nombre vacío y lo avisa, y Cancelar deja el que estaba", async ({ page }) => {
@@ -86,6 +93,7 @@ test.describe("Cambiar nombre", () => {
     await expect(page.getByRole("main").getByRole("alert")).toHaveText("Escribí tu nombre.");
 
     await page.getByRole("button", { name: "Cancelar" }).click();
+    await expect(page.getByRole("button", { name: "Cambiar nombre" })).toBeFocused();
     await expect(page.getByText("Vecina del recorrido", { exact: true })).toBeVisible();
     await page.reload();
     await expect(page.getByText("Vecina del recorrido", { exact: true })).toBeVisible();

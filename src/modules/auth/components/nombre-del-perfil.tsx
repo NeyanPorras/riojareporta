@@ -1,7 +1,8 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
+import { DIAS_ENTRE_CAMBIOS_DE_NOMBRE, LARGO_MAXIMO_NOMBRE } from "@/shared/auth/nombre";
 import { Button } from "@/shared/ui/button";
 import { cambiarNombre } from "../cambiar-nombre";
 import { Aviso } from "./opciones-de-ingreso";
@@ -9,12 +10,20 @@ import { Aviso } from "./opciones-de-ingreso";
 /**
  * El nombre en la pantalla de perfil, con "Cambiar nombre" (#241): abre un formulario en el mismo
  * lugar y, al guardar, vuelve a pedir la pantalla para mostrar el nombre nuevo y su inicial.
+ * Si todavía no pasó el plazo desde el último cambio, `espera` dice desde cuándo se puede y ocupa el
+ * lugar del botón.
  */
-export function NombreDelPerfil({ nombre }: { nombre: string }) {
+export function NombreDelPerfil({ nombre, espera }: { nombre: string; espera: string | null }) {
   const router = useRouter();
   const [editando, setEditando] = useState(false);
-  // Al cerrar el formulario, el foco vuelve al botón que lo abrió. Al entrar al perfil, no.
+  // Al cerrar el formulario, el foco vuelve al botón que lo abrió o, si ya no está, al aviso de la
+  // espera. Al entrar al perfil, no se mueve.
   const [seCerro, setSeCerro] = useState(false);
+  const boton = useRef<HTMLButtonElement>(null);
+  const avisoDeLaEspera = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (seCerro && !editando) (boton.current ?? avisoDeLaEspera.current)?.focus();
+  }, [seCerro, editando]);
   const [aviso, setAviso] = useState<string | null>(null);
   const [guardando, guardar] = useTransition();
 
@@ -44,9 +53,15 @@ export function NombreDelPerfil({ nombre }: { nombre: string }) {
     return (
       <>
         <p className="max-w-full text-lg font-semibold wrap-anywhere">{nombre}</p>
-        <Button variant="link" className="order-last h-11" autoFocus={seCerro} onClick={() => setEditando(true)}>
-          Cambiar nombre
-        </Button>
+        {espera ? (
+          <p ref={avisoDeLaEspera} tabIndex={-1} className="order-last pt-3 text-sm text-muted-foreground outline-none">
+            {espera}
+          </p>
+        ) : (
+          <Button ref={boton} variant="link" className="order-last h-11" onClick={() => setEditando(true)}>
+            Cambiar nombre
+          </Button>
+        )}
       </>
     );
   }
@@ -60,12 +75,17 @@ export function NombreDelPerfil({ nombre }: { nombre: string }) {
         <input
           name="nombre"
           autoComplete="name"
+          maxLength={LARGO_MAXIMO_NOMBRE}
+          aria-describedby="nombre-ayuda"
           defaultValue={nombre}
           required
           autoFocus
           className="h-11 rounded-lg border border-input bg-background px-3 text-base font-normal outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
         />
       </label>
+      <p id="nombre-ayuda" className="text-sm text-muted-foreground">
+        Después de cambiarlo, vas a tener que esperar {DIAS_ENTRE_CAMBIOS_DE_NOMBRE} días para volver a hacerlo.
+      </p>
       <div className="flex gap-2">
         <Button type="submit" className="h-11 flex-1" disabled={guardando}>
           Guardar

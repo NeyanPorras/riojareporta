@@ -24,8 +24,15 @@ describe("cambiarNombre", () => {
     expect(updateUser).not.toHaveBeenCalled();
   });
 
-  it("si el servidor responde con un error, avisa", async () => {
-    updateUser.mockResolvedValue({ data: null, error: { status: 500 } });
+  it("si el servidor rechaza el nombre, muestra su aviso", async () => {
+    const message = "Podés volver a cambiar tu nombre desde el 23/01/2027 15:30.";
+    updateUser.mockResolvedValue({ data: null, error: { status: 400, code: "NOMBRE_RECHAZADO", message } });
+
+    expect(await cambiarNombre("Ana")).toEqual({ ok: false, mensaje: message });
+  });
+
+  it("si el servidor responde con otro error, avisa", async () => {
+    updateUser.mockResolvedValue({ data: null, error: { status: 500, message: "Internal error" } });
 
     expect(await cambiarNombre("Ana")).toEqual({ ok: false, mensaje: MENSAJE });
   });

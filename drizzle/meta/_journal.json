@@ -22,6 +22,13 @@
       "when": 1797131180165,
       "tag": "0002_foto_unica",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1798145248462,
+      "tag": "0003_nombre_cambiado_en",
+      "breakpoints": true
     }
   ]
 }

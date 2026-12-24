@@ -79,13 +79,15 @@ La pantalla "Perfil" muestra la inicial de tu nombre, tu nombre y tu correo. La 
 <img src="capturas/perfil-cambiar-nombre.png" alt="Perfil con el campo Nombre abierto y los botones Guardar y Cancelar" width="280">
 
 1. Tocá "Cambiar nombre".
-2. Escribí tu "Nombre" y tocá "Guardar". El perfil muestra el nombre nuevo.
+2. Escribí tu "Nombre", de hasta 60 letras, y tocá "Guardar". El perfil muestra el nombre nuevo.
+
+Fijate que esté bien escrito antes de guardarlo: "Después de cambiarlo, vas a tener que esperar 30 días para volver a hacerlo." Mientras tanto, en lugar del botón, el perfil dice desde qué día y hora podés cambiarlo de nuevo. El primer cambio lo podés hacer cuando quieras.
 
 Si no querés cambiarlo, tocá "Cancelar": queda el nombre que estaba. El correo no se puede cambiar.
 
 | Aviso | Qué pasó y qué hacer |
 |---|---|
-| "Escribí tu nombre." | El campo está vacío o tiene solo espacios. Escribí un nombre y volvé a tocar "Guardar". |
+| "Escribí tu nombre." | El campo está vacío o no tiene ninguna letra ni número. Escribí un nombre y volvé a tocar "Guardar". |
 | "No se pudo guardar el nombre. Revisá la conexión y probá de nuevo." | No hay conexión o hubo un problema en el servidor, y el nombre no cambió. Volvé a tocar "Guardar". |
 
 ### Cerrar la sesión

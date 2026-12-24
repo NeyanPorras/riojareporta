@@ -5,7 +5,7 @@ import { nextCookies } from "better-auth/next-js";
 import { db } from "@/shared/db";
 import * as schema from "@/shared/db/schema";
 import { LARGO_MINIMO_CONTRASENA } from "./contrasena";
-import { esNombreVacio } from "./nombre";
+import { avisoDeEspera, CODIGO_NOMBRE_RECHAZADO, esperaParaCambiarElNombre, problemaDelNombre } from "./nombre";
 
 // Configuración de Better Auth. Usa las tablas de `shared/db/schema.ts`, con nombres en castellano,
 // así que se le indica cómo se llama cada tabla y cada campo (ver docs/arquitectura.md, "Tablas de Better Auth").
@@ -27,16 +27,28 @@ export const auth = betterAuth({
     additionalFields: {
       rol: { type: "string", required: false, defaultValue: "vecino", input: false },
       areaId: { type: "number", required: false, input: false },
+      // La pone el servidor en `databaseHooks`: si se pudiera mandar, se saltearía la espera.
+      nombreCambiadoEn: { type: "date", required: false, input: false },
     },
   },
   databaseHooks: {
     user: {
       update: {
-        // El formulario del perfil ya lo avisa, pero a `/api/auth/update-user` se la puede llamar igual (#241).
-        before: async ({ name }) => {
-          if (typeof name === "string" && esNombreVacio(name)) {
-            throw new APIError("BAD_REQUEST", { message: "El nombre no puede estar vacío." });
-          }
+        // Las reglas del cambio de nombre (#241). El perfil ya las avisa, pero a `/api/auth/update-user`
+        // se la puede llamar igual. La sesión se lee de la base en cada pedido, así que la fecha es la actual.
+        before: async ({ name }, contexto) => {
+          if (typeof name !== "string") return;
+          const rechazar = (message: string) => new APIError("BAD_REQUEST", { code: CODIGO_NOMBRE_RECHAZADO, message });
+          const problema = problemaDelNombre(name);
+          if (problema) throw rechazar(problema);
+
+          const nombre = name.trim();
+          const actual = contexto?.context.session?.user;
+          // Guardar el mismo nombre no cuenta como un cambio.
+          if (nombre === actual?.name) return { data: { name: nombre } };
+          const desde = esperaParaCambiarElNombre(actual?.nombreCambiadoEn as Date | null | undefined);
+          if (desde) throw rechazar(avisoDeEspera(desde));
+          return { data: { name: nombre, nombreCambiadoEn: new Date() } };
         },
       },
     },
