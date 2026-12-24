@@ -67,6 +67,8 @@
         const [responde] = await Promise.all([servidorResponde(), new Promise((listo) => setTimeout(listo, 500))]);
         reintentando = false;
         if (responde) return recargar();
+        // El aviso promete que la página se carga sola: si ya hubo una recarga y se detuvo, la habilita de nuevo.
+        recargando = false;
         estado.textContent = "Todavía no hay conexión. La página se va a cargar sola cuando vuelva.";
       }
 

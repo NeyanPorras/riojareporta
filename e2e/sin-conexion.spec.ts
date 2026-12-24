@@ -163,6 +163,31 @@ test("si se detiene la recarga, Reintentar vuelve a cargar la página", async ({
   expect(recargas).toBe(2);
 });
 
+test("si se detiene la recarga y se corta la red, después del aviso la página se carga sola", async ({ page, context }) => {
+  await abrirConServiceWorker(page);
+  await context.setOffline(true);
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Sin conexión" })).toBeVisible();
+  const navegador = await context.newCDPSession(page);
+  // La primera recarga no llega nunca; la siguiente sí.
+  let recargas = 0;
+  await context.route("/", async (ruta) => {
+    recargas++;
+    if (recargas > 1) await ruta.continue();
+  });
+  await context.setOffline(false);
+  await expect.poll(() => recargas, { timeout: 10_000 }).toBe(1);
+  await navegador.send("Page.stopLoading");
+  await context.setOffline(true);
+  await page.getByRole("button", { name: "Reintentar" }).click();
+  await expect(page.getByRole("status")).toContainText("La página se va a cargar sola cuando vuelva.");
+
+  await context.setOffline(false);
+
+  // El aviso lo promete: sin tocar nada más, carga.
+  await expect(page.getByRole("heading", { level: 1, name: "RiojaReporta" })).toBeVisible({ timeout: 10_000 });
+});
+
 test("con conexión, las páginas se piden a la red y no se muestra el aviso", async ({ page }) => {
   await abrirConServiceWorker(page);
 
