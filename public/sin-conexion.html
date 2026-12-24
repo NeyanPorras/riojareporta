@@ -18,18 +18,60 @@
       // funcione de verdad, así que antes de recargar se comprueba que el servidor responda, y se
       // vuelve a probar cada 3 segundos mientras el dispositivo diga que tiene conexión.
       // Si nunca responde, no recarga: así no entra en un ciclo de recargas.
-      let probando = false;
-      async function probarConexion() {
-        if (probando || !navigator.onLine) return;
-        probando = true;
-        try {
-          const respuesta = await fetch("/icons/icon.svg", { method: "HEAD", cache: "no-store" });
-          if (respuesta.ok) return location.reload();
-        } catch {
-          // Sigue sin conexión: se vuelve a probar en el próximo intento.
-        }
-        probando = false;
+      let prueba = null;
+
+      // Dice si el servidor responde. Si ya hay una prueba en curso, espera esa en lugar de hacer otra.
+      function servidorResponde() {
+        prueba ??= pedirIcono().finally(() => (prueba = null));
+        return prueba;
       }
+
+      async function pedirIcono() {
+        // Con mala señal el pedido puede quedar sin respuesta: a los 10 segundos se corta.
+        const corte = new AbortController();
+        const reloj = setTimeout(() => corte.abort(), 10000);
+        try {
+          const respuesta = await fetch("/icons/icon.svg", { method: "HEAD", cache: "no-store", signal: corte.signal });
+          return respuesta.ok;
+        } catch {
+          return false;
+        } finally {
+          clearTimeout(reloj);
+        }
+      }
+
+      async function probarConexion() {
+        if (prueba || recargando || !navigator.onLine) return;
+        if ((await servidorResponde()) && !recargando) recargar();
+      }
+
+      // La recarga automática se hace una sola vez: si la página tarda en llegar, otra la haría empezar
+      // de nuevo. "Reintentar" recarga siempre: el vecino pudo haber detenido la carga.
+      let recargando = false;
+      function recargar() {
+        recargando = true;
+        location.reload();
+      }
+
+      // El botón "Reintentar" (#234): prueba aunque el dispositivo diga que no tiene conexión, y si el
+      // servidor no responde, avisa sin recargar. "Probando…" se ve al menos medio segundo: sin red la
+      // prueba falla al instante, y parecería que el botón no hizo nada.
+      let reintentando = false;
+      async function reintentar() {
+        if (reintentando) return;
+        reintentando = true;
+        const estado = document.getElementById("estado");
+        // Mantiene el alto del texto, para que el botón no se mueva al cambiarlo.
+        estado.style.minHeight = `${estado.offsetHeight}px`;
+        estado.textContent = "Probando…";
+        const [responde] = await Promise.all([servidorResponde(), new Promise((listo) => setTimeout(listo, 500))]);
+        reintentando = false;
+        if (responde) return recargar();
+        // El aviso promete que la página se carga sola: si ya hubo una recarga y se detuvo, la habilita de nuevo.
+        recargando = false;
+        estado.textContent = "Todavía no hay conexión. La página se va a cargar sola cuando vuelva.";
+      }
+
       window.addEventListener("online", probarConexion);
       setInterval(probarConexion, 3000);
     </script>
@@ -94,11 +136,11 @@
         <circle cx="256" cy="270" r="17" fill="#b5482a"/>
       </svg>
       <h1>Sin conexión</h1>
-      <p role="status">RiojaReporta necesita internet para mostrar y enviar reclamos. Revisá tu conexión: la página se va a cargar sola cuando vuelva.</p>
+      <p role="status" id="estado">RiojaReporta necesita internet para mostrar y enviar reclamos. Revisá tu conexión: la página se va a cargar sola cuando vuelva.</p>
       <button type="button" id="reintentar">Reintentar</button>
     </main>
     <script>
-      document.getElementById("reintentar").addEventListener("click", () => location.reload());
+      document.getElementById("reintentar").addEventListener("click", reintentar);
     </script>
   </body>
 </html>
