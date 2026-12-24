@@ -12,7 +12,7 @@
 | 4 | Nuevo reclamo (en pasos) | 1. Categoría → 2. Fotos (1 a 3) → 3. Ubicación por GPS con pin ajustable y aviso si ya hay un reclamo cerca → 4. Descripción y dirección o referencia, las dos opcionales → 5. Confirmar: resumen y envío, que abre el detalle del reclamo | Reclamos (aviso: Mapa) |
 | 5 | Mis reclamos | Lista de los reclamos propios con su estado | Reclamos |
 | 6 | Detalle de mi reclamo | Fotos, categoría, estado, dirección, descripción, fecha y cantidad de adhesiones (sin "Yo también"), el historial de estados y el botón "Anular reclamo" (solo en estado Recibido) | Reclamos |
-| 7 | Perfil | Nombre, correo y cerrar sesión | Autenticación |
+| 7 | Perfil | Nombre, que se puede cambiar cada 30 días, correo y cerrar sesión | Autenticación |
 
 ## Municipalidad (computadora)
 

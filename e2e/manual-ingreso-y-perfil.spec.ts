@@ -33,9 +33,9 @@ async function capturar(page: Page, testInfo: TestInfo, nombre: string) {
   await page.screenshot({ path: `${CARPETA_DE_CAPTURAS}/${nombre}.png`, animations: "disabled", caret: "hide" });
 }
 
-// Lo que el manual cita entre comillas pero no es de la app: el botón "Cancelar" de la pantalla de
-// Google y el "Atrás" del navegador.
-const TEXTOS_QUE_NO_SON_DE_LA_APP = ["Cancelar", "Atrás"];
+// Lo que el manual cita entre comillas pero no es de la app: el "Atrás" del navegador. "Cancelar" es
+// el botón de la pantalla de Google, y también el del formulario del nombre, que se comprueba abajo.
+const TEXTOS_QUE_NO_SON_DE_LA_APP = ["Atrás"];
 
 // Cada texto que el manual cita entre comillas tiene que estar, también entre comillas, en este
 // archivo: es decir, en una de las comprobaciones de abajo. Así, un texto que se suma al manual
@@ -153,6 +153,7 @@ test.describe("Pantalla 7, Perfil", () => {
     await page.goto("/perfil");
 
     await citadoYVisible(page, "Perfil");
+    await citadoYVisible(page, "Cambiar nombre");
     await citadoYVisible(page, "Cerrar sesión");
     // La barra de pestañas del vecino (#199).
     const pestanas = page.getByRole("navigation").filter({ has: page.getByRole("link", { name: "Mis reclamos" }) });
@@ -167,6 +168,28 @@ test.describe("Pantalla 7, Perfil", () => {
       correo.textContent = "vecina@ejemplo.com";
     });
     await capturar(page, testInfo, "perfil");
+  });
+
+  test("Cambiar nombre, con sus avisos", async ({ page }, testInfo) => {
+    // Se simula que el servidor falla: así no cambia el nombre de la vecina, que comparten los demás tests.
+    await page.route("**/api/auth/update-user", (ruta) => ruta.fulfill({ status: 500, json: { message: "Error" } }));
+    await page.goto("/perfil");
+    await page.getByRole("button", { name: "Cambiar nombre" }).click();
+
+    await citadoYVisible(page, "Nombre");
+    await citadoYVisible(page, "Guardar");
+    await citadoYVisible(page, "Después de cambiarlo, vas a tener que esperar 30 días para volver a hacerlo.");
+    await citadoYVisible(page, "Cancelar");
+    await page.getByText(/^e2e-vecina-\d+@ejemplo\.com$/).evaluate((correo) => {
+      correo.textContent = "vecina@ejemplo.com";
+    });
+    await capturar(page, testInfo, "perfil-cambiar-nombre");
+
+    await page.getByRole("button", { name: "Guardar" }).click();
+    await citadoYVisible(page, "No se pudo guardar el nombre. Revisá la conexión y probá de nuevo.");
+    await page.getByLabel("Nombre").fill("");
+    await page.getByRole("button", { name: "Guardar" }).click();
+    await citadoYVisible(page, "Escribí tu nombre.");
   });
 
   test("si no se puede cerrar la sesión", async ({ page }) => {

@@ -1,0 +1,1 @@
+ALTER TABLE "usuario" ADD COLUMN "nombre_cambiado_en" timestamp with time zone;

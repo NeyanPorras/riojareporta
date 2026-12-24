@@ -8,7 +8,7 @@ import * as schema from "./schema";
 const DER: Record<string, string[]> = {
   area: ["id", "nombre", "activa"],
   categoria: ["id", "nombre", "area_id", "activa"],
-  usuario: ["id", "nombre", "email", "imagen", "rol", "area_id", "creado_en"],
+  usuario: ["id", "nombre", "email", "imagen", "rol", "area_id", "nombre_cambiado_en", "creado_en"],
   sesion: ["id", "usuario_id", "expira_en"],
   cuenta: ["id", "usuario_id", "proveedor"],
   reclamo: [

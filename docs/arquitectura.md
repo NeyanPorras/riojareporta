@@ -54,7 +54,7 @@ Estas reglas evitan que un cambio en un módulo rompa otro sin que nadie se ente
 
 - **Leer:** las pantallas son Server Components que llaman a `queries.ts`.
 - **Escribir:** los formularios llaman a Server Actions de `actions.ts`.
-- **Excepciones:** el aviso de reclamo cercano del paso 3 lee con la Server Action `buscarReclamoCercano`, porque lo pide el navegador al mover el pin. El ingreso, el registro y el cierre de sesión llaman a Better Auth desde el navegador, con `authClient` (`shared/auth/client.ts`).
+- **Excepciones:** el aviso de reclamo cercano del paso 3 lee con la Server Action `buscarReclamoCercano`, porque lo pide el navegador al mover el pin. El ingreso, el registro, el cierre de sesión y el cambio de nombre llaman a Better Auth desde el navegador, con `authClient` (`shared/auth/client.ts`).
 - **No hay API REST propia.** La única ruta de API es `app/api/auth/[...all]/route.ts`, que exige Better Auth.
 
 ### Flujo de una Server Action
@@ -169,6 +169,8 @@ verification: {
 ```
 
 El rol y el área se declaran como campos adicionales del usuario (`additionalFields`), sin que el usuario pueda elegirlos al registrarse (`input: false`).
+
+Lo mismo vale para `nombreCambiadoEn`, la fecha del último cambio de nombre (#241). Entre un cambio y el siguiente hay que esperar 30 días, porque el historial de los reclamos muestra el nombre actual de la cuenta; el primero es libre. Lo controla `databaseHooks`, en `shared/auth/index.ts`, con las reglas de `shared/auth/nombre.ts`.
 
 ## 5. Autenticación y roles
 

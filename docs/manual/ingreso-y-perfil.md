@@ -70,9 +70,25 @@ Toda cuenta nueva es de vecino. Para el personal de la municipalidad: primero en
 
 ## Pantalla 7, Perfil
 
-<img src="capturas/perfil.png" alt="Pantalla de perfil con la inicial, el nombre, el correo, el botón Cerrar sesión y la barra de pestañas" width="280">
+<img src="capturas/perfil.png" alt="Pantalla de perfil con la inicial, el nombre, el correo, los botones Cambiar nombre y Cerrar sesión, y la barra de pestañas" width="280">
 
 La pantalla "Perfil" muestra la inicial de tu nombre, tu nombre y tu correo. La puede abrir cualquiera con una sesión iniciada, sea vecino, operador o administrador. El vecino la abre con la pestaña "Perfil", en la barra de abajo de la pantalla, junto a "Mapa" y "Mis reclamos". El operador y el administrador la abren con el enlace "Perfil", en la barra de arriba de la bandeja. Ellos lo ven sin la barra de pestañas, y con "← Volver a la bandeja" arriba para volver a su bandeja.
+
+### Cambiar tu nombre
+
+<img src="capturas/perfil-cambiar-nombre.png" alt="Perfil con el campo Nombre abierto y los botones Guardar y Cancelar" width="280">
+
+1. Tocá "Cambiar nombre".
+2. Escribí tu "Nombre", de hasta 60 letras, y tocá "Guardar". El perfil muestra el nombre nuevo.
+
+Fijate que esté bien escrito antes de guardarlo: "Después de cambiarlo, vas a tener que esperar 30 días para volver a hacerlo." Mientras tanto, en lugar del botón, el perfil dice desde qué día y hora podés cambiarlo de nuevo. El primer cambio lo podés hacer cuando quieras.
+
+Si no querés cambiarlo, tocá "Cancelar": queda el nombre que estaba. El correo no se puede cambiar.
+
+| Aviso | Qué pasó y qué hacer |
+|---|---|
+| "Escribí tu nombre." | El campo está vacío o no tiene ninguna letra ni número. Escribí un nombre y volvé a tocar "Guardar". |
+| "No se pudo guardar el nombre. Revisá la conexión y probá de nuevo." | No hay conexión o hubo un problema en el servidor, y el nombre no cambió. Volvé a tocar "Guardar". |
 
 ### Cerrar la sesión
 

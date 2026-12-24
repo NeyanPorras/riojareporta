@@ -1,11 +1,14 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { RUTA_INGRESO, requerirSesion } from "@/shared/auth";
+import { avisoDeEspera, esperaParaCambiarElNombre } from "@/shared/auth/nombre";
 import { inicialDelUsuario, RUTA_BANDEJA } from "../rules";
 import { BotonCerrarSesion } from "./boton-cerrar-sesion";
+import { NombreDelPerfil } from "./nombre-del-perfil";
 
 /**
- * Pantalla 7, Perfil (docs/wireframes): nombre, correo y "Cerrar sesión", que vuelve al ingreso.
+ * Pantalla 7, Perfil (docs/wireframes): nombre, que se puede cambiar (#241), correo y "Cerrar sesión", que
+ * vuelve al ingreso.
  * La puede abrir cualquiera con sesión, sea cual sea su rol; sin sesión, `requerirSesion` lleva al ingreso.
  * En lugar de la foto muestra la inicial: la foto de Google está en otro sitio y `next/image` solo
  * acepta los que se configuran de antemano.
@@ -21,6 +24,7 @@ export async function PantallaPerfil({
 } = {}) {
   const usuario = await requerirSesion();
   const esVecino = usuario.rol === "vecino";
+  const desde = esperaParaCambiarElNombre(usuario.nombreCambiadoEn);
 
   const pantalla = (
     // Con la barra, la pantalla ocupa el alto que le deja; sin ella, toda la ventana.
@@ -33,14 +37,14 @@ export async function PantallaPerfil({
         </Link>
       )}
       <h1 className="self-start text-2xl font-bold">Perfil</h1>
-      <div className="flex flex-1 flex-col items-center gap-2 pt-6 text-center">
+      <div className="flex w-full flex-1 flex-col items-center gap-2 pt-6 text-center">
         <div
           aria-hidden
           className="flex size-24 items-center justify-center rounded-full bg-primary text-4xl font-semibold text-primary-foreground shadow-lg shadow-primary/25"
         >
           {inicialDelUsuario(usuario.name, usuario.email)}
         </div>
-        <p className="text-lg font-semibold">{usuario.name}</p>
+        <NombreDelPerfil nombre={usuario.name} espera={desde && avisoDeEspera(desde)} />
         <p className="text-sm text-muted-foreground">{usuario.email}</p>
       </div>
       <BotonCerrarSesion destino={RUTA_INGRESO} />
