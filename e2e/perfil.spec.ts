@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { borrarVecinas, crearVecina, type Vecina } from "./recorrido-de-prueba";
 import {
   ARCHIVO_SESION_OPERADOR,
   ARCHIVO_SESION_VECINO,
@@ -37,11 +38,57 @@ test.describe("con la sesión de un operador", () => {
 
     await expect(page.getByRole("heading", { level: 1, name: "Perfil" })).toBeVisible();
     await expect(page.getByText("Operador de prueba", { exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Cambiar nombre" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Cerrar sesión" })).toBeVisible();
     await expect(page.getByRole("navigation", { name: "Secciones" })).toHaveCount(0);
 
     await page.getByRole("link", { name: "← Volver a la bandeja" }).click();
     await expect(page).toHaveURL(/\/bandeja$/);
+  });
+});
+
+// Cambiar el nombre (#241). Usa una vecina registrada solo para estos tests: la que comparten los
+// demás tiene que conservar el suyo.
+test.describe("Cambiar nombre", () => {
+  let vecina: Vecina;
+  test.beforeEach(async ({ context, baseURL }) => {
+    vecina = crearVecina();
+    await context.addCookies([{ ...vecina.cookie, url: baseURL! }]);
+  });
+  test.afterEach(() => borrarVecinas(vecina));
+
+  test("guarda el nombre nuevo, y el perfil lo muestra", async ({ page }) => {
+    await page.goto("/perfil");
+    await expect(page.getByText("Vecina del recorrido", { exact: true })).toBeVisible();
+
+    await page.getByRole("button", { name: "Cambiar nombre" }).click();
+    await expect(page.getByLabel("Nombre")).toHaveValue("Vecina del recorrido");
+    await expect(page.getByLabel("Nombre")).toBeFocused();
+    await page.getByLabel("Nombre").fill("  Zulema Díaz ");
+    await page.getByRole("button", { name: "Guardar" }).click();
+
+    await expect(page.getByText("Zulema Díaz", { exact: true })).toBeVisible();
+    // El círculo muestra la inicial del nombre nuevo.
+    await expect(page.getByText("Z", { exact: true })).toBeVisible();
+    await expect(page.getByLabel("Nombre")).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Cambiar nombre" })).toBeFocused();
+    // Quedó guardado, no solo en la pantalla.
+    await page.reload();
+    await expect(page.getByText("Zulema Díaz", { exact: true })).toBeVisible();
+  });
+
+  test("no guarda un nombre vacío y lo avisa, y Cancelar deja el que estaba", async ({ page }) => {
+    await page.goto("/perfil");
+    await page.getByRole("button", { name: "Cambiar nombre" }).click();
+    await page.getByLabel("Nombre").fill("   ");
+    await page.getByRole("button", { name: "Guardar" }).click();
+
+    await expect(page.getByRole("main").getByRole("alert")).toHaveText("Escribí tu nombre.");
+
+    await page.getByRole("button", { name: "Cancelar" }).click();
+    await expect(page.getByText("Vecina del recorrido", { exact: true })).toBeVisible();
+    await page.reload();
+    await expect(page.getByText("Vecina del recorrido", { exact: true })).toBeVisible();
   });
 });
 

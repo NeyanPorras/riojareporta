@@ -1,9 +1,11 @@
 import { betterAuth } from "better-auth";
+import { APIError } from "better-auth/api";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { nextCookies } from "better-auth/next-js";
 import { db } from "@/shared/db";
 import * as schema from "@/shared/db/schema";
 import { LARGO_MINIMO_CONTRASENA } from "./contrasena";
+import { esNombreVacio } from "./nombre";
 
 // Configuración de Better Auth. Usa las tablas de `shared/db/schema.ts`, con nombres en castellano,
 // así que se le indica cómo se llama cada tabla y cada campo (ver docs/arquitectura.md, "Tablas de Better Auth").
@@ -25,6 +27,18 @@ export const auth = betterAuth({
     additionalFields: {
       rol: { type: "string", required: false, defaultValue: "vecino", input: false },
       areaId: { type: "number", required: false, input: false },
+    },
+  },
+  databaseHooks: {
+    user: {
+      update: {
+        // El formulario del perfil ya lo avisa, pero a `/api/auth/update-user` se la puede llamar igual (#241).
+        before: async ({ name }) => {
+          if (typeof name === "string" && esNombreVacio(name)) {
+            throw new APIError("BAD_REQUEST", { message: "El nombre no puede estar vacío." });
+          }
+        },
+      },
     },
   },
   session: {

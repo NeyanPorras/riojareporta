@@ -47,6 +47,16 @@ async function leerUsuario(id: string) {
   return fila;
 }
 
+it("un operador también puede cambiar su nombre, y sigue siendo operador", async () => {
+  const [ambiente] = await db.insert(area).values({ nombre: "Ambiente" }).returning();
+  const { id, cookie } = await vecinoConSesion();
+  await db.update(usuario).set({ rol: "operador", areaId: ambiente.id }).where(eq(usuario.id, id));
+
+  expect((await actualizarUsuario(cookie, { name: "Operadora Renombrada" })).status).toBe(200);
+
+  expect(await leerUsuario(id)).toMatchObject({ nombre: "Operadora Renombrada", rol: "operador", areaId: ambiente.id });
+});
+
 describe("un vecino con sesión", () => {
   it("puede cambiar su nombre (la sesión funciona)", async () => {
     const { id, cookie } = await vecinoConSesion();
@@ -55,6 +65,18 @@ describe("un vecino con sesión", () => {
 
     expect(respuesta.status).toBe(200);
     expect((await leerUsuario(id)).nombre).toBe("Vecina Renombrada");
+  });
+
+  it.each([
+    ["vacío", ""],
+    ["solo espacios", "   "],
+  ])("no puede quedarse sin nombre (%s)", async (_caso, name) => {
+    const { id, cookie } = await vecinoConSesion();
+
+    const respuesta = await actualizarUsuario(cookie, { name });
+
+    expect(respuesta.status).toBe(400);
+    expect((await leerUsuario(id)).nombre).toBe("Vecina");
   });
 
   it.each([

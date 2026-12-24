@@ -54,7 +54,7 @@ Estas reglas evitan que un cambio en un módulo rompa otro sin que nadie se ente
 
 - **Leer:** las pantallas son Server Components que llaman a `queries.ts`.
 - **Escribir:** los formularios llaman a Server Actions de `actions.ts`.
-- **Excepciones:** el aviso de reclamo cercano del paso 3 lee con la Server Action `buscarReclamoCercano`, porque lo pide el navegador al mover el pin. El ingreso, el registro y el cierre de sesión llaman a Better Auth desde el navegador, con `authClient` (`shared/auth/client.ts`).
+- **Excepciones:** el aviso de reclamo cercano del paso 3 lee con la Server Action `buscarReclamoCercano`, porque lo pide el navegador al mover el pin. El ingreso, el registro, el cierre de sesión y el cambio de nombre llaman a Better Auth desde el navegador, con `authClient` (`shared/auth/client.ts`).
 - **No hay API REST propia.** La única ruta de API es `app/api/auth/[...all]/route.ts`, que exige Better Auth.
 
 ### Flujo de una Server Action
